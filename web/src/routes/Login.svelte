@@ -1,13 +1,9 @@
 <script lang="ts">
   import FormField from "../components/FormField.svelte";
   import Alert from "../components/Alert.svelte";
-  import { request } from "$lib/api/client";
   import { ApiError, ValidationError } from "$lib/api/errors";
-  import { accessToken } from "$lib/stores/auth";
   import { navigate } from "../router";
-  import type { components } from "$lib/api/schema";
-
-  type Token = components["schemas"]["Token"];
+  import { login } from '$lib/api/auth'
 
   let email = $state("");
   let password = $state("");
@@ -21,9 +17,7 @@
     formError = "";
     submitting = true;
     try {
-      const form = new URLSearchParams({ username: email, password });
-      const data = await request<Token>("POST", "/auth/login", form);
-      accessToken.set(data.access_token);
+      await login(email, password);
       navigate("/");
     } catch (e) {
       if (e instanceof ValidationError) {
