@@ -7,6 +7,7 @@
     listCategories,
     createCategory,
     renameCategory,
+    deleteCategory,
     type Category,
   } from "$lib/api/categories";
   import { ApiError, ValidationError } from "$lib/api/errors";
@@ -93,6 +94,45 @@
     }
   }
 
+  let deletingId = $state<number | null>(null);
+  let deleteError = $state("");
+  let removing = $state(false);
+
+  function askDelete(category: Category) {
+    deletingId = category.id;
+    deleteError = "";
+    editingId = null;
+  }
+
+  function cancelDelete() {
+    deletingId = null;
+    deleteError = "";
+  }
+
+  async function confirmDelete() {
+    if (deletingId === null) return;
+    const id = deletingId;
+    deleteError = "";
+    removing = true;
+    try {
+      await deleteCategory(id);
+      categories = categories.filter((c) => c.id !== id);
+      deletingId = null;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) {
+        deleteError =
+          "Нельзя удалить: в категории есть операции. Сначала удалите их или перенесите в другую категорию";
+      } else if (e instanceof ApiError && e.status === 404) {
+        categories = categories.filter((c) => c.id !== id);
+        deletingId = null;
+      } else {
+        deleteError = "Не удалось удалить категорию";
+      }
+    } finally {
+      removing = false;
+    }
+  }
+
   onMount(load);
 </script>
 
@@ -150,13 +190,40 @@
             {:else}
               <div class="flex items-center justify-between gap-2">
                 <span>{category.name}</span>
-                <button
-                  class="btn btn-ghost btn-sm"
-                  onclick={() => startEdit(category)}
-                >
-                  Переименовать
-                </button>
+                {#if deletingId === category.id}
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm">Удалить?</span>
+                    <button
+                      class="btn btn-error btn-sm"
+                      onclick={confirmDelete}
+                      disabled={removing}
+                    >
+                      Да
+                    </button>
+                    <button class="btn btn-ghost btn-sm" onclick={cancelDelete}
+                      >Нет</button
+                    >
+                  </div>
+                {:else}
+                  <div class="flex gap-1">
+                    <button
+                      class="btn btn-ghost btn-sm"
+                      onclick={() => startEdit(category)}
+                    >
+                      Переименовать
+                    </button>
+                    <button
+                      class="btn btn-ghost btn-sm text-error"
+                      onclick={() => askDelete(category)}
+                    >
+                      Удалить
+                    </button>
+                  </div>
+                {/if}
               </div>
+              {#if deletingId === category.id && deleteError}
+                <p class="text-error mt-1 text-sm">{deleteError}</p>
+              {/if}
             {/if}
           </li>
         {/each}
