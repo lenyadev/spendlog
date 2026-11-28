@@ -27,8 +27,9 @@ export async function request<T>(
   path: string,
   body?: unknown,
 ): Promise<T> {
+  const isForm = body instanceof URLSearchParams;
   const headers: Record<string, string> = {};
-  if (body !== undefined) {
+  if (body !== undefined && !isForm) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -40,7 +41,7 @@ export async function request<T>(
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
 
   if (res.status === 401) {
