@@ -7,8 +7,7 @@
 
 <div class="min-h-screen">
   <header class="navbar bg-base-100 border-b border-base-300">
-    <div
-      class="mx-auto flex w-full max-w-3xl items-center justify-between px-4" >
+    <div class="mx-auto flex w-full max-w-3xl items-center justify-between px-4">
       <a href="/" class="text-lg font-semibold text-primary">Spendlog</a>
       <nav class="flex gap-2">
         {#if $accessToken}
