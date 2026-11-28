@@ -13,6 +13,7 @@
       <nav class="flex gap-2">
         <a href="/" class="btn btn-ghost btn-sm">Главная</a>
         <a href="/login" class="btn btn-ghost btn-sm">Вход</a>
+        <a href="/register" class="btn btn-ghost btn-sm">Регистрация</a>
       </nav>
     </div>
   </header>
