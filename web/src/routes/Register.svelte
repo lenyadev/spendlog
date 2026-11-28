@@ -1,7 +1,6 @@
 <script lang="ts">
   import FormField from "$components/FormField.svelte";
   import Alert from "$components/Alert.svelte";
-  import { request } from "$lib/api/client";
   import { ApiError, ValidationError } from "$lib/api/errors";
   import { navigate } from "../router";
   import { register } from "$lib/api/auth";
