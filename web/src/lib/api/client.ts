@@ -1,12 +1,14 @@
 import { get } from "svelte/store";
 import { accessToken } from "$lib/stores/auth";
 import { ApiError, ValidationError } from "./errors";
+import {
+  translateValidation,
+  type ValidationItem,
+} from "./validation-messages";
 
 const BASE_URL = import.meta.env.VITE_API_URL;
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-
-type ValidationItem = { loc: (string | number)[]; msg: string };
 
 function parseFields(body: unknown): Record<string, string> {
   const fields: Record<string, string> = {};
@@ -14,7 +16,7 @@ function parseFields(body: unknown): Record<string, string> {
   if (Array.isArray(detail)) {
     for (const item of detail) {
       const name = item.loc.slice(1).join(".") || "non_field";
-      fields[name] = item.msg;
+      fields[name] = translateValidation(item);
     }
   }
   return fields;
