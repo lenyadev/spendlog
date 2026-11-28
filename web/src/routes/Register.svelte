@@ -4,6 +4,7 @@
   import { request } from "$lib/api/client";
   import { ApiError, ValidationError } from "$lib/api/errors";
   import { navigate } from "../router";
+  import { register } from "$lib/api/auth";
 
   let email = $state("");
   let password = $state("");
@@ -17,7 +18,7 @@
     formError = "";
     submitting = true;
     try {
-      await request("POST", "/auth/register", { email, password });
+      await register(email, password);
       navigate("/login");
     } catch (e) {
       if (e instanceof ValidationError) {
