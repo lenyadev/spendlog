@@ -1,6 +1,9 @@
 <script lang="ts">
   import { Router } from "sv-router";
   import "./router";
+  import { accessToken } from "$lib/stores/auth";
+  
+  accessToken.set("test-token");
 </script>
 
 <div class="min-h-screen">

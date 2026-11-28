@@ -41,7 +41,7 @@ export async function request<T>(
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
-  if (res.status == 401) {
+  if (res.status === 401) {
     accessToken.set(null);
     const { navigate } = await import("../../router");
     navigate("/login");
