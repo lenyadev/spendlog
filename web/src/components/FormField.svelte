@@ -2,19 +2,20 @@
   type Props = {
     label: string;
     name: string;
-    type?: 'text' | 'email' | 'password';
+    type?: "text" | "email" | "password";
     value?: string;
     error?: string;
-    autocomplete?: 'email' | 'username' | 'current-password' | 'new-password' | 'off';
+    autocomplete?:
+      "email" | "username" | "current-password" | "new-password" | "off";
   };
 
   let {
     label,
     name,
-    type = 'text',
-    value = $bindable(''),
-    error = '',
-    autocomplete = 'off',
+    type = "text",
+    value = $bindable(""),
+    error = "",
+    autocomplete = "off",
   }: Props = $props();
 </script>
 
