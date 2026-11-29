@@ -1,5 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { LoaderCircle } from '@lucide/svelte';
+  import Alert from '../components/Alert.svelte';
+  import * as Card from '$lib/components/ui/card';
   import { request } from '$lib/api/client';
   import { ApiError } from '$lib/api/errors';
   import type { paths } from '$lib/api/schema';
@@ -25,18 +28,22 @@
   });
 </script>
 
-<div class="card bg-base-100 shadow-sm">
-  <div class="card-body">
-    <h2 class="card-title">Состояние бэкенда</h2>
-    {#if status == 'loading'}
-      <p>Загрузка...</p>
-    {:else if status == 'error'}
-      <p>{errorMessage}</p>
+<Card.Root>
+  <Card.Header>
+    <Card.Title>Состояние бэкенда</Card.Title>
+  </Card.Header>
+  <Card.Content>
+    {#if status === 'loading'}
+      <LoaderCircle class="text-primary size-5 animate-spin" />
+    {:else if status === 'error'}
+      <Alert message={errorMessage} />
     {:else}
-      <pre>{JSON.stringify(data, null, 2)}</pre>
+      <pre
+        class="bg-muted overflow-x-auto rounded-md p-3 text-sm">{JSON.stringify(
+          data,
+          null,
+          2,
+        )}</pre>
     {/if}
-    <div class="card-actions justify-end">
-      <button class="btn btn-primary btn-sm">Кнопка</button>
-    </div>
-  </div>
-</div>
+  </Card.Content>
+</Card.Root>
