@@ -26,3 +26,28 @@ export function formatDate(iso: string): string {
     timeStyle: 'short',
   });
 }
+
+function toDateInput(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Сегодня в местном времени: "2026-11-29" (для <input type="date">) */
+export function todayDate(): string {
+  return toDateInput(new Date());
+}
+
+/** Первое число текущего месяца: "2026-11-01" */
+export function monthStartDate(): string {
+  const now = new Date();
+  return toDateInput(new Date(now.getFullYear(), now.getMonth(), 1));
+}
+
+/** Начало суток для API. Формат даты в запросах меняется только здесь */
+export function dayStartToApi(date: string): string {
+  return toApiDate(`${date}T00:00`);
+}
+
+/** Конец суток для API */
+export function dayEndToApi(date: string): string {
+  return toApiDate(`${date}T23:59:59`);
+}
