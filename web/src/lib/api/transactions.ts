@@ -1,4 +1,5 @@
 import { request } from './client';
+import { buildQuery } from './query';
 import type { components } from './schema';
 
 export type Transaction = components['schemas']['TransactionRead'];
@@ -18,17 +19,6 @@ export type TransactionFilters = {
   limit?: number;
   offset?: number;
 };
-
-function buildQuery(filters: TransactionFilters): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    if (value !== undefined && value !== '') {
-      params.set(key, String(value));
-    }
-  }
-  const query = params.toString();
-  return query ? `?${query}` : '';
-}
 
 export function listTransactions(filters: TransactionFilters = {}) {
   return request<TransactionPage>('GET', `/transactions${buildQuery(filters)}`);

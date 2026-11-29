@@ -8,6 +8,8 @@
     LogOut,
     Menu,
     X,
+    Gauge,
+    ChartColumn,
   } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { accessToken } from '$lib/stores/auth';
@@ -16,6 +18,8 @@
   const nav = [
     { href: '/transactions', label: 'Операции', icon: ArrowLeftRight },
     { href: '/categories', label: 'Категории', icon: LayoutGrid },
+    { href: '/limit', label: 'Лимит', icon: Gauge },
+    { href: '/reports', label: 'Отчёты', icon: ChartColumn },
   ];
 
   let menuOpen = $state(false);
