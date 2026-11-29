@@ -1,6 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/svelte';
+  import {
+    ChevronLeft,
+    ChevronRight,
+    LoaderCircle,
+    Pencil,
+    Trash2,
+  } from '@lucide/svelte';
   import Alert from '$components/Alert.svelte';
   import TransactionForm from '$components/TransactionForm.svelte';
   import * as Card from '$lib/components/ui/card';
@@ -10,11 +16,14 @@
   import {
     listTransactions,
     createTransaction,
+    updateTransaction,
+    deleteTransaction,
     type Transaction,
     type TransactionFilters,
     type TransactionInput,
   } from '$lib/api/transactions';
   import { listCategories, type Category } from '$lib/api/categories';
+  import { ApiError } from '$lib/api/errors';
   import { formatMoney } from '$lib/money';
   import { formatDate, toApiDate } from '$lib/dates';
   import { navigate, route } from '../router';
@@ -74,7 +83,15 @@
   let categories = $state<Category[]>([]);
   let loading = $state(true);
   let error = $state('');
+
+  // в один момент открыта одна форма: создание или правка
   let showForm = $state(false);
+  let editing = $state<Transaction | null>(null);
+
+  // удаление: id строки в режиме подтверждения
+  let deletingId = $state<number | null>(null);
+  let removing = $state(false);
+  let deleteError = $state('');
 
   const categoryNames = $derived(
     new Map(categories.map((c) => [c.id, c.name])),
@@ -116,10 +133,66 @@
     }
   });
 
+  function toggleCreate() {
+    editing = null;
+    showForm = !showForm;
+  }
+
+  function startEdit(transaction: Transaction) {
+    showForm = false;
+    deletingId = null;
+    editing = transaction;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   async function create(input: TransactionInput) {
     await createTransaction(input);
     showForm = false;
     await load(currentFilters);
+  }
+
+  async function update(input: TransactionInput) {
+    const target = editing;
+    if (!target) return;
+    await updateTransaction(target.id, input);
+    editing = null;
+    await load(currentFilters);
+  }
+
+  function askDelete(transaction: Transaction) {
+    deletingId = transaction.id;
+    deleteError = '';
+  }
+
+  function cancelDelete() {
+    deletingId = null;
+  }
+
+  async function confirmDelete() {
+    if (deletingId === null) return;
+    const id = deletingId;
+    deleteError = '';
+    removing = true;
+    try {
+      try {
+        await deleteTransaction(id);
+      } catch (e) {
+        // уже удалена в другой вкладке: для списка это то же самое
+        if (!(e instanceof ApiError && e.status === 404)) throw e;
+      }
+      deletingId = null;
+      if (editing?.id === id) editing = null;
+
+      if (items.length === 1 && offset > 0) {
+        prev(); // последняя запись страницы: уходим назад, список перезагрузится сам
+      } else {
+        await load(currentFilters);
+      }
+    } catch {
+      deleteError = 'Не удалось удалить операцию';
+    } finally {
+      removing = false;
+    }
   }
 
   function next() {
@@ -136,13 +209,26 @@
   <Card.Header>
     <Card.Title>Операции</Card.Title>
     <Card.Action>
-      <Button size="sm" onclick={() => (showForm = !showForm)}>
+      <Button size="sm" onclick={toggleCreate}>
         {showForm ? 'Закрыть' : 'Добавить'}
       </Button>
     </Card.Action>
   </Card.Header>
   <Card.Content class="grid gap-4">
-    {#if showForm}
+    {#if editing}
+      {#key editing.id}
+        <div class="rounded-lg border p-4">
+          <h3 class="mb-3 font-medium">Редактирование операции</h3>
+          <TransactionForm
+            {categories}
+            initial={editing}
+            submitLabel="Сохранить"
+            onsubmit={update}
+            oncancel={() => (editing = null)}
+          />
+        </div>
+      {/key}
+    {:else if showForm}
       <div class="rounded-lg border p-4">
         <TransactionForm
           {categories}
@@ -199,6 +285,7 @@
     {/if}
 
     <Alert message={error} />
+    <Alert message={deleteError} />
 
     {#if loading}
       <LoaderCircle class="text-primary size-5 animate-spin" />
@@ -214,6 +301,7 @@
             <Table.Head>Категория</Table.Head>
             <Table.Head>Комментарий</Table.Head>
             <Table.Head class="text-right">Сумма</Table.Head>
+            <Table.Head><span class="sr-only">Действия</span></Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>
@@ -229,6 +317,40 @@
                   <span class="text-destructive">−{formatMoney(t.amount)}</span>
                 {:else}
                   <span class="text-green-600">+{formatMoney(t.amount)}</span>
+                {/if}
+              </Table.Cell>
+              <Table.Cell class="text-right whitespace-nowrap">
+                {#if deletingId === t.id}
+                  <span class="mr-1 text-sm">Удалить?</span>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onclick={confirmDelete}
+                    disabled={removing}
+                  >
+                    Да
+                  </Button>
+                  <Button variant="ghost" size="sm" onclick={cancelDelete}>
+                    Нет
+                  </Button>
+                {:else}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Изменить"
+                    onclick={() => startEdit(t)}
+                  >
+                    <Pencil class="size-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    class="text-destructive"
+                    aria-label="Удалить"
+                    onclick={() => askDelete(t)}
+                  >
+                    <Trash2 class="size-4" />
+                  </Button>
                 {/if}
               </Table.Cell>
             </Table.Row>
