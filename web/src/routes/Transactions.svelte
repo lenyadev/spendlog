@@ -2,14 +2,17 @@
   import { onMount } from 'svelte';
   import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/svelte';
   import Alert from '$components/Alert.svelte';
+  import TransactionForm from '$components/TransactionForm.svelte';
   import * as Card from '$lib/components/ui/card';
   import * as Table from '$lib/components/ui/table';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
   import {
     listTransactions,
+    createTransaction,
     type Transaction,
     type TransactionFilters,
+    type TransactionInput,
   } from '$lib/api/transactions';
   import { listCategories, type Category } from '$lib/api/categories';
   import { formatMoney } from '$lib/money';
@@ -40,6 +43,15 @@
     !!(typeFilter || categoryFilter || dateFrom || dateTo),
   );
 
+  const currentFilters = $derived<TransactionFilters>({
+    type: typeFilter || undefined,
+    category_id: categoryFilter ? Number(categoryFilter) : undefined,
+    date_from: dateFrom ? toApiDate(`${dateFrom}T00:00`) : undefined,
+    date_to: dateTo ? toApiDate(`${dateTo}T23:59:59`) : undefined,
+    limit: LIMIT,
+    offset,
+  });
+
   function setQuery(changes: Record<string, string>, keepOffset = false) {
     const current = Object.fromEntries(
       Object.keys(search).map((key) => [key, param(key)]),
@@ -62,6 +74,7 @@
   let categories = $state<Category[]>([]);
   let loading = $state(true);
   let error = $state('');
+  let showForm = $state(false);
 
   const categoryNames = $derived(
     new Map(categories.map((c) => [c.id, c.name])),
@@ -92,14 +105,7 @@
 
   // любое изменение адреса перезагружает список
   $effect(() => {
-    load({
-      type: typeFilter || undefined,
-      category_id: categoryFilter ? Number(categoryFilter) : undefined,
-      date_from: dateFrom ? toApiDate(`${dateFrom}T00:00`) : undefined,
-      date_to: dateTo ? toApiDate(`${dateTo}T23:59:59`) : undefined,
-      limit: LIMIT,
-      offset,
-    });
+    load(currentFilters);
   });
 
   onMount(async () => {
@@ -109,6 +115,12 @@
       // без категорий в таблице будут прочерки, список операций это не ломает
     }
   });
+
+  async function create(input: TransactionInput) {
+    await createTransaction(input);
+    showForm = false;
+    await load(currentFilters);
+  }
 
   function next() {
     setQuery({ offset: String(offset + LIMIT) }, true);
@@ -123,8 +135,24 @@
 <Card.Root>
   <Card.Header>
     <Card.Title>Операции</Card.Title>
+    <Card.Action>
+      <Button size="sm" onclick={() => (showForm = !showForm)}>
+        {showForm ? 'Закрыть' : 'Добавить'}
+      </Button>
+    </Card.Action>
   </Card.Header>
   <Card.Content class="grid gap-4">
+    {#if showForm}
+      <div class="rounded-lg border p-4">
+        <TransactionForm
+          {categories}
+          submitLabel="Добавить"
+          onsubmit={create}
+          oncancel={() => (showForm = false)}
+        />
+      </div>
+    {/if}
+
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <select
         class={selectClass}
