@@ -3,7 +3,6 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,7 +25,7 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     cookie_samesite: Literal["lax", "strict", "none"] = "strict"
     log_level: LogLevel = LogLevel.INFO
-    cors_origins: list[str] = Field(default_factory=list)
+    cors_origins: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -38,7 +37,13 @@ class Settings(BaseSettings):
     def cookie_max_age(self) -> int:
         return int(self.refresh_token_ttl.total_seconds())
 
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [
+            origin.strip() for origin in self.cors_origins.split(",") if origin.strip()
+        ]
+
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # type: ignore
+    return Settings() # type: ignore

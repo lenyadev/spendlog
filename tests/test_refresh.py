@@ -150,6 +150,3 @@ async def test_refresh_reuse_revokes_whole_family(
 
     third_refresh_response = await client.post("/auth/refresh")
     assert third_refresh_response.status_code == 401
-
-
-# test_refresh_reuse_does_not_touch_other_families

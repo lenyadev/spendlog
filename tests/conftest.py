@@ -250,11 +250,10 @@ def make_refresh_token(session: AsyncSession) -> RefreshTokenFactory:
         expires_at: datetime | None = None,
         family_id: UUID | None = None,
     ) -> CreatedRefreshToken:
-        settings = get_settings()
         raw_token, token_hash = create_refresh_token()
         if expires_at is None:
             expires_at = datetime.now(tz=UTC) + timedelta(
-                days=settings.refresh_token_expire_days
+                days=get_settings().refresh_token_expire_days
             )
         if family_id is None:
             family_id = uuid4()
