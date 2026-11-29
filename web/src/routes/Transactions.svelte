@@ -1,16 +1,20 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { LoaderCircle } from '@lucide/svelte';
-  import Alert from '../components/Alert.svelte';
+  import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/svelte';
+  import Alert from '$components/Alert.svelte';
   import * as Card from '$lib/components/ui/card';
   import * as Table from '$lib/components/ui/table';
+  import { Button } from '$lib/components/ui/button';
   import { listTransactions, type Transaction } from '$lib/api/transactions';
   import { listCategories, type Category } from '$lib/api/categories';
   import { formatMoney } from '$lib/money';
   import { formatDate } from '$lib/dates';
 
+  const LIMIT = 20;
+
   let items = $state<Transaction[]>([]);
   let total = $state(0);
+  let offset = $state(0);
   let categories = $state<Category[]>([]);
   let loading = $state(true);
   let error = $state('');
@@ -18,34 +22,57 @@
   const categoryNames = $derived(
     new Map(categories.map((c) => [c.id, c.name])),
   );
+  const from = $derived(total === 0 ? 0 : offset + 1);
+  const to = $derived(offset + items.length);
+  const hasPrev = $derived(offset > 0);
+  const hasNext = $derived(offset + LIMIT < total);
 
-  async function load() {
+  let lastRequest = 0;
+
+  async function loadPage() {
+    const id = ++lastRequest;
     loading = true;
     error = '';
     try {
-      const [page, cats] = await Promise.all([
-        listTransactions({ limit: 20 }),
-        listCategories(),
-      ]);
+      const page = await listTransactions({ limit: LIMIT, offset });
+      if (id !== lastRequest) return;
       items = page.items;
       total = page.total;
-      categories = cats;
     } catch {
+      if (id !== lastRequest) return;
       error = 'Не удалось загрузить операции';
     } finally {
-      loading = false;
+      if (id === lastRequest) loading = false;
     }
   }
 
-  onMount(load);
+  async function loadCategories() {
+    try {
+      categories = await listCategories();
+    } catch {
+      // без категорий в таблице будут прочерки, список операций это не ломает
+    }
+  }
+
+  function next() {
+    offset += LIMIT;
+    loadPage();
+  }
+
+  function prev() {
+    offset = Math.max(0, offset - LIMIT);
+    loadPage();
+  }
+
+  onMount(() => {
+    loadCategories();
+    loadPage();
+  });
 </script>
 
 <Card.Root>
-  <Card.Header class="flex flex-row items-baseline justify-between">
+  <Card.Header>
     <Card.Title>Операции</Card.Title>
-    {#if !loading && !error}
-      <span class="text-muted-foreground text-sm">Всего: {total}</span>
-    {/if}
   </Card.Header>
   <Card.Content class="grid gap-4">
     <Alert message={error} />
@@ -83,6 +110,34 @@
           {/each}
         </Table.Body>
       </Table.Root>
+    {/if}
+
+    {#if total > 0 && !error}
+      <div class="flex items-center justify-between">
+        <span class="text-muted-foreground text-sm">
+          {from}–{to} из {total}
+        </span>
+        <div class="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onclick={prev}
+            disabled={!hasPrev || loading}
+          >
+            <ChevronLeft class="size-4" />
+            Назад
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onclick={next}
+            disabled={!hasNext || loading}
+          >
+            Вперёд
+            <ChevronRight class="size-4" />
+          </Button>
+        </div>
+      </div>
     {/if}
   </Card.Content>
 </Card.Root>
