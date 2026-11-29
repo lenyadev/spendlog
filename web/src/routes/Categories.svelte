@@ -1,28 +1,30 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import Alert from "../components/Alert.svelte";
-  import CategoryForm from "../components/CategoryForm.svelte";
-  import CategoryRow from "../components/CategoryRow.svelte";
+  import { onMount } from 'svelte';
+  import { LoaderCircle } from '@lucide/svelte';
+  import Alert from '$components/Alert.svelte';
+  import CategoryForm from '$components/CategoryForm.svelte';
+  import CategoryRow from '$components/CategoryRow.svelte';
+  import * as Card from '$lib/components/ui/card';
   import {
     listCategories,
     createCategory,
     renameCategory,
     deleteCategory,
     type Category,
-  } from "$lib/api/categories";
-  import { ApiError } from "$lib/api/errors";
+  } from '$lib/api/categories';
+  import { ApiError } from '$lib/api/errors';
 
   let categories = $state<Category[]>([]);
   let loading = $state(true);
-  let error = $state("");
+  let error = $state('');
 
   async function load() {
     loading = true;
-    error = "";
+    error = '';
     try {
       categories = await listCategories();
     } catch {
-      error = "Не удалось загрузить категории";
+      error = 'Не удалось загрузить категории';
     } finally {
       loading = false;
     }
@@ -51,18 +53,20 @@
   onMount(load);
 </script>
 
-<div class="card bg-base-100 shadow-sm">
-  <div class="card-body">
-    <h2 class="card-title">Категории</h2>
+<Card.Root>
+  <Card.Header>
+    <Card.Title>Категории</Card.Title>
+  </Card.Header>
+  <Card.Content class="grid gap-4">
     <Alert message={error} />
     <CategoryForm oncreate={create} />
 
     {#if loading}
-      <span class="loading loading-spinner text-primary"></span>
+      <LoaderCircle class="text-primary size-5 animate-spin" />
     {:else if categories.length === 0 && !error}
-      <p class="text-base-content/60">Категорий пока нет</p>
+      <p class="text-muted-foreground">Категорий пока нет</p>
     {:else}
-      <ul class="divide-base-300 divide-y">
+      <ul class="divide-y">
         {#each categories as category (category.id)}
           <li class="py-3">
             <CategoryRow
@@ -74,5 +78,5 @@
         {/each}
       </ul>
     {/if}
-  </div>
-</div>
+  </Card.Content>
+</Card.Root>

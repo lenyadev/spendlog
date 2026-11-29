@@ -1,6 +1,6 @@
-import { writable } from "svelte/store";
+import { writable } from 'svelte/store';
 
-const STORAGE_KEY = "spendlog_access_token";
+const STORAGE_KEY = 'spendlog_access_token';
 
 function readToken(): string | null {
   try {

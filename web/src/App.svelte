@@ -1,24 +1,32 @@
 <script lang="ts">
-  import { Router } from "sv-router";
-  import "./router";
-  import { accessToken } from "$lib/stores/auth";
-  import { logout } from "$lib/api/auth";
+  import { Router } from 'sv-router';
+  import './router';
+  import { accessToken } from '$lib/stores/auth';
+  import { logout } from '$lib/api/auth';
+  import { Button } from '$lib/components/ui/button';
 </script>
 
-<div class="min-h-screen">
-  <header class="navbar bg-base-100 border-b border-base-300">
+<div class="bg-background min-h-screen">
+  <header class="bg-card border-b">
     <div
-      class="mx-auto flex w-full max-w-3xl items-center justify-between px-4"
+      class="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4"
     >
-      <a href="/" class="text-lg font-semibold text-primary">Spendlog</a>
-      <nav class="flex gap-2">
+      <a href="/" class="text-primary text-lg font-semibold">Spendlog</a>
+      <nav class="flex gap-1">
         {#if $accessToken}
-          <a href="/" class="btn btn-ghost btn-sm">Главная</a>
-          <a href="/categories" class="btn btn-ghost btn-sm">Категории</a>
-          <button class="btn btn-ghost btn-sm" onclick={logout}>Выйти</button>
+          <Button variant="ghost" size="sm" href="/">Главная</Button>
+          <Button variant="ghost" size="sm" href="/transactions">
+            Операции
+          </Button>
+          <Button variant="ghost" size="sm" href="/categories">
+            Категории
+          </Button>
+          <Button variant="ghost" size="sm" onclick={logout}>Выйти</Button>
         {:else}
-          <a href="/login" class="btn btn-ghost btn-sm">Вход</a>
-          <a href="/register" class="btn btn-ghost btn-sm">Регистрация</a>
+          <Button variant="ghost" size="sm" href="/login">Вход</Button>
+          <Button variant="ghost" size="sm" href="/register">
+            Регистрация
+          </Button>
         {/if}
       </nav>
     </div>

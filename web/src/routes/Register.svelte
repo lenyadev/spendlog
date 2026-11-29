@@ -1,33 +1,35 @@
 <script lang="ts">
-  import FormField from "$components/FormField.svelte";
-  import Alert from "$components/Alert.svelte";
-  import { ApiError, ValidationError } from "$lib/api/errors";
-  import { navigate } from "../router";
-  import { register } from "$lib/api/auth";
+  import FormField from '$components/FormField.svelte';
+  import Alert from '$components/Alert.svelte';
+  import * as Card from '$lib/components/ui/card';
+  import { Button } from '$lib/components/ui/button';
+  import { ApiError, ValidationError } from '$lib/api/errors';
+  import { navigate } from '../router';
+  import { register } from '$lib/api/auth';
 
-  let email = $state("");
-  let password = $state("");
+  let email = $state('');
+  let password = $state('');
   let fieldErrors = $state<Record<string, string>>({});
-  let formError = $state("");
+  let formError = $state('');
   let submitting = $state(false);
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     fieldErrors = {};
-    formError = "";
+    formError = '';
     submitting = true;
     try {
       await register(email, password);
-      navigate("/login");
+      navigate('/login');
     } catch (e) {
       if (e instanceof ValidationError) {
         fieldErrors = e.fields;
-      } else if (e instanceof ApiError && e.status == 409) {
-        formError = "Этот email уже зарегистрирован";
+      } else if (e instanceof ApiError && e.status === 409) {
+        formError = 'Этот email уже зарегистрирован';
       } else if (e instanceof ApiError) {
         formError = e.message;
       } else {
-        formError = "Бэкенд недоступен";
+        formError = 'Бэкенд недоступен';
       }
     } finally {
       submitting = false;
@@ -35,28 +37,40 @@
   }
 </script>
 
-<div class="card bg-base-100 mx-auto max-w-sm shadow-sm">
-  <form class="card-body gap-2" onsubmit={handleSubmit}>
-    <h2 class="card-title">Регистрация</h2>
-    <Alert message={formError} />
-    <FormField
-      label="Email"
-      name="email"
-      type="email"
-      autocomplete="email"
-      bind:value={email}
-      error={fieldErrors.email}
-    />
-    <FormField
-      label="Пароль"
-      name="password"
-      type="password"
-      autocomplete="new-password"
-      bind:value={password}
-      error={fieldErrors.password}
-    />
-    <button class="btn btn-primary mt-2" disabled={submitting}>
-      {submitting ? "Отправка..." : "Зарегистрироваться"}
-    </button>
-  </form>
-</div>
+<Card.Root class="mx-auto max-w-sm">
+  <Card.Header>
+    <Card.Title>Регистрация</Card.Title>
+  </Card.Header>
+  <Card.Content>
+    <form class="grid gap-4" onsubmit={handleSubmit}>
+      <Alert message={formError} />
+      <FormField
+        label="Email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        bind:value={email}
+        error={fieldErrors.email}
+      />
+      <FormField
+        label="Пароль"
+        name="password"
+        type="password"
+        autocomplete="new-password"
+        bind:value={password}
+        error={fieldErrors.password}
+      />
+      <Button type="submit" disabled={submitting} class="w-full">
+        {submitting ? 'Отправка...' : 'Зарегистрироваться'}
+      </Button>
+    </form>
+  </Card.Content>
+  <Card.Footer class="text-muted-foreground text-sm">
+    Уже есть аккаунт?&nbsp;<a
+      href="/login"
+      class="text-primary hover:underline"
+    >
+      Войти
+    </a>
+  </Card.Footer>
+</Card.Root>
