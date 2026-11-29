@@ -35,10 +35,7 @@ jobs:
         with:
           enable-cache: "true"
       - name: Create test database
-        run: [
-            psql "postgresql://spendlog:spendlog@localhost:5432/postgres" \
-            -c "CREATE DATABASE spendlog_test;",
-          ]
+        run: psql "postgresql://spendlog:spendlog@localhost:5432/postgres" -c "CREATE DATABASE spendlog_test;"
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
