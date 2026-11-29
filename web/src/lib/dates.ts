@@ -42,20 +42,20 @@ export function monthStartDate(): string {
   return toDateInput(new Date(now.getFullYear(), now.getMonth(), 1));
 }
 
-/** Начало суток для API. Формат даты в запросах меняется только здесь */
-export function dayStartToApi(date: string): string {
-  return toApiDate(`${date}T00:00`);
-}
-
-/** Конец суток для API */
-export function dayEndToApi(date: string): string {
-  return toApiDate(`${date}T23:59:59`);
-}
-
 /** "2026-11-01" -> "Ноябрь 2026" */
 export function formatMonth(iso: string): string {
   const text = new Date(`${iso.slice(0, 10)}T00:00`)
     .toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })
     .replace(/\s*г\.$/, '');
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Начало периода для API: бэкенд принимает только дату "YYYY-MM-DD" */
+export function dayStartToApi(date: string): string {
+  return date;
+}
+
+/** Конец периода для API: тоже дата, бэкенд включает этот день целиком */
+export function dayEndToApi(date: string): string {
+  return date;
 }

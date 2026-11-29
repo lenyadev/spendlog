@@ -25,7 +25,7 @@
   import { listCategories, type Category } from '$lib/api/categories';
   import { ApiError } from '$lib/api/errors';
   import { formatMoney } from '$lib/money';
-  import { formatDate, toApiDate } from '$lib/dates';
+  import { formatDate, dayStartToApi, dayEndToApi } from '$lib/dates';
   import { navigate, route } from '../router';
 
   const LIMIT = 20;
@@ -55,8 +55,8 @@
   const currentFilters = $derived<TransactionFilters>({
     type: typeFilter || undefined,
     category_id: categoryFilter ? Number(categoryFilter) : undefined,
-    date_from: dateFrom ? toApiDate(`${dateFrom}T00:00`) : undefined,
-    date_to: dateTo ? toApiDate(`${dateTo}T23:59:59`) : undefined,
+    date_from: dateFrom ? dayStartToApi(dateFrom) : undefined,
+    date_to: dateTo ? dayEndToApi(dateTo) : undefined,
     limit: LIMIT,
     offset,
   });
