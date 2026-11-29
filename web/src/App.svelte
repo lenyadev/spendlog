@@ -52,7 +52,10 @@
 
 <div class="bg-background min-h-screen md:flex">
   {#if $accessToken}
-    <aside class="bg-card hidden w-60 shrink-0 flex-col border-r p-4 md:flex">
+    <aside
+      aria-label="Боковое меню"
+      class="bg-card hidden w-60 shrink-0 flex-col border-r p-4 md:flex"
+    >
       <a
         href="/"
         class="text-primary mb-6 flex items-center gap-2 px-3 text-xl font-semibold"
