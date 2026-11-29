@@ -18,6 +18,11 @@ export default ts.config(
     languageOptions: { parserOptions: { parser: ts.parser } },
   },
   {
-    ignores: ['dist/', 'node_modules/', 'src/lib/api/schema.d.ts'],
+    ignores: [
+      'dist/',
+      'node_modules/',
+      'src/lib/api/schema.d.ts',
+      'src/lib/components/ui',
+    ],
   },
 );
