@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { Input } from '$lib/components/ui/input';
+  import { Label } from '$lib/components/ui/label';
+
   type Props = {
     label: string;
     name: string;
@@ -19,17 +22,17 @@
   }: Props = $props();
 </script>
 
-<fieldset class="fieldset">
-  <label class="label" for={name}>{label}</label>
-  <input
+<div class="grid gap-1.5">
+  <Label for={name}>{label}</Label>
+  <Input
     id={name}
     {name}
     {type}
     {autocomplete}
-    class="input w-full {error ? 'input-error' : ''}"
+    aria-invalid={!!error}
     bind:value
   />
   {#if error}
-    <p class="text-error text-sm">{error}</p>
+    <p class="text-destructive text-sm">{error}</p>
   {/if}
-</fieldset>
+</div>
