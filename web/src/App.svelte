@@ -14,6 +14,7 @@
       <nav class="flex gap-2">
         {#if $accessToken}
           <a href="/" class="btn btn-ghost btn-sm">Главная</a>
+          <a href="/transactions" class="btn btn-ghost btn-sm">Операции</a>
           <a href="/categories" class="btn btn-ghost btn-sm">Категории</a>
           <button class="btn btn-ghost btn-sm" onclick={logout}>Выйти</button>
         {:else}

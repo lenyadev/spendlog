@@ -5,6 +5,7 @@ import Home from './routes/Home.svelte';
 import Login from './routes/Login.svelte';
 import Register from './routes/Register.svelte';
 import Categories from './routes/Categories.svelte';
+import Transactions from './routes/Transactions.svelte';
 
 function requireAuth() {
   if (!get(accessToken)) {
@@ -32,6 +33,10 @@ export const { p, navigate, isActive, route } = createRouter({
   },
   '/categories': {
     '/': Categories,
+    hooks: authOnly,
+  },
+  '/transactions': {
+    '/': Transactions,
     hooks: authOnly,
   },
 
