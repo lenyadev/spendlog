@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { LoaderCircle } from '@lucide/svelte';
   import Alert from '../components/Alert.svelte';
   import * as Card from '$lib/components/ui/card';
   import { request } from '$lib/api/client';
   import { ApiError } from '$lib/api/errors';
   import type { paths } from '$lib/api/schema';
+  import Spinner from '$components/Spinner.svelte';
 
   type Health =
     paths['/health']['get']['responses']['200']['content']['application/json'];
@@ -34,7 +34,7 @@
   </Card.Header>
   <Card.Content>
     {#if status === 'loading'}
-      <LoaderCircle class="text-primary size-5 animate-spin" />
+      <Spinner />
     {:else if status === 'error'}
       <Alert message={errorMessage} />
     {:else}

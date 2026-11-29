@@ -1,12 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import {
-    ChevronLeft,
-    ChevronRight,
-    LoaderCircle,
-    Pencil,
-    Trash2,
-  } from '@lucide/svelte';
+  import { ChevronLeft, ChevronRight, Pencil, Trash2 } from '@lucide/svelte';
   import Alert from '$components/Alert.svelte';
   import TransactionForm from '$components/TransactionForm.svelte';
   import * as Card from '$lib/components/ui/card';
@@ -27,11 +21,10 @@
   import { formatMoney } from '$lib/money';
   import { formatDate, dayStartToApi, dayEndToApi } from '$lib/dates';
   import { navigate, route } from '../router';
+  import { selectClass } from '$lib/ui';
+  import Spinner from '$components/Spinner.svelte';
 
   const LIMIT = 20;
-  const selectClass =
-    'border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
-
   // фильтры живут в адресе страницы
   const search = $derived(route.search as Record<string, unknown>);
 
@@ -288,7 +281,7 @@
     <Alert message={deleteError} />
 
     {#if loading}
-      <LoaderCircle class="text-primary size-5 animate-spin" />
+      <Spinner />
     {:else if items.length === 0 && !error}
       <p class="text-muted-foreground">
         {hasFilters ? 'По фильтрам ничего не найдено' : 'Операций пока нет'}
@@ -299,7 +292,7 @@
           <Table.Row>
             <Table.Head>Дата</Table.Head>
             <Table.Head>Категория</Table.Head>
-            <Table.Head>Комментарий</Table.Head>
+            <Table.Head class="hidden sm:table-cell">Комментарий</Table.Head>
             <Table.Head class="text-right">Сумма</Table.Head>
             <Table.Head><span class="sr-only">Действия</span></Table.Head>
           </Table.Row>
@@ -310,13 +303,22 @@
               <Table.Cell class="whitespace-nowrap">
                 {formatDate(t.date)}
               </Table.Cell>
-              <Table.Cell>{categoryNames.get(t.category_id) ?? '—'}</Table.Cell>
-              <Table.Cell>{t.comment ?? ''}</Table.Cell>
+              <Table.Cell>
+                {categoryNames.get(t.category_id) ?? '—'}
+                {#if t.comment}
+                  <span class="text-muted-foreground block text-xs sm:hidden">
+                    {t.comment}
+                  </span>
+                {/if}
+              </Table.Cell>
+              <Table.Cell class="hidden sm:table-cell">
+                {t.comment ?? ''}
+              </Table.Cell>
               <Table.Cell class="text-right whitespace-nowrap tabular-nums">
                 {#if t.type === 'expense'}
                   <span class="text-destructive">−{formatMoney(t.amount)}</span>
                 {:else}
-                  <span class="text-green-600">+{formatMoney(t.amount)}</span>
+                  <span class="text-green-700">+{formatMoney(t.amount)}</span>
                 {/if}
               </Table.Cell>
               <Table.Cell class="text-right whitespace-nowrap">

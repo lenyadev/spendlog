@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { LoaderCircle } from '@lucide/svelte';
   import Alert from '$components/Alert.svelte';
   import CategoryForm from '$components/CategoryForm.svelte';
   import CategoryRow from '$components/CategoryRow.svelte';
@@ -13,6 +12,7 @@
     type Category,
   } from '$lib/api/categories';
   import { ApiError } from '$lib/api/errors';
+  import Spinner from '$components/Spinner.svelte';
 
   let categories = $state<Category[]>([]);
   let loading = $state(true);
@@ -62,7 +62,7 @@
     <CategoryForm oncreate={create} />
 
     {#if loading}
-      <LoaderCircle class="text-primary size-5 animate-spin" />
+      <Spinner />
     {:else if categories.length === 0 && !error}
       <p class="text-muted-foreground">Категорий пока нет</p>
     {:else}
