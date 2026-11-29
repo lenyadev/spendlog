@@ -15,6 +15,10 @@
   let editName = $state('');
   let error = $state('');
   let busy = $state(false);
+  let editInput = $state<HTMLInputElement | null>(null);
+  $effect(() => {
+    if (mode === 'edit') editInput?.focus();
+  });
 
   function startEdit() {
     editName = category.name;
@@ -72,6 +76,7 @@
       name="name"
       aria-label="Название категории"
       bind:value={editName}
+      bind:ref={editInput}
       onkeydown={(e) => e.key === 'Escape' && cancel()}
     />
     <Button type="submit" size="sm" disabled={busy}>Сохранить</Button>
@@ -113,5 +118,5 @@
   </div>
 {/if}
 {#if error}
-  <p class="text-destructive mt-1 text-sm">{error}</p>
+  <p role="alert" class="text-destructive mt-1 text-sm">{error}</p>
 {/if}
