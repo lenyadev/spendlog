@@ -1,6 +1,8 @@
 <script lang="ts">
   import FormField from '../components/FormField.svelte';
   import Alert from '../components/Alert.svelte';
+  import * as Card from '$lib/components/ui/card';
+  import { Button } from '$lib/components/ui/button';
   import { ApiError, ValidationError } from '$lib/api/errors';
   import { navigate } from '../router';
   import { login } from '$lib/api/auth';
@@ -35,33 +37,37 @@
   }
 </script>
 
-<div class="card bg-base-100 mx-auto max-w-sm shadow-sm">
-  <form class="card-body gap-2" onsubmit={handleSubmit}>
-    <h2 class="card-title">Вход</h2>
-    <Alert message={formError} />
-    <FormField
-      label="Email"
-      name="email"
-      type="email"
-      autocomplete="email"
-      bind:value={email}
-      error={fieldErrors.username}
-    />
-    <FormField
-      label="Пароль"
-      name="password"
-      type="password"
-      autocomplete="current-password"
-      bind:value={password}
-      error={fieldErrors.password}
-    />
-    <button class="btn btn-primary mt-2" disabled={submitting}>
-      {submitting ? 'Вход...' : 'Войти'}
-    </button>
-    <p class="text-sm">
-      Нет аккаунта? <a href="/register" class="link link-primary">
-        Зарегистрироваться
-      </a>
-    </p>
-  </form>
-</div>
+<Card.Root class="mx-auto max-w-sm">
+  <Card.Header>
+    <Card.Title>Вход</Card.Title>
+  </Card.Header>
+  <Card.Content>
+    <form class="grid gap-4" onsubmit={handleSubmit}>
+      <Alert message={formError} />
+      <FormField
+        label="Email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        bind:value={email}
+        error={fieldErrors.username}
+      />
+      <FormField
+        label="Пароль"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        bind:value={password}
+        error={fieldErrors.password}
+      />
+      <Button type="submit" disabled={submitting} class="w-full">
+        {submitting ? 'Вход...' : 'Войти'}
+      </Button>
+    </form>
+  </Card.Content>
+  <Card.Footer class="text-muted-foreground text-sm">
+    Нет аккаунта?&nbsp;<a href="/register" class="text-primary hover:underline">
+      Зарегистрироваться
+    </a>
+  </Card.Footer>
+</Card.Root>
