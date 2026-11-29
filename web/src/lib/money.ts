@@ -12,3 +12,19 @@ export function normalizeAmount(input: string): string | null {
   const value = input.replace(/\s/g, '').replace(',', '.');
   return /^\d{1,10}(\.\d{1,2})?$/.test(value) ? value : null;
 }
+
+/** "1234.50" -> 123450n (копейки как BigInt, без Number) */
+export function toCents(amount: string): bigint {
+  const negative = amount.startsWith('-');
+  const [intPart, fracPart = ''] = amount.replace('-', '').split('.');
+  const cents = BigInt(intPart + fracPart.padEnd(2, '0').slice(0, 2));
+  return negative ? -cents : cents;
+}
+
+/** Доля part от total в процентах с одним знаком: "35.8" */
+export function formatShare(part: string, total: string): string {
+  const totalCents = toCents(total);
+  if (totalCents <= 0n) return '0.0';
+  const permille = (toCents(part) * 1000n) / totalCents;
+  return `${permille / 10n}.${permille % 10n}`;
+}
