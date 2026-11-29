@@ -1,0 +1,14 @@
+/** "1234567.5" -> "1 234 567,50" (без Number, только работа со строкой) */
+export function formatMoney(amount: string): string {
+  const negative = amount.startsWith("-");
+  const [intPart, fracPart = ""] = amount.replace("-", "").split(".");
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
+  const fraction = fracPart.padEnd(2, "0").slice(0, 2);
+  return `${negative ? "−" : ""}${grouped},${fraction}`;
+}
+
+/** Ввод пользователя -> строка для API, либо null, если формат неверный */
+export function normalizeAmount(input: string): string | null {
+  const value = input.replace(/\s/g, "").replace(",", ".");
+  return /^\d{1,10}(\.\d{1,2})?$/.test(value) ? value : null;
+}
