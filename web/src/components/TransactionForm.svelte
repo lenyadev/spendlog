@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Alert from './Alert.svelte';
+  import FieldError from './FieldError.svelte';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
   import { Label } from '$lib/components/ui/label';
@@ -13,6 +14,7 @@
   } from '$lib/api/transactions';
   import { normalizeAmount } from '$lib/money';
   import { fromApiDate, nowLocalInput, toApiDate } from '$lib/dates';
+  import { selectClass } from '$lib/ui';
 
   type Props = {
     categories: Category[];
@@ -30,9 +32,6 @@
     oncancel,
   }: Props = $props();
 
-  const selectClass =
-    'border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
-
   // начальные значения берём один раз, форма потом живёт своей жизнью
   const start = untrack(() => initial);
 
@@ -45,6 +44,10 @@
   let fieldErrors = $state<Record<string, string>>({});
   let formError = $state('');
   let busy = $state(false);
+
+  // форма открылась: фокус на первое поле, чтобы не искать её Tab-ом
+  let amountInput = $state<HTMLInputElement | null>(null);
+  onMount(() => amountInput?.focus());
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -87,7 +90,12 @@
   }
 </script>
 
-<form class="grid gap-4" onsubmit={handleSubmit}>
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<form
+  class="grid gap-4"
+  onsubmit={handleSubmit}
+  onkeydown={(e) => e.key === 'Escape' && oncancel?.()}
+>
   <Alert message={formError} />
 
   {#if categories.length === 0}
@@ -97,10 +105,11 @@
     </p>
   {/if}
 
-  <div class="grid grid-cols-2 gap-2">
+  <div class="grid grid-cols-2 gap-2" role="group" aria-label="Тип операции">
     <Button
       type="button"
       variant={type === 'expense' ? 'default' : 'outline'}
+      aria-pressed={type === 'expense'}
       onclick={() => (type = 'expense')}
     >
       Расход
@@ -108,14 +117,13 @@
     <Button
       type="button"
       variant={type === 'income' ? 'default' : 'outline'}
+      aria-pressed={type === 'income'}
       onclick={() => (type = 'income')}
     >
       Доход
     </Button>
   </div>
-  {#if fieldErrors.type}
-    <p class="text-destructive text-sm">{fieldErrors.type}</p>
-  {/if}
+  <FieldError id="tx-type-error" message={fieldErrors.type} />
 
   <div class="grid gap-4 sm:grid-cols-2">
     <div class="grid gap-1.5">
@@ -126,11 +134,11 @@
         placeholder="0,00"
         autocomplete="off"
         aria-invalid={!!fieldErrors.amount}
+        aria-describedby={fieldErrors.amount ? 'tx-amount-error' : undefined}
+        bind:ref={amountInput}
         bind:value={amount}
       />
-      {#if fieldErrors.amount}
-        <p class="text-destructive text-sm">{fieldErrors.amount}</p>
-      {/if}
+      <FieldError id="tx-amount-error" message={fieldErrors.amount} />
     </div>
 
     <div class="grid gap-1.5">
@@ -139,6 +147,9 @@
         id="tx-category"
         class={selectClass}
         aria-invalid={!!fieldErrors.category_id}
+        aria-describedby={fieldErrors.category_id
+          ? 'tx-category-error'
+          : undefined}
         bind:value={categoryId}
       >
         <option value="">Выберите...</option>
@@ -146,9 +157,7 @@
           <option value={String(c.id)}>{c.name}</option>
         {/each}
       </select>
-      {#if fieldErrors.category_id}
-        <p class="text-destructive text-sm">{fieldErrors.category_id}</p>
-      {/if}
+      <FieldError id="tx-category-error" message={fieldErrors.category_id} />
     </div>
   </div>
 
@@ -158,11 +167,10 @@
       id="tx-date"
       type="datetime-local"
       aria-invalid={!!fieldErrors.date}
+      aria-describedby={fieldErrors.date ? 'tx-date-error' : undefined}
       bind:value={date}
     />
-    {#if fieldErrors.date}
-      <p class="text-destructive text-sm">{fieldErrors.date}</p>
-    {/if}
+    <FieldError id="tx-date-error" message={fieldErrors.date} />
   </div>
 
   <div class="grid gap-1.5">
@@ -171,11 +179,10 @@
       id="tx-comment"
       autocomplete="off"
       aria-invalid={!!fieldErrors.comment}
+      aria-describedby={fieldErrors.comment ? 'tx-comment-error' : undefined}
       bind:value={comment}
     />
-    {#if fieldErrors.comment}
-      <p class="text-destructive text-sm">{fieldErrors.comment}</p>
-    {/if}
+    <FieldError id="tx-comment-error" message={fieldErrors.comment} />
   </div>
 
   <div class="flex gap-2">

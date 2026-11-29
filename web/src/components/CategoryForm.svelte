@@ -3,6 +3,7 @@
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
   import { ApiError, ValidationError } from '$lib/api/errors';
+  import FieldError from './FieldError.svelte';
 
   type Props = { oncreate: (name: string) => Promise<void> };
   let { oncreate }: Props = $props();
@@ -43,10 +44,9 @@
         aria-label="Название новой категории"
         aria-invalid={!!fieldErrors.name}
         bind:value={name}
+        aria-describedby={fieldErrors.name ? 'category-name-error' : undefined}
       />
-      {#if fieldErrors.name}
-        <p class="text-destructive text-sm">{fieldErrors.name}</p>
-      {/if}
+      <FieldError id="category-name-error" message={fieldErrors.name} />
     </div>
     <Button type="submit" disabled={busy}>
       {busy ? 'Добавление...' : 'Добавить'}

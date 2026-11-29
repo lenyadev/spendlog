@@ -23,6 +23,8 @@ export default ts.config(
       'node_modules/',
       'src/lib/api/schema.d.ts',
       'src/lib/components/ui',
+      'test-results/',
+      'playwright-report/',
     ],
   },
 );

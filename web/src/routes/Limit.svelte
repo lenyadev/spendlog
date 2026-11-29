@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { LoaderCircle } from '@lucide/svelte';
   import Alert from '$components/Alert.svelte';
   import LimitForm from '$components/LimitForm.svelte';
   import * as Card from '$lib/components/ui/card';
@@ -12,6 +11,7 @@
   } from '$lib/api/limits';
   import { formatMoney } from '$lib/money';
   import { formatMonth } from '$lib/dates';
+  import Spinner from '$components/Spinner.svelte';
 
   let usage = $state<LimitUsage | null>(null);
   let loading = $state(true);
@@ -95,7 +95,7 @@
       <Alert message={error} />
 
       {#if loading}
-        <LoaderCircle class="text-primary size-5 animate-spin" />
+        <Spinner />
       {:else if usage}
         <div class="grid gap-4 sm:grid-cols-3">
           <div>

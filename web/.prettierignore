@@ -3,3 +3,5 @@ node_modules
 bun.lock
 src/lib/api/schema.d.ts
 src/lib/components/ui
+test-results/
+playwright-report/

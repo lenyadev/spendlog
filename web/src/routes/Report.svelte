@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { LoaderCircle } from '@lucide/svelte';
   import Alert from '$components/Alert.svelte';
   import * as Card from '$lib/components/ui/card';
   import * as Table from '$lib/components/ui/table';
@@ -13,9 +12,8 @@
     monthStartDate,
     todayDate,
   } from '$lib/dates';
-
-  const selectClass =
-    'border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
+  import { selectClass } from '$lib/ui';
+  import Spinner from '$components/Spinner.svelte';
 
   let dateFrom = $state(monthStartDate());
   let dateTo = $state(todayDate());
@@ -90,7 +88,7 @@
       <Alert message={error} />
 
       {#if loading}
-        <LoaderCircle class="text-primary size-5 animate-spin" />
+        <Spinner />
       {:else if report && rows.length === 0}
         <p class="text-muted-foreground">За выбранный период операций нет</p>
       {:else if report}
