@@ -33,10 +33,11 @@
 </script>
 
 {#snippet navLinks()}
-  <nav class="grid gap-1">
+  <nav class="grid gap-1" aria-label="Основное меню">
     {#each nav as item (item.href)}
       <a
         href={item.href}
+        aria-current={isActive(item.href) ? 'page' : undefined}
         class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors {isActive(
           item.href,
         )
@@ -93,6 +94,8 @@
           variant="ghost"
           size="icon"
           aria-label="Меню"
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
           onclick={() => (menuOpen = !menuOpen)}
         >
           {#if menuOpen}<X class="size-5" />{:else}<Menu class="size-5" />{/if}
@@ -108,7 +111,7 @@
     </header>
 
     {#if $accessToken && menuOpen}
-      <div class="bg-card grid gap-2 border-b p-4 md:hidden">
+      <div id="mobile-menu" class="bg-card grid gap-2 border-b p-4 md:hidden">
         {@render navLinks()}
         <Button
           variant="ghost"
