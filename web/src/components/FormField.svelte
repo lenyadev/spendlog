@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FieldError from './FieldError.svelte';
   import { Input } from '$lib/components/ui/input';
   import { Label } from '$lib/components/ui/label';
 
@@ -30,9 +31,8 @@
     {type}
     {autocomplete}
     aria-invalid={!!error}
+    aria-describedby={error ? `${name}-error` : undefined}
     bind:value
   />
-  {#if error}
-    <p class="text-destructive text-sm">{error}</p>
-  {/if}
+  <FieldError id="{name}-error" message={error} />
 </div>

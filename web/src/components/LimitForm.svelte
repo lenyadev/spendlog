@@ -5,6 +5,7 @@
   import { Input } from '$lib/components/ui/input';
   import { Label } from '$lib/components/ui/label';
   import { ApiError, ValidationError } from '$lib/api/errors';
+  import FieldError from './FieldError.svelte';
   import { normalizeAmount } from '$lib/money';
 
   type Props = {
@@ -73,8 +74,6 @@
         {busy ? 'Сохранение...' : current === null ? 'Установить' : 'Изменить'}
       </Button>
     </div>
-    {#if fieldError}
-      <p class="text-destructive text-sm">{fieldError}</p>
-    {/if}
+    <FieldError id="limit-amount-error" message={fieldError} />
   </div>
 </form>
