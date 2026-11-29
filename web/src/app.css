@@ -1,11 +1,11 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @plugin 'daisyui' {
   themes: spendlog --default;
 }
 
 @plugin 'daisyui/theme' {
-  name: "spendlog";
+  name: 'spendlog';
   default: true;
   color-scheme: light;
 

@@ -1,20 +1,20 @@
-import { createRouter } from "sv-router";
-import { get } from "svelte/store";
-import { accessToken } from "$lib/stores/auth";
-import Home from "./routes/Home.svelte";
-import Login from "./routes/Login.svelte";
-import Register from "./routes/Register.svelte";
-import Categories from "./routes/Categories.svelte";
+import { createRouter } from 'sv-router';
+import { get } from 'svelte/store';
+import { accessToken } from '$lib/stores/auth';
+import Home from './routes/Home.svelte';
+import Login from './routes/Login.svelte';
+import Register from './routes/Register.svelte';
+import Categories from './routes/Categories.svelte';
 
 function requireAuth() {
   if (!get(accessToken)) {
-    throw navigate("/login");
+    throw navigate('/login');
   }
 }
 
 function requireGuest() {
   if (get(accessToken)) {
-    throw navigate("/");
+    throw navigate('/');
   }
 }
 
@@ -22,18 +22,18 @@ const authOnly = { beforeLoad: requireAuth };
 const guestOnly = { beforeLoad: requireGuest };
 
 export const { p, navigate, isActive, route } = createRouter({
-  "/login": {
-    "/": Login,
+  '/login': {
+    '/': Login,
     hooks: guestOnly,
   },
-  "/register": {
-    "/": Register,
+  '/register': {
+    '/': Register,
     hooks: guestOnly,
   },
-  "/categories": {
-    "/": Categories,
+  '/categories': {
+    '/': Categories,
     hooks: authOnly,
   },
 
-  "/": { "/": Home, hooks: authOnly },
+  '/': { '/': Home, hooks: authOnly },
 });

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { Router } from "sv-router";
-  import "./router";
-  import { accessToken } from "$lib/stores/auth";
-  import { logout } from "$lib/api/auth";
+  import { Router } from 'sv-router';
+  import './router';
+  import { accessToken } from '$lib/stores/auth';
+  import { logout } from '$lib/api/auth';
 </script>
 
 <div class="min-h-screen">

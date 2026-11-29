@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import Alert from "$components/Alert.svelte";
-  import FormField from "$components/FormField.svelte";
+  import { onMount } from 'svelte';
+  import Alert from '$components/Alert.svelte';
+  import FormField from '$components/FormField.svelte';
 
   import {
     listCategories,
@@ -9,46 +9,46 @@
     renameCategory,
     deleteCategory,
     type Category,
-  } from "$lib/api/categories";
-  import { ApiError, ValidationError } from "$lib/api/errors";
+  } from '$lib/api/categories';
+  import { ApiError, ValidationError } from '$lib/api/errors';
 
   let categories = $state<Category[]>([]);
   let loading = $state(true);
-  let error = $state("");
+  let error = $state('');
 
   async function load() {
     loading = true;
-    error = "";
+    error = '';
     try {
       categories = await listCategories();
     } catch {
-      error = "Не удалось загрузить категории";
+      error = 'Не удалось загрузить категории';
     } finally {
       loading = false;
     }
   }
 
-  let newName = $state("");
+  let newName = $state('');
   let creating = $state(false);
-  let createError = $state("");
+  let createError = $state('');
   let fieldErrors = $state<Record<string, string>>({});
 
   async function handleCreate(event: SubmitEvent) {
     event.preventDefault();
-    createError = "";
+    createError = '';
     fieldErrors = {};
     creating = true;
     try {
       const created = await createCategory(newName.trim());
       categories = [...categories, created];
-      newName = "";
+      newName = '';
     } catch (e) {
       if (e instanceof ValidationError) {
         fieldErrors = e.fields;
       } else if (e instanceof ApiError && e.status === 409) {
-        createError = "Категория с таким названием уже есть";
+        createError = 'Категория с таким названием уже есть';
       } else {
-        createError = "Не удалось создать категорию";
+        createError = 'Не удалось создать категорию';
       }
     } finally {
       creating = false;
@@ -56,26 +56,26 @@
   }
 
   let editingId = $state<number | null>(null);
-  let editName = $state("");
-  let renameError = $state("");
+  let editName = $state('');
+  let renameError = $state('');
   let saving = $state(false);
 
   function startEdit(category: Category) {
     editingId = category.id;
     editName = category.name;
-    renameError = "";
+    renameError = '';
   }
 
   function cancelEdit() {
     editingId = null;
-    renameError = "";
+    renameError = '';
   }
 
   async function handleRename(event: SubmitEvent) {
     event.preventDefault();
     if (editingId === null) return;
     const id = editingId;
-    renameError = "";
+    renameError = '';
     saving = true;
     try {
       const updated = await renameCategory(id, editName.trim());
@@ -83,11 +83,11 @@
       editingId = null;
     } catch (e) {
       if (e instanceof ValidationError) {
-        renameError = e.fields.name ?? "Некорректное название";
+        renameError = e.fields.name ?? 'Некорректное название';
       } else if (e instanceof ApiError && e.status === 409) {
-        renameError = "Категория с таким названием уже есть";
+        renameError = 'Категория с таким названием уже есть';
       } else {
-        renameError = "Не удалось переименовать категорию";
+        renameError = 'Не удалось переименовать категорию';
       }
     } finally {
       saving = false;
@@ -95,24 +95,24 @@
   }
 
   let deletingId = $state<number | null>(null);
-  let deleteError = $state("");
+  let deleteError = $state('');
   let removing = $state(false);
 
   function askDelete(category: Category) {
     deletingId = category.id;
-    deleteError = "";
+    deleteError = '';
     editingId = null;
   }
 
   function cancelDelete() {
     deletingId = null;
-    deleteError = "";
+    deleteError = '';
   }
 
   async function confirmDelete() {
     if (deletingId === null) return;
     const id = deletingId;
-    deleteError = "";
+    deleteError = '';
     removing = true;
     try {
       await deleteCategory(id);
@@ -121,12 +121,12 @@
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         deleteError =
-          "Нельзя удалить: в категории есть операции. Сначала удалите их или перенесите в другую категорию";
+          'Нельзя удалить: в категории есть операции. Сначала удалите их или перенесите в другую категорию';
       } else if (e instanceof ApiError && e.status === 404) {
         categories = categories.filter((c) => c.id !== id);
         deletingId = null;
       } else {
-        deleteError = "Не удалось удалить категорию";
+        deleteError = 'Не удалось удалить категорию';
       }
     } finally {
       removing = false;
@@ -151,7 +151,7 @@
         />
       </div>
       <button class="btn btn-primary mb-1" disabled={creating}>
-        {creating ? "Добавление..." : "Добавить"}
+        {creating ? 'Добавление...' : 'Добавить'}
       </button>
     </form>
     <Alert message={createError} />
@@ -173,16 +173,18 @@
                   class="input flex-1"
                   name="name"
                   bind:value={editName}
-                  onkeydown={(e) => e.key === "Escape" && cancelEdit()}
+                  onkeydown={(e) => e.key === 'Escape' && cancelEdit()}
                 />
-                <button class="btn btn-primary btn-sm" disabled={saving}
-                  >Сохранить</button
-                >
+                <button class="btn btn-primary btn-sm" disabled={saving}>
+                  Сохранить
+                </button>
                 <button
                   type="button"
                   class="btn btn-ghost btn-sm"
-                  onclick={cancelEdit}>Отмена</button
+                  onclick={cancelEdit}
                 >
+                  Отмена
+                </button>
                 {#if renameError}
                   <p class="text-error w-full text-sm">{renameError}</p>
                 {/if}
@@ -200,9 +202,9 @@
                     >
                       Да
                     </button>
-                    <button class="btn btn-ghost btn-sm" onclick={cancelDelete}
-                      >Нет</button
-                    >
+                    <button class="btn btn-ghost btn-sm" onclick={cancelDelete}>
+                      Нет
+                    </button>
                   </div>
                 {:else}
                   <div class="flex gap-1">

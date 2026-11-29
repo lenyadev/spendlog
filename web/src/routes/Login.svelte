@@ -1,33 +1,33 @@
 <script lang="ts">
-  import FormField from "../components/FormField.svelte";
-  import Alert from "../components/Alert.svelte";
-  import { ApiError, ValidationError } from "$lib/api/errors";
-  import { navigate } from "../router";
-  import { login } from '$lib/api/auth'
+  import FormField from '../components/FormField.svelte';
+  import Alert from '../components/Alert.svelte';
+  import { ApiError, ValidationError } from '$lib/api/errors';
+  import { navigate } from '../router';
+  import { login } from '$lib/api/auth';
 
-  let email = $state("");
-  let password = $state("");
+  let email = $state('');
+  let password = $state('');
   let fieldErrors = $state<Record<string, string>>({});
-  let formError = $state("");
+  let formError = $state('');
   let submitting = $state(false);
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     fieldErrors = {};
-    formError = "";
+    formError = '';
     submitting = true;
     try {
       await login(email, password);
-      navigate("/");
+      navigate('/');
     } catch (e) {
       if (e instanceof ValidationError) {
         fieldErrors = e.fields;
       } else if (e instanceof ApiError && e.status === 401) {
-        formError = "Неверный email или пароль";
+        formError = 'Неверный email или пароль';
       } else if (e instanceof ApiError) {
         formError = e.message;
       } else {
-        formError = "Бэкенд недоступен";
+        formError = 'Бэкенд недоступен';
       }
     } finally {
       submitting = false;
@@ -56,12 +56,12 @@
       error={fieldErrors.password}
     />
     <button class="btn btn-primary mt-2" disabled={submitting}>
-      {submitting ? "Вход..." : "Войти"}
+      {submitting ? 'Вход...' : 'Войти'}
     </button>
     <p class="text-sm">
-      Нет аккаунта? <a href="/register" class="link link-primary"
-        >Зарегистрироваться</a
-      >
+      Нет аккаунта? <a href="/register" class="link link-primary">
+        Зарегистрироваться
+      </a>
     </p>
   </form>
 </div>

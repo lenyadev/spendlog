@@ -1,33 +1,33 @@
 <script lang="ts">
-  import FormField from "$components/FormField.svelte";
-  import Alert from "$components/Alert.svelte";
-  import { ApiError, ValidationError } from "$lib/api/errors";
-  import { navigate } from "../router";
-  import { register } from "$lib/api/auth";
+  import FormField from '$components/FormField.svelte';
+  import Alert from '$components/Alert.svelte';
+  import { ApiError, ValidationError } from '$lib/api/errors';
+  import { navigate } from '../router';
+  import { register } from '$lib/api/auth';
 
-  let email = $state("");
-  let password = $state("");
+  let email = $state('');
+  let password = $state('');
   let fieldErrors = $state<Record<string, string>>({});
-  let formError = $state("");
+  let formError = $state('');
   let submitting = $state(false);
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     fieldErrors = {};
-    formError = "";
+    formError = '';
     submitting = true;
     try {
       await register(email, password);
-      navigate("/login");
+      navigate('/login');
     } catch (e) {
       if (e instanceof ValidationError) {
         fieldErrors = e.fields;
       } else if (e instanceof ApiError && e.status == 409) {
-        formError = "Этот email уже зарегистрирован";
+        formError = 'Этот email уже зарегистрирован';
       } else if (e instanceof ApiError) {
         formError = e.message;
       } else {
-        formError = "Бэкенд недоступен";
+        formError = 'Бэкенд недоступен';
       }
     } finally {
       submitting = false;
@@ -56,7 +56,7 @@
       error={fieldErrors.password}
     />
     <button class="btn btn-primary mt-2" disabled={submitting}>
-      {submitting ? "Отправка..." : "Зарегистрироваться"}
+      {submitting ? 'Отправка...' : 'Зарегистрироваться'}
     </button>
   </form>
 </div>

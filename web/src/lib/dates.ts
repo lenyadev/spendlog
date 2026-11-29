@@ -1,4 +1,4 @@
-const pad = (n: number) => String(n).padStart(2, "0");
+const pad = (n: number) => String(n).padStart(2, '0');
 
 /** "2026-11-29T14:30" (datetime-local, местное время) -> ISO с поясом для API */
 export function toApiDate(local: string): string {
@@ -21,8 +21,8 @@ export function nowLocalInput(): string {
 
 /** ISO из API -> "29 нояб. 2026 г., 14:30" в местном времени */
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString("ru-RU", {
-    dateStyle: "medium",
-    timeStyle: "short",
+  return new Date(iso).toLocaleString('ru-RU', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
   });
 }
