@@ -51,3 +51,11 @@ export function dayStartToApi(date: string): string {
 export function dayEndToApi(date: string): string {
   return toApiDate(`${date}T23:59:59`);
 }
+
+/** "2026-11-01" -> "Ноябрь 2026" */
+export function formatMonth(iso: string): string {
+  const text = new Date(`${iso.slice(0, 10)}T00:00`)
+    .toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })
+    .replace(/\s*г\.$/, '');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
