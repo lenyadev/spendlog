@@ -5,31 +5,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-body {
-  background-color: var(--color-base-200);
-  color: var(--color-base-content);
-}
-
-.input {
-  border: 1px solid
-    color-mix(in oklab, var(--color-base-content) 30%, transparent);
-  box-shadow: none;
-}
-
-.input:focus,
-.input:focus-within {
-  border-color: var(--color-primary);
-  outline: 2px solid var(--color-primary);
-  outline-offset: 0;
-}
-
-.input.input-error .input.input-error:focus .input.input-error:focus-within {
-  border-color: var(--color-error);
-  outline-color: var(--color-error);
-}
-
 :root {
-  --background: oklch(1 0 0);
+  --background: oklch(0.975 0.006 165);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
