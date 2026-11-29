@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { LoaderCircle } from '@lucide/svelte';
   import Alert from '../components/Alert.svelte';
+  import * as Card from '$lib/components/ui/card';
+  import * as Table from '$lib/components/ui/table';
   import { listTransactions, type Transaction } from '$lib/api/transactions';
   import { listCategories, type Category } from '$lib/api/categories';
   import { formatMoney } from '$lib/money';
@@ -37,49 +40,49 @@
   onMount(load);
 </script>
 
-<div class="card bg-base-100 shadow-sm">
-  <div class="card-body">
-    <div class="flex items-baseline justify-between">
-      <h2 class="card-title">Операции</h2>
-      {#if !loading && !error}
-        <span class="text-base-content/60 text-sm">Всего: {total}</span>
-      {/if}
-    </div>
+<Card.Root>
+  <Card.Header class="flex flex-row items-baseline justify-between">
+    <Card.Title>Операции</Card.Title>
+    {#if !loading && !error}
+      <span class="text-muted-foreground text-sm">Всего: {total}</span>
+    {/if}
+  </Card.Header>
+  <Card.Content class="grid gap-4">
     <Alert message={error} />
 
     {#if loading}
-      <span class="loading loading-spinner text-primary"></span>
+      <LoaderCircle class="text-primary size-5 animate-spin" />
     {:else if items.length === 0 && !error}
-      <p class="text-base-content/60">Операций пока нет</p>
+      <p class="text-muted-foreground">Операций пока нет</p>
     {:else if items.length > 0}
-      <div class="overflow-x-auto">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Дата</th>
-              <th>Категория</th>
-              <th>Комментарий</th>
-              <th class="text-right">Сумма</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each items as t (t.id)}
-              <tr>
-                <td class="whitespace-nowrap">{formatDate(t.date)}</td>
-                <td>{categoryNames.get(t.category_id) ?? '—'}</td>
-                <td>{t.comment ?? ''}</td>
-                <td class="text-right whitespace-nowrap tabular-nums">
-                  {#if t.type === 'expense'}
-                    <span class="text-error">−{formatMoney(t.amount)}</span>
-                  {:else}
-                    <span class="text-success">+{formatMoney(t.amount)}</span>
-                  {/if}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
+      <Table.Root>
+        <Table.Header>
+          <Table.Row>
+            <Table.Head>Дата</Table.Head>
+            <Table.Head>Категория</Table.Head>
+            <Table.Head>Комментарий</Table.Head>
+            <Table.Head class="text-right">Сумма</Table.Head>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {#each items as t (t.id)}
+            <Table.Row>
+              <Table.Cell class="whitespace-nowrap">
+                {formatDate(t.date)}
+              </Table.Cell>
+              <Table.Cell>{categoryNames.get(t.category_id) ?? '—'}</Table.Cell>
+              <Table.Cell>{t.comment ?? ''}</Table.Cell>
+              <Table.Cell class="text-right whitespace-nowrap tabular-nums">
+                {#if t.type === 'expense'}
+                  <span class="text-destructive">−{formatMoney(t.amount)}</span>
+                {:else}
+                  <span class="text-green-600">+{formatMoney(t.amount)}</span>
+                {/if}
+              </Table.Cell>
+            </Table.Row>
+          {/each}
+        </Table.Body>
+      </Table.Root>
     {/if}
-  </div>
-</div>
+  </Card.Content>
+</Card.Root>
