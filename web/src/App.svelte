@@ -1,38 +1,121 @@
 <script lang="ts">
   import { Router } from 'sv-router';
-  import './router';
+  import { route } from './router';
+  import {
+    ArrowLeftRight,
+    LayoutGrid,
+    Leaf,
+    LogOut,
+    Menu,
+    X,
+  } from '@lucide/svelte';
+  import { Button } from '$lib/components/ui/button';
   import { accessToken } from '$lib/stores/auth';
   import { logout } from '$lib/api/auth';
-  import { Button } from '$lib/components/ui/button';
+
+  const nav = [
+    { href: '/transactions', label: 'Операции', icon: ArrowLeftRight },
+    { href: '/categories', label: 'Категории', icon: LayoutGrid },
+  ];
+
+  let menuOpen = $state(false);
+
+  const isActive = (href: string) => route.pathname.startsWith(href);
+
+  // мобильное меню закрывается при любом переходе
+  $effect(() => {
+    if (route.pathname) menuOpen = false;
+  });
 </script>
 
-<div class="bg-background min-h-screen">
-  <header class="bg-card border-b">
-    <div
-      class="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4"
+{#snippet navLinks()}
+  <nav class="grid gap-1">
+    {#each nav as item (item.href)}
+      <a
+        href={item.href}
+        class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors {isActive(
+          item.href,
+        )
+          ? 'bg-primary/10 text-primary'
+          : 'text-muted-foreground hover:bg-muted hover:text-foreground'}"
+      >
+        <item.icon class="size-5" />
+        {item.label}
+      </a>
+    {/each}
+  </nav>
+{/snippet}
+
+<div class="bg-background min-h-screen md:flex">
+  {#if $accessToken}
+    <aside class="bg-card hidden w-60 shrink-0 flex-col border-r p-4 md:flex">
+      <a
+        href="/"
+        class="text-primary mb-6 flex items-center gap-2 px-3 text-xl font-semibold"
+      >
+        <Leaf class="size-6" />
+        Spendlog
+      </a>
+      {@render navLinks()}
+      <Button
+        variant="ghost"
+        class="text-muted-foreground mt-auto justify-start gap-3"
+        onclick={logout}
+      >
+        <LogOut class="size-5" />
+        Выйти
+      </Button>
+    </aside>
+  {/if}
+
+  <div class="min-w-0 flex-1">
+    <header
+      class="bg-card flex h-14 items-center justify-between border-b px-4 {$accessToken
+        ? 'md:hidden'
+        : ''}"
     >
-      <a href="/" class="text-primary text-lg font-semibold">Spendlog</a>
-      <nav class="flex gap-1">
-        {#if $accessToken}
-          <Button variant="ghost" size="sm" href="/">Главная</Button>
-          <Button variant="ghost" size="sm" href="/transactions">
-            Операции
-          </Button>
-          <Button variant="ghost" size="sm" href="/categories">
-            Категории
-          </Button>
-          <Button variant="ghost" size="sm" onclick={logout}>Выйти</Button>
-        {:else}
+      <a
+        href="/"
+        class="text-primary flex items-center gap-2 text-lg font-semibold"
+      >
+        <Leaf class="size-5" />
+        Spendlog
+      </a>
+      {#if $accessToken}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Меню"
+          onclick={() => (menuOpen = !menuOpen)}
+        >
+          {#if menuOpen}<X class="size-5" />{:else}<Menu class="size-5" />{/if}
+        </Button>
+      {:else}
+        <nav class="flex gap-1">
           <Button variant="ghost" size="sm" href="/login">Вход</Button>
           <Button variant="ghost" size="sm" href="/register">
             Регистрация
           </Button>
-        {/if}
-      </nav>
-    </div>
-  </header>
+        </nav>
+      {/if}
+    </header>
 
-  <main class="mx-auto max-w-3xl p-4">
-    <Router />
-  </main>
+    {#if $accessToken && menuOpen}
+      <div class="bg-card grid gap-2 border-b p-4 md:hidden">
+        {@render navLinks()}
+        <Button
+          variant="ghost"
+          class="text-muted-foreground justify-start gap-3"
+          onclick={logout}
+        >
+          <LogOut class="size-5" />
+          Выйти
+        </Button>
+      </div>
+    {/if}
+
+    <main class="mx-auto max-w-5xl p-4 md:p-8">
+      <Router />
+    </main>
+  </div>
 </div>
