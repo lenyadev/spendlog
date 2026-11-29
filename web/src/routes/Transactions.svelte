@@ -5,16 +5,60 @@
   import * as Card from '$lib/components/ui/card';
   import * as Table from '$lib/components/ui/table';
   import { Button } from '$lib/components/ui/button';
-  import { listTransactions, type Transaction } from '$lib/api/transactions';
+  import { Input } from '$lib/components/ui/input';
+  import {
+    listTransactions,
+    type Transaction,
+    type TransactionFilters,
+  } from '$lib/api/transactions';
   import { listCategories, type Category } from '$lib/api/categories';
   import { formatMoney } from '$lib/money';
-  import { formatDate } from '$lib/dates';
+  import { formatDate, toApiDate } from '$lib/dates';
+  import { navigate, route } from '../router';
 
   const LIMIT = 20;
+  const selectClass =
+    'border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
+
+  // фильтры живут в адресе страницы
+  const search = $derived(route.search as Record<string, unknown>);
+
+  function param(key: string): string {
+    const value = search[key];
+    return value === undefined || value === null ? '' : String(value);
+  }
+
+  const typeParam = $derived(param('type'));
+  const typeFilter = $derived(
+    typeParam === 'expense' || typeParam === 'income' ? typeParam : '',
+  );
+  const categoryFilter = $derived(param('category_id'));
+  const dateFrom = $derived(param('date_from'));
+  const dateTo = $derived(param('date_to'));
+  const offset = $derived(Number(param('offset')) || 0);
+  const hasFilters = $derived(
+    !!(typeFilter || categoryFilter || dateFrom || dateTo),
+  );
+
+  function setQuery(changes: Record<string, string>, keepOffset = false) {
+    const current = Object.fromEntries(
+      Object.keys(search).map((key) => [key, param(key)]),
+    );
+    const merged: Record<string, string> = { ...current, ...changes };
+    if (!keepOffset) delete merged.offset;
+
+    const entries = Object.entries(merged).filter(([, value]) => value);
+    navigate('/transactions', {
+      search: new URLSearchParams(entries).toString(),
+    });
+  }
+
+  function resetFilters() {
+    navigate('/transactions');
+  }
 
   let items = $state<Transaction[]>([]);
   let total = $state(0);
-  let offset = $state(0);
   let categories = $state<Category[]>([]);
   let loading = $state(true);
   let error = $state('');
@@ -29,12 +73,12 @@
 
   let lastRequest = 0;
 
-  async function loadPage() {
+  async function load(filters: TransactionFilters) {
     const id = ++lastRequest;
     loading = true;
     error = '';
     try {
-      const page = await listTransactions({ limit: LIMIT, offset });
+      const page = await listTransactions(filters);
       if (id !== lastRequest) return;
       items = page.items;
       total = page.total;
@@ -46,28 +90,34 @@
     }
   }
 
-  async function loadCategories() {
+  // любое изменение адреса перезагружает список
+  $effect(() => {
+    load({
+      type: typeFilter || undefined,
+      category_id: categoryFilter ? Number(categoryFilter) : undefined,
+      date_from: dateFrom ? toApiDate(`${dateFrom}T00:00`) : undefined,
+      date_to: dateTo ? toApiDate(`${dateTo}T23:59:59`) : undefined,
+      limit: LIMIT,
+      offset,
+    });
+  });
+
+  onMount(async () => {
     try {
       categories = await listCategories();
     } catch {
       // без категорий в таблице будут прочерки, список операций это не ломает
     }
-  }
+  });
 
   function next() {
-    offset += LIMIT;
-    loadPage();
+    setQuery({ offset: String(offset + LIMIT) }, true);
   }
 
   function prev() {
-    offset = Math.max(0, offset - LIMIT);
-    loadPage();
+    const value = Math.max(0, offset - LIMIT);
+    setQuery({ offset: value > 0 ? String(value) : '' }, true);
   }
-
-  onMount(() => {
-    loadCategories();
-    loadPage();
-  });
 </script>
 
 <Card.Root>
@@ -75,12 +125,59 @@
     <Card.Title>Операции</Card.Title>
   </Card.Header>
   <Card.Content class="grid gap-4">
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <select
+        class={selectClass}
+        aria-label="Тип операции"
+        value={typeFilter}
+        onchange={(e) => setQuery({ type: e.currentTarget.value })}
+      >
+        <option value="">Все типы</option>
+        <option value="expense">Расходы</option>
+        <option value="income">Доходы</option>
+      </select>
+
+      <select
+        class={selectClass}
+        aria-label="Категория"
+        value={categoryFilter}
+        onchange={(e) => setQuery({ category_id: e.currentTarget.value })}
+      >
+        <option value="">Все категории</option>
+        {#each categories as c (c.id)}
+          <option value={String(c.id)}>{c.name}</option>
+        {/each}
+      </select>
+
+      <Input
+        type="date"
+        aria-label="С даты"
+        value={dateFrom}
+        onchange={(e) => setQuery({ date_from: e.currentTarget.value })}
+      />
+      <Input
+        type="date"
+        aria-label="По дату"
+        value={dateTo}
+        onchange={(e) => setQuery({ date_to: e.currentTarget.value })}
+      />
+    </div>
+    {#if hasFilters}
+      <div>
+        <Button variant="ghost" size="sm" onclick={resetFilters}>
+          Сбросить фильтры
+        </Button>
+      </div>
+    {/if}
+
     <Alert message={error} />
 
     {#if loading}
       <LoaderCircle class="text-primary size-5 animate-spin" />
     {:else if items.length === 0 && !error}
-      <p class="text-muted-foreground">Операций пока нет</p>
+      <p class="text-muted-foreground">
+        {hasFilters ? 'По фильтрам ничего не найдено' : 'Операций пока нет'}
+      </p>
     {:else if items.length > 0}
       <Table.Root>
         <Table.Header>
