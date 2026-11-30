@@ -23,6 +23,7 @@
   import { navigate, route } from '../router';
   import { selectClass } from '$lib/ui';
   import Spinner from '$components/Spinner.svelte';
+  import { toast } from 'svelte-sonner';
 
   const LIMIT = 20;
   // фильтры живут в адресе страницы
@@ -141,6 +142,7 @@
   async function create(input: TransactionInput) {
     await createTransaction(input);
     showForm = false;
+    toast.success('Операция добавлена');
     await load(currentFilters);
   }
 
@@ -149,6 +151,7 @@
     if (!target) return;
     await updateTransaction(target.id, input);
     editing = null;
+    toast.success('Операция сохранена');
     await load(currentFilters);
   }
 
@@ -175,6 +178,7 @@
       }
       deletingId = null;
       if (editing?.id === id) editing = null;
+      toast.success('Операция удалена');
 
       if (items.length === 1 && offset > 0) {
         prev(); // последняя запись страницы: уходим назад, список перезагрузится сам

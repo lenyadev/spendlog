@@ -13,6 +13,7 @@
   } from '$lib/api/categories';
   import { ApiError } from '$lib/api/errors';
   import Spinner from '$components/Spinner.svelte';
+  import { toast } from 'svelte-sonner';
 
   let categories = $state<Category[]>([]);
   let loading = $state(true);
@@ -33,23 +34,24 @@
   async function create(name: string) {
     const created = await createCategory(name);
     categories = [...categories, created];
+    toast.success('Категория добавлена');
   }
 
   async function rename(id: number, name: string) {
     const updated = await renameCategory(id, name);
     categories = categories.map((c) => (c.id === updated.id ? updated : c));
+    toast.success('Категория переименована');
   }
 
   async function remove(id: number) {
     try {
       await deleteCategory(id);
     } catch (e) {
-      // уже удалена в другой вкладке: для списка это то же самое
       if (!(e instanceof ApiError && e.status === 404)) throw e;
     }
     categories = categories.filter((c) => c.id !== id);
+    toast.success('Категория удалена');
   }
-
   onMount(load);
 </script>
 
