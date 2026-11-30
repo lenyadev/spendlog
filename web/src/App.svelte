@@ -56,7 +56,7 @@
   {#if $accessToken}
     <aside
       aria-label="Боковое меню"
-      class="bg-card hidden w-60 shrink-0 flex-col border-r p-4 md:flex"
+      class="bg-card hidden w-60 flex-col overflow-y-auto border-r p-4 md:fixed md:inset-y-0 md:left-0 md:flex"
     >
       <a
         href="/"
@@ -77,7 +77,7 @@
     </aside>
   {/if}
 
-  <div class="min-w-0 flex-1">
+  <div class="min-w-0 flex-1 {$accessToken ? 'md:pl-60' : ''}">
     <header
       class="bg-card flex h-14 items-center justify-between border-b px-4 {$accessToken
         ? 'md:hidden'
@@ -130,7 +130,5 @@
     </main>
   </div>
 </div>
-
-<div class="bg-background min-h-screen md:flex">...</div>
 
 <Toaster richColors position="bottom-right" />
