@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import CategoryRow from './CategoryRow.svelte';
 import { ApiError } from '$lib/api/errors';
@@ -24,10 +24,10 @@ describe('CategoryRow', () => {
     const { user, ondelete } = setup();
 
     await user.click(screen.getByRole('button', { name: 'Удалить' }));
-    expect(screen.getByText('Удалить?')).toBeInTheDocument();
+    const dialog = await screen.findByRole('alertdialog');
     expect(ondelete).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Да' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Удалить' }));
     expect(ondelete).toHaveBeenCalledOnce();
   });
 
@@ -35,12 +35,13 @@ describe('CategoryRow', () => {
     const { user, ondelete } = setup();
 
     await user.click(screen.getByRole('button', { name: 'Удалить' }));
-    await user.click(screen.getByRole('button', { name: 'Нет' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
 
     expect(ondelete).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole('button', { name: 'Переименовать' }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    );
   });
 
   it('explains why a category with transactions cannot be deleted', async () => {
@@ -49,9 +50,12 @@ describe('CategoryRow', () => {
     });
 
     await user.click(screen.getByRole('button', { name: 'Удалить' }));
-    await user.click(screen.getByRole('button', { name: 'Да' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Удалить' }));
 
-    expect(await screen.findByText(/Нельзя удалить/)).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(/Нельзя удалить/),
+    ).toBeInTheDocument();
   });
 
   it('renames with the typed value', async () => {
