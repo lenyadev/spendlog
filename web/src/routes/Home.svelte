@@ -1,5 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import {
+    ArrowDownLeft,
+    ArrowUpRight,
+    Gauge,
+    History,
+    TrendingDown,
+    TrendingUp,
+    Wallet,
+  } from '@lucide/svelte';
   import Alert from '$components/Alert.svelte';
   import LimitMeter from '$components/LimitMeter.svelte';
   import Spinner from '$components/Spinner.svelte';
@@ -64,20 +73,35 @@
   });
 </script>
 
-{#snippet stat(label: string, value: string | null, tone: string)}
-  <Card.Root>
-    <Card.Content class="grid gap-1 pt-6">
-      <p class="text-muted-foreground text-sm">{label}</p>
-      <p class="text-2xl font-semibold tabular-nums {tone}">
-        {value === null ? '—' : formatMoney(value)}
-      </p>
+{#snippet stat(
+  label: string,
+  value: string | null,
+  tone: string,
+  Icon: typeof Wallet,
+  iconTone: string,
+)}
+  <Card.Root class="gap-0 py-4">
+    <Card.Content class="flex flex-row items-center gap-3 px-4">
+      <div
+        class="flex size-9 shrink-0 items-center justify-center rounded-full {iconTone}"
+      >
+        <Icon class="size-4" aria-hidden="true" />
+      </div>
+      <div class="min-w-0">
+        <p class="text-muted-foreground text-xs">{label}</p>
+        <p
+          class="truncate text-lg font-semibold tabular-nums sm:text-xl {tone}"
+        >
+          {value === null ? '—' : formatMoney(value)}
+        </p>
+      </div>
     </Card.Content>
   </Card.Root>
 {/snippet}
 
 <div class="grid gap-4">
   <h1 class="text-2xl font-semibold">
-    Обзор<span class="text-muted-foreground font-normal">
+    Обзор&nbsp;<span class="text-muted-foreground font-normal">
       · {formatMonth(monthStartDate())}
     </span>
   </h1>
@@ -87,20 +111,37 @@
   {#if loading}
     <Spinner />
   {:else}
-    <div class="grid gap-4 sm:grid-cols-3">
-      {@render stat('Доходы', income, 'text-green-700')}
-      {@render stat('Расходы', expense, 'text-destructive')}
+    <div class="grid gap-3 sm:grid-cols-3">
+      {@render stat(
+        'Доходы',
+        income,
+        'text-green-700',
+        TrendingUp,
+        'bg-green-100 text-green-700',
+      )}
+      {@render stat(
+        'Расходы',
+        expense,
+        'text-destructive',
+        TrendingDown,
+        'bg-red-100 text-destructive',
+      )}
       {@render stat(
         'Баланс',
         balance,
         balance?.startsWith('-') ? 'text-destructive' : '',
+        Wallet,
+        'bg-primary/10 text-primary',
       )}
     </div>
 
     {#if usage}
       <Card.Root>
         <Card.Header>
-          <Card.Title>Лимит на месяц</Card.Title>
+          <Card.Title class="flex items-center gap-2">
+            <Gauge class="text-primary size-5" aria-hidden="true" />
+            Лимит на месяц
+          </Card.Title>
         </Card.Header>
         <Card.Content class="grid gap-4">
           <LimitMeter {usage} />
@@ -115,7 +156,10 @@
 
     <Card.Root>
       <Card.Header>
-        <Card.Title>Последние операции</Card.Title>
+        <Card.Title class="flex items-center gap-2">
+          <History class="text-primary size-5" aria-hidden="true" />
+          Последние операции
+        </Card.Title>
         <Card.Action>
           <Button variant="ghost" size="sm" href="/transactions">Все</Button>
         </Card.Action>
@@ -130,13 +174,27 @@
           <ul class="divide-y">
             {#each recent as t (t.id)}
               <li class="flex items-center justify-between gap-3 py-3">
-                <div class="min-w-0">
-                  <p class="truncate font-medium">
-                    {categoryNames.get(t.category_id) ?? '—'}
-                  </p>
-                  <p class="text-muted-foreground truncate text-sm">
-                    {formatDate(t.date)}{t.comment ? ` · ${t.comment}` : ''}
-                  </p>
+                <div class="flex min-w-0 items-center gap-3">
+                  <div
+                    class="flex size-9 shrink-0 items-center justify-center rounded-full {t.type ===
+                    'expense'
+                      ? 'bg-red-100 text-destructive'
+                      : 'bg-green-100 text-green-700'}"
+                  >
+                    {#if t.type === 'expense'}
+                      <ArrowUpRight class="size-4" aria-hidden="true" />
+                    {:else}
+                      <ArrowDownLeft class="size-4" aria-hidden="true" />
+                    {/if}
+                  </div>
+                  <div class="min-w-0">
+                    <p class="truncate font-medium">
+                      {categoryNames.get(t.category_id) ?? '—'}
+                    </p>
+                    <p class="text-muted-foreground truncate text-sm">
+                      {formatDate(t.date)}{t.comment ? ` · ${t.comment}` : ''}
+                    </p>
+                  </div>
                 </div>
                 <span class="whitespace-nowrap tabular-nums">
                   {#if t.type === 'expense'}

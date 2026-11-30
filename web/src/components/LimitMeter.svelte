@@ -79,7 +79,7 @@
         ></div>
       </div>
       <p class="text-muted-foreground text-sm">
-        Использовано {usage.percent_used}%
+        Использовано {usage.percent_used?.replace('.', ',')}%
       </p>
     </div>
     <Alert {message} kind={messageKind} />
