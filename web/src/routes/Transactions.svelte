@@ -1,9 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ChevronLeft, ChevronRight, Pencil, Trash2 } from '@lucide/svelte';
+  import { toast } from 'svelte-sonner';
+  import {
+    ChevronLeft,
+    ChevronRight,
+    Pencil,
+    Plus,
+    Trash2,
+  } from '@lucide/svelte';
   import Alert from '$components/Alert.svelte';
+  import ConfirmDialog from '$components/ConfirmDialog.svelte';
+  import Spinner from '$components/Spinner.svelte';
   import TransactionForm from '$components/TransactionForm.svelte';
   import * as Card from '$lib/components/ui/card';
+  import * as Dialog from '$lib/components/ui/dialog';
   import * as Table from '$lib/components/ui/table';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
@@ -20,12 +30,11 @@
   import { ApiError } from '$lib/api/errors';
   import { formatMoney } from '$lib/money';
   import { formatDate, dayStartToApi, dayEndToApi } from '$lib/dates';
-  import { navigate, route } from '../router';
   import { selectClass } from '$lib/ui';
-  import Spinner from '$components/Spinner.svelte';
-  import { toast } from 'svelte-sonner';
+  import { navigate, route } from '../router';
 
   const LIMIT = 20;
+
   // фильтры живут в адресе страницы
   const search = $derived(route.search as Record<string, unknown>);
 
@@ -78,14 +87,15 @@
   let loading = $state(true);
   let error = $state('');
 
-  // в один момент открыта одна форма: создание или правка
-  let showForm = $state(false);
+  // окно формы: создание (editing = null) или правка
+  let formOpen = $state(false);
   let editing = $state<Transaction | null>(null);
 
-  // удаление: id строки в режиме подтверждения
-  let deletingId = $state<number | null>(null);
-  let removing = $state(false);
+  // окно подтверждения удаления
+  let deleteOpen = $state(false);
+  let deleting = $state<Transaction | null>(null);
   let deleteError = $state('');
+  let removing = $state(false);
 
   const categoryNames = $derived(
     new Map(categories.map((c) => [c.id, c.name])),
@@ -127,21 +137,19 @@
     }
   });
 
-  function toggleCreate() {
+  function openCreate() {
     editing = null;
-    showForm = !showForm;
+    formOpen = true;
   }
 
   function startEdit(transaction: Transaction) {
-    showForm = false;
-    deletingId = null;
     editing = transaction;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    formOpen = true;
   }
 
   async function create(input: TransactionInput) {
     await createTransaction(input);
-    showForm = false;
+    formOpen = false;
     toast.success('Операция добавлена');
     await load(currentFilters);
   }
@@ -150,34 +158,30 @@
     const target = editing;
     if (!target) return;
     await updateTransaction(target.id, input);
-    editing = null;
+    formOpen = false;
     toast.success('Операция сохранена');
     await load(currentFilters);
   }
 
   function askDelete(transaction: Transaction) {
-    deletingId = transaction.id;
+    deleting = transaction;
     deleteError = '';
-  }
-
-  function cancelDelete() {
-    deletingId = null;
+    deleteOpen = true;
   }
 
   async function confirmDelete() {
-    if (deletingId === null) return;
-    const id = deletingId;
+    const target = deleting;
+    if (!target) return;
     deleteError = '';
     removing = true;
     try {
       try {
-        await deleteTransaction(id);
+        await deleteTransaction(target.id);
       } catch (e) {
         // уже удалена в другой вкладке: для списка это то же самое
         if (!(e instanceof ApiError && e.status === 404)) throw e;
       }
-      deletingId = null;
-      if (editing?.id === id) editing = null;
+      deleteOpen = false;
       toast.success('Операция удалена');
 
       if (items.length === 1 && offset > 0) {
@@ -206,36 +210,13 @@
   <Card.Header>
     <Card.Title>Операции</Card.Title>
     <Card.Action>
-      <Button size="sm" onclick={toggleCreate}>
-        {showForm ? 'Закрыть' : 'Добавить'}
+      <Button size="sm" onclick={openCreate}>
+        <Plus class="size-4" aria-hidden="true" />
+        Добавить
       </Button>
     </Card.Action>
   </Card.Header>
   <Card.Content class="grid gap-4">
-    {#if editing}
-      {#key editing.id}
-        <div class="rounded-lg border p-4">
-          <h3 class="mb-3 font-medium">Редактирование операции</h3>
-          <TransactionForm
-            {categories}
-            initial={editing}
-            submitLabel="Сохранить"
-            onsubmit={update}
-            oncancel={() => (editing = null)}
-          />
-        </div>
-      {/key}
-    {:else if showForm}
-      <div class="rounded-lg border p-4">
-        <TransactionForm
-          {categories}
-          submitLabel="Добавить"
-          onsubmit={create}
-          oncancel={() => (showForm = false)}
-        />
-      </div>
-    {/if}
-
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <select
         class={selectClass}
@@ -282,7 +263,6 @@
     {/if}
 
     <Alert message={error} />
-    <Alert message={deleteError} />
 
     {#if loading}
       <Spinner />
@@ -326,38 +306,23 @@
                 {/if}
               </Table.Cell>
               <Table.Cell class="text-right whitespace-nowrap">
-                {#if deletingId === t.id}
-                  <span class="mr-1 text-sm">Удалить?</span>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onclick={confirmDelete}
-                    disabled={removing}
-                  >
-                    Да
-                  </Button>
-                  <Button variant="ghost" size="sm" onclick={cancelDelete}>
-                    Нет
-                  </Button>
-                {:else}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Изменить"
-                    onclick={() => startEdit(t)}
-                  >
-                    <Pencil class="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    class="text-destructive"
-                    aria-label="Удалить"
-                    onclick={() => askDelete(t)}
-                  >
-                    <Trash2 class="size-4" />
-                  </Button>
-                {/if}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Изменить"
+                  onclick={() => startEdit(t)}
+                >
+                  <Pencil class="size-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  class="text-destructive"
+                  aria-label="Удалить"
+                  onclick={() => askDelete(t)}
+                >
+                  <Trash2 class="size-4" />
+                </Button>
               </Table.Cell>
             </Table.Row>
           {/each}
@@ -394,3 +359,29 @@
     {/if}
   </Card.Content>
 </Card.Root>
+
+<Dialog.Root bind:open={formOpen}>
+  <Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+    <Dialog.Header>
+      <Dialog.Title>
+        {editing ? 'Редактирование операции' : 'Новая операция'}
+      </Dialog.Title>
+    </Dialog.Header>
+    <TransactionForm
+      {categories}
+      initial={editing ?? undefined}
+      submitLabel={editing ? 'Сохранить' : 'Добавить'}
+      onsubmit={editing ? update : create}
+      oncancel={() => (formOpen = false)}
+    />
+  </Dialog.Content>
+</Dialog.Root>
+
+<ConfirmDialog
+  bind:open={deleteOpen}
+  title="Удалить операцию?"
+  description="Это действие нельзя отменить."
+  busy={removing}
+  error={deleteError}
+  onconfirm={confirmDelete}
+/>
