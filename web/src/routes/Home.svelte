@@ -44,6 +44,7 @@
       ? fromCents(toCents(income) - toCents(expense))
       : null,
   );
+  const balanceNegative = $derived(!!balance?.startsWith('-'));
 
   onMount(async () => {
     const period = {
@@ -129,9 +130,11 @@
       {@render stat(
         'Баланс',
         balance,
-        balance?.startsWith('-') ? 'text-destructive' : '',
+        balanceNegative ? 'text-destructive' : '',
         Wallet,
-        'bg-primary/10 text-primary',
+        balanceNegative
+          ? 'bg-red-100 text-destructive'
+          : 'bg-primary/10 text-primary',
       )}
     </div>
 
