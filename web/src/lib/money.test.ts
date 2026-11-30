@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoney, formatShare, normalizeAmount, toCents } from './money';
+import {
+  formatMoney,
+  formatShare,
+  normalizeAmount,
+  toCents,
+  fromCents,
+} from './money';
 
 const NBSP = '\u00A0';
 
@@ -50,5 +56,18 @@ describe('formatShare', () => {
   it('returns 0.0 for zero or negative total', () => {
     expect(formatShare('5', '0')).toBe('0.0');
     expect(formatShare('5', '-10')).toBe('0.0');
+  });
+});
+
+describe('fromCents', () => {
+  it('converts cents back to a decimal string', () => {
+    expect(fromCents(123450n)).toBe('1234.50');
+    expect(fromCents(5n)).toBe('0.05');
+    expect(fromCents(0n)).toBe('0.00');
+    expect(fromCents(-550n)).toBe('-5.50');
+  });
+
+  it('computes a balance without float errors', () => {
+    expect(fromCents(toCents('99.90') - toCents('0.95'))).toBe('98.95');
   });
 });

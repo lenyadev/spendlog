@@ -28,3 +28,12 @@ export function formatShare(part: string, total: string): string {
   const permille = (toCents(part) * 1000n) / totalCents;
   return `${permille / 10n}.${permille % 10n}`;
 }
+
+/** 123450n -> "1234.50" (обратная операция к toCents, без Number) */
+export function fromCents(cents: bigint): string {
+  const negative = cents < 0n;
+  const abs = negative ? -cents : cents;
+  const whole = abs / 100n;
+  const fraction = (abs % 100n).toString().padStart(2, '0');
+  return `${negative ? '-' : ''}${whole}.${fraction}`;
+}
