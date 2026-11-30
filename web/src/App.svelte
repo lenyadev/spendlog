@@ -14,6 +14,7 @@
   import { accessToken } from '$lib/stores/auth';
   import { logout } from '$lib/api/auth';
   import Logo from '$components/Logo.svelte';
+  import { Toaster } from '$lib/components/ui/sonner';
 
   const nav = [
     { href: '/transactions', label: 'Операции', icon: ArrowLeftRight },
@@ -129,3 +130,7 @@
     </main>
   </div>
 </div>
+
+<div class="bg-background min-h-screen md:flex">...</div>
+
+<Toaster richColors position="bottom-right" />
