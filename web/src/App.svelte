@@ -4,7 +4,6 @@
   import {
     ArrowLeftRight,
     LayoutGrid,
-    Leaf,
     LogOut,
     Menu,
     X,
@@ -14,6 +13,7 @@
   import { Button } from '$lib/components/ui/button';
   import { accessToken } from '$lib/stores/auth';
   import { logout } from '$lib/api/auth';
+  import Logo from '$components/Logo.svelte';
 
   const nav = [
     { href: '/transactions', label: 'Операции', icon: ArrowLeftRight },
@@ -61,7 +61,7 @@
         href="/"
         class="text-primary mb-6 flex items-center gap-2 px-3 text-xl font-semibold"
       >
-        <Leaf class="size-6" />
+        <Logo class="size-6" />
         Spendlog
       </a>
       {@render navLinks()}
@@ -86,7 +86,7 @@
         href="/"
         class="text-primary flex items-center gap-2 text-lg font-semibold"
       >
-        <Leaf class="size-5" />
+        <Logo class="size-5" />
         Spendlog
       </a>
       {#if $accessToken}
