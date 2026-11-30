@@ -12,7 +12,9 @@
     type Category,
   } from '$lib/api/categories';
   import { ApiError } from '$lib/api/errors';
-  import Spinner from '$components/Spinner.svelte';
+  import { LayoutGrid } from '@lucide/svelte';
+  import EmptyState from '$components/EmptyState.svelte';
+  import ListSkeleton from '$components/ListSkeleton.svelte';
   import { toast } from 'svelte-sonner';
 
   let categories = $state<Category[]>([]);
@@ -64,9 +66,13 @@
     <CategoryForm oncreate={create} />
 
     {#if loading}
-      <Spinner />
+      <ListSkeleton rows={4} />
     {:else if categories.length === 0 && !error}
-      <p class="text-muted-foreground">Категорий пока нет</p>
+      <EmptyState
+        icon={LayoutGrid}
+        title="Категорий пока нет"
+        description="Создайте первую в поле выше, например «Продукты» или «Транспорт»"
+      />
     {:else}
       <ul class="divide-y">
         {#each categories as category (category.id)}

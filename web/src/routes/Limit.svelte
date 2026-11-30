@@ -3,7 +3,7 @@
   import Alert from '$components/Alert.svelte';
   import LimitForm from '$components/LimitForm.svelte';
   import LimitMeter from '$components/LimitMeter.svelte';
-  import Spinner from '$components/Spinner.svelte';
+  import { Skeleton } from '$lib/components/ui/skeleton';
   import * as Card from '$lib/components/ui/card';
   import {
     getCurrentUsage,
@@ -61,7 +61,7 @@
       <Alert message={error} />
 
       {#if loading}
-        <Spinner />
+        <Skeleton class="h-40 w-full" />
       {:else if usage}
         <LimitMeter {usage} />
       {/if}

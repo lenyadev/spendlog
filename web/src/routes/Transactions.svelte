@@ -7,10 +7,11 @@
     Pencil,
     Plus,
     Trash2,
+    ReceiptText,
+    SearchX,
   } from '@lucide/svelte';
   import Alert from '$components/Alert.svelte';
   import ConfirmDialog from '$components/ConfirmDialog.svelte';
-  import Spinner from '$components/Spinner.svelte';
   import TransactionForm from '$components/TransactionForm.svelte';
   import * as Card from '$lib/components/ui/card';
   import * as Dialog from '$lib/components/ui/dialog';
@@ -32,6 +33,8 @@
   import { formatDate, dayStartToApi, dayEndToApi } from '$lib/dates';
   import { selectClass } from '$lib/ui';
   import { navigate, route } from '../router';
+  import EmptyState from '$components/EmptyState.svelte';
+  import ListSkeleton from '$components/ListSkeleton.svelte';
 
   const LIMIT = 20;
 
@@ -265,11 +268,27 @@
     <Alert message={error} />
 
     {#if loading}
-      <Spinner />
+      <ListSkeleton rows={6} />
     {:else if items.length === 0 && !error}
-      <p class="text-muted-foreground">
-        {hasFilters ? 'По фильтрам ничего не найдено' : 'Операций пока нет'}
-      </p>
+      {#if hasFilters}
+        <EmptyState
+          icon={SearchX}
+          title="По фильтрам ничего не найдено"
+          description="Попробуйте изменить или сбросить фильтры"
+        >
+          <Button variant="outline" size="sm" onclick={resetFilters}>
+            Сбросить фильтры
+          </Button>
+        </EmptyState>
+      {:else}
+        <EmptyState
+          icon={ReceiptText}
+          title="Операций пока нет"
+          description="Добавьте первую, чтобы начать вести учёт"
+        >
+          <Button size="sm" onclick={openCreate}>Добавить операцию</Button>
+        </EmptyState>
+      {/if}
     {:else if items.length > 0}
       <Table.Root>
         <Table.Header>

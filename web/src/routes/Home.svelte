@@ -11,7 +11,6 @@
   } from '@lucide/svelte';
   import Alert from '$components/Alert.svelte';
   import LimitMeter from '$components/LimitMeter.svelte';
-  import Spinner from '$components/Spinner.svelte';
   import { Button } from '$lib/components/ui/button';
   import * as Card from '$lib/components/ui/card';
   import { getCurrentUsage, type LimitUsage } from '$lib/api/limits';
@@ -27,6 +26,7 @@
     monthStartDate,
     todayDate,
   } from '$lib/dates';
+  import { Skeleton } from '$lib/components/ui/skeleton';
 
   let usage = $state<LimitUsage | null>(null);
   let expense = $state<string | null>(null);
@@ -110,7 +110,15 @@
   <Alert message={error} kind="warning" />
 
   {#if loading}
-    <Spinner />
+    <div role="status" aria-label="Загрузка" class="grid gap-4">
+      <div class="grid gap-3 sm:grid-cols-3">
+        <Skeleton class="h-[74px] rounded-xl" />
+        <Skeleton class="h-[74px] rounded-xl" />
+        <Skeleton class="h-[74px] rounded-xl" />
+      </div>
+      <Skeleton class="h-48 rounded-xl" />
+      <Skeleton class="h-64 rounded-xl" />
+    </div>
   {:else}
     <div class="grid gap-3 sm:grid-cols-3">
       {@render stat(

@@ -13,7 +13,9 @@
     todayDate,
   } from '$lib/dates';
   import { selectClass } from '$lib/ui';
-  import Spinner from '$components/Spinner.svelte';
+  import { ChartColumn } from '@lucide/svelte';
+  import EmptyState from '$components/EmptyState.svelte';
+  import ListSkeleton from '$components/ListSkeleton.svelte';
 
   let dateFrom = $state(monthStartDate());
   let dateTo = $state(todayDate());
@@ -88,9 +90,13 @@
       <Alert message={error} />
 
       {#if loading}
-        <Spinner />
+        <ListSkeleton rows={5} />
       {:else if report && rows.length === 0}
-        <p class="text-muted-foreground">За выбранный период операций нет</p>
+        <EmptyState
+          icon={ChartColumn}
+          title="За выбранный период операций нет"
+          description="Измените даты или тип операций"
+        />
       {:else if report}
         <Table.Root>
           <Table.Header>
