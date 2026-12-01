@@ -15,6 +15,7 @@
   import { normalizeAmount } from '$lib/money';
   import { fromApiDate, nowLocalInput, toApiDate } from '$lib/dates';
   import { selectClass } from '$lib/ui';
+  import { readLastCategory, saveLastCategory } from '$lib/lastCategory';
 
   type Props = {
     categories: Category[];
@@ -32,13 +33,21 @@
     oncancel,
   }: Props = $props();
 
+  // для новой операции подставляем прошлую категорию, если она ещё существует
+  function initialCategory(): string {
+    const saved = readLastCategory();
+    return categories.some((c) => String(c.id) === saved) ? saved : '';
+  }
+
   // начальные значения берём один раз, форма потом живёт своей жизнью
   const start = untrack(() => initial);
 
   let type = $state<TransactionType>(start?.type ?? 'expense');
   let amount = $state(start?.amount ?? '');
   let date = $state(start ? fromApiDate(start.date) : nowLocalInput());
-  let categoryId = $state(start ? String(start.category_id) : '');
+  let categoryId = $state(
+    start ? String(start.category_id) : untrack(initialCategory),
+  );
   let comment = $state(start?.comment ?? '');
 
   let fieldErrors = $state<Record<string, string>>({});
@@ -76,6 +85,7 @@
         category_id: Number(categoryId),
         comment: comment.trim() || null,
       });
+      if (!start) saveLastCategory(categoryId);
     } catch (e) {
       if (e instanceof ValidationError) {
         fieldErrors = e.fields;
