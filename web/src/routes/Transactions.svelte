@@ -35,6 +35,7 @@
   import { navigate, route } from '../router';
   import EmptyState from '$components/EmptyState.svelte';
   import ListSkeleton from '$components/ListSkeleton.svelte';
+  import PeriodPresets from '$components/PeriodPresets.svelte';
 
   const LIMIT = 20;
 
@@ -257,6 +258,12 @@
         onchange={(e) => setQuery({ date_to: e.currentTarget.value })}
       />
     </div>
+    <PeriodPresets
+      from={dateFrom}
+      to={dateTo}
+      onselect={(range) =>
+        setQuery({ date_from: range.from, date_to: range.to })}
+    />
     {#if hasFilters}
       <div>
         <Button variant="ghost" size="sm" onclick={resetFilters}>
