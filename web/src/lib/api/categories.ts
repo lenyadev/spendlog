@@ -23,7 +23,7 @@ export function deleteCategory(id: number) {
   return request<void>('DELETE', `/categories/${id}`);
 }
 
-export async function createDefaultCategories(names: string[]) {
+export async function createDefaultCategories(names: readonly string[]) {
   const created: Category[] = [];
   for (const name of names) {
     try {
