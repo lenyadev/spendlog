@@ -16,6 +16,9 @@
   import EmptyState from '$components/EmptyState.svelte';
   import ListSkeleton from '$components/ListSkeleton.svelte';
   import { toast } from 'svelte-sonner';
+  import { flip } from 'svelte/animate';
+  import { slide } from 'svelte/transition';
+  import { dur } from '$lib/motion';
 
   let categories = $state<Category[]>([]);
   let loading = $state(true);
@@ -76,7 +79,11 @@
     {:else}
       <ul class="divide-y">
         {#each categories as category (category.id)}
-          <li class="py-3">
+          <li
+            class="py-3"
+            animate:flip={{ duration: dur(200) }}
+            transition:slide={{ duration: dur(200) }}
+          >
             <CategoryRow
               {category}
               onrename={(name) => rename(category.id, name)}

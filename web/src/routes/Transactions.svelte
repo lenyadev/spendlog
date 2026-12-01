@@ -309,7 +309,7 @@
         </Table.Header>
         <Table.Body>
           {#each items as t (t.id)}
-            <Table.Row>
+            <Table.Row class="motion-safe:animate-in motion-safe:fade-in">
               <Table.Cell class="whitespace-nowrap">
                 {formatDate(t.date)}
               </Table.Cell>
@@ -328,7 +328,7 @@
                 {#if t.type === 'expense'}
                   <span class="text-destructive">−{formatMoney(t.amount)}</span>
                 {:else}
-                  <span class="text-green-700">+{formatMoney(t.amount)}</span>
+                  <span class="text-success">+{formatMoney(t.amount)}</span>
                 {/if}
               </Table.Cell>
               <Table.Cell class="text-right whitespace-nowrap">
