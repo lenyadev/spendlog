@@ -16,6 +16,7 @@
   import { ChartColumn } from '@lucide/svelte';
   import EmptyState from '$components/EmptyState.svelte';
   import ListSkeleton from '$components/ListSkeleton.svelte';
+  import PeriodPresets from '$components/PeriodPresets.svelte';
 
   let dateFrom = $state(monthStartDate());
   let dateTo = $state(todayDate());
@@ -80,6 +81,14 @@
         <option value="income">Доходы</option>
       </select>
     </div>
+    <PeriodPresets
+      from={dateFrom}
+      to={dateTo}
+      onselect={(range) => {
+        dateFrom = range.from;
+        dateTo = range.to;
+      }}
+    />
 
     {#if invalidPeriod}
       <Alert

@@ -10,8 +10,8 @@
 
   const styles = {
     error: '',
-    success: 'border-green-600/40 bg-green-50 text-green-800',
-    warning: 'border-yellow-600/40 bg-yellow-50 text-yellow-800',
+    success: 'border-success/40 bg-success/10 text-success',
+    warning: 'border-warning/40 bg-warning/10 text-warning',
   };
 </script>
 

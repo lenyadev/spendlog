@@ -35,6 +35,7 @@
   import { navigate, route } from '../router';
   import EmptyState from '$components/EmptyState.svelte';
   import ListSkeleton from '$components/ListSkeleton.svelte';
+  import PeriodPresets from '$components/PeriodPresets.svelte';
 
   const LIMIT = 20;
 
@@ -257,6 +258,12 @@
         onchange={(e) => setQuery({ date_to: e.currentTarget.value })}
       />
     </div>
+    <PeriodPresets
+      from={dateFrom}
+      to={dateTo}
+      onselect={(range) =>
+        setQuery({ date_from: range.from, date_to: range.to })}
+    />
     {#if hasFilters}
       <div>
         <Button variant="ghost" size="sm" onclick={resetFilters}>
@@ -302,7 +309,7 @@
         </Table.Header>
         <Table.Body>
           {#each items as t (t.id)}
-            <Table.Row>
+            <Table.Row class="motion-safe:animate-in motion-safe:fade-in">
               <Table.Cell class="whitespace-nowrap">
                 {formatDate(t.date)}
               </Table.Cell>
@@ -321,7 +328,7 @@
                 {#if t.type === 'expense'}
                   <span class="text-destructive">−{formatMoney(t.amount)}</span>
                 {:else}
-                  <span class="text-green-700">+{formatMoney(t.amount)}</span>
+                  <span class="text-success">+{formatMoney(t.amount)}</span>
                 {/if}
               </Table.Cell>
               <Table.Cell class="text-right whitespace-nowrap">

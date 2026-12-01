@@ -17,12 +17,12 @@
 
   const barColor = {
     ok: 'bg-primary',
-    warn: 'bg-yellow-500',
+    warn: 'bg-warning',
     over: 'bg-destructive',
   };
   const remainingColor = {
     ok: '',
-    warn: 'text-yellow-700',
+    warn: 'text-warning',
     over: 'text-destructive',
   };
 
@@ -74,7 +74,7 @@
         aria-label="Использовано от лимита"
       >
         <div
-          class="h-full rounded-full transition-all {barColor[status]}"
+          class="bar-grow h-full rounded-full transition-all {barColor[status]}"
           style="width: {barWidth}%"
         ></div>
       </div>

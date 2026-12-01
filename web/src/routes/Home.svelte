@@ -27,6 +27,7 @@
     todayDate,
   } from '$lib/dates';
   import { Skeleton } from '$lib/components/ui/skeleton';
+  import CountUp from '$components/CountUp.svelte';
 
   let usage = $state<LimitUsage | null>(null);
   let expense = $state<string | null>(null);
@@ -93,7 +94,7 @@
         <p
           class="truncate text-lg font-semibold tabular-nums sm:text-xl {tone}"
         >
-          {value === null ? '—' : formatMoney(value)}
+          {#if value === null}—{:else}<CountUp {value} />{/if}
         </p>
       </div>
     </Card.Content>
@@ -121,33 +122,39 @@
     </div>
   {:else}
     <div class="grid gap-3 sm:grid-cols-3">
-      {@render stat(
-        'Доходы',
-        income,
-        'text-green-700',
-        TrendingUp,
-        'bg-green-100 text-green-700',
-      )}
-      {@render stat(
-        'Расходы',
-        expense,
-        'text-destructive',
-        TrendingDown,
-        'bg-red-100 text-destructive',
-      )}
-      {@render stat(
-        'Баланс',
-        balance,
-        balanceNegative ? 'text-destructive' : '',
-        Wallet,
-        balanceNegative
-          ? 'bg-red-100 text-destructive'
-          : 'bg-primary/10 text-primary',
-      )}
+      <div class="rise">
+        {@render stat(
+          'Доходы',
+          income,
+          'text-success',
+          TrendingUp,
+          'bg-success/10 text-success',
+        )}
+      </div>
+      <div class="rise [animation-delay:70ms]">
+        {@render stat(
+          'Расходы',
+          expense,
+          'text-destructive',
+          TrendingDown,
+          'bg-destructive/10 text-destructive',
+        )}
+      </div>
+      <div class="rise [animation-delay:140ms]">
+        {@render stat(
+          'Баланс',
+          balance,
+          balanceNegative ? 'text-destructive' : '',
+          Wallet,
+          balanceNegative
+            ? 'bg-destructive/10 text-destructive'
+            : 'bg-primary/10 text-primary',
+        )}
+      </div>
     </div>
 
     {#if usage}
-      <Card.Root>
+      <Card.Root class="rise [animation-delay:210ms]">
         <Card.Header>
           <Card.Title class="flex items-center gap-2">
             <Gauge class="text-primary size-5" aria-hidden="true" />
@@ -165,7 +172,7 @@
       </Card.Root>
     {/if}
 
-    <Card.Root>
+    <Card.Root class="rise [animation-delay:280ms]">
       <Card.Header>
         <Card.Title class="flex items-center gap-2">
           <History class="text-primary size-5" aria-hidden="true" />
@@ -189,8 +196,8 @@
                   <div
                     class="flex size-9 shrink-0 items-center justify-center rounded-full {t.type ===
                     'expense'
-                      ? 'bg-red-100 text-destructive'
-                      : 'bg-green-100 text-green-700'}"
+                      ? 'bg-destructive/10 text-destructive'
+                      : 'bg-success/10 text-success'}"
                   >
                     {#if t.type === 'expense'}
                       <ArrowUpRight class="size-4" aria-hidden="true" />
@@ -213,7 +220,7 @@
                       −{formatMoney(t.amount)}
                     </span>
                   {:else}
-                    <span class="text-green-700">+{formatMoney(t.amount)}</span>
+                    <span class="text-success">+{formatMoney(t.amount)}</span>
                   {/if}
                 </span>
               </li>

@@ -9,14 +9,18 @@
     X,
     Gauge,
     ChartColumn,
+    House,
   } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { accessToken } from '$lib/stores/auth';
   import { logout } from '$lib/api/auth';
   import Logo from '$components/Logo.svelte';
+  import ThemeToggle from '$components/ThemeToggle.svelte';
   import { Toaster } from '$lib/components/ui/sonner';
+  import { pageTitle } from '$lib/titles';
 
   const nav = [
+    { href: '/', label: 'Главная', icon: House },
     { href: '/transactions', label: 'Операции', icon: ArrowLeftRight },
     { href: '/categories', label: 'Категории', icon: LayoutGrid },
     { href: '/limit', label: 'Лимит', icon: Gauge },
@@ -25,11 +29,13 @@
 
   let menuOpen = $state(false);
 
-  const isActive = (href: string) => route.pathname.startsWith(href);
+  const isActive = (href: string) =>
+    href === '/' ? route.pathname === '/' : route.pathname.startsWith(href);
 
   // мобильное меню закрывается при любом переходе
   $effect(() => {
     if (route.pathname) menuOpen = false;
+    document.title = pageTitle(route.pathname);
   });
 </script>
 
@@ -66,14 +72,17 @@
         Spendlog
       </a>
       {@render navLinks()}
-      <Button
-        variant="ghost"
-        class="text-muted-foreground mt-auto justify-start gap-3"
-        onclick={logout}
-      >
-        <LogOut class="size-5" />
-        Выйти
-      </Button>
+      <div class="mt-auto grid gap-1">
+        <ThemeToggle labeled />
+        <Button
+          variant="ghost"
+          class="text-muted-foreground justify-start gap-3"
+          onclick={logout}
+        >
+          <LogOut class="size-5" />
+          Выйти
+        </Button>
+      </div>
     </aside>
   {/if}
 
@@ -91,23 +100,30 @@
         Spendlog
       </a>
       {#if $accessToken}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Меню"
-          aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
-          onclick={() => (menuOpen = !menuOpen)}
-        >
-          {#if menuOpen}<X class="size-5" />{:else}<Menu class="size-5" />{/if}
-        </Button>
-      {:else}
-        <nav class="flex gap-1">
-          <Button variant="ghost" size="sm" href="/login">Вход</Button>
-          <Button variant="ghost" size="sm" href="/register">
-            Регистрация
-          </Button>
-        </nav>
+        <div class="flex items-center gap-1">
+          <ThemeToggle />
+          {#if $accessToken}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Меню"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              onclick={() => (menuOpen = !menuOpen)}
+            >
+              {#if menuOpen}<X class="size-5" />{:else}<Menu
+                  class="size-5"
+                />{/if}
+            </Button>
+          {:else}
+            <nav class="flex gap-1">
+              <Button variant="ghost" size="sm" href="/login">Вход</Button>
+              <Button variant="ghost" size="sm" href="/register">
+                Регистрация
+              </Button>
+            </nav>
+          {/if}
+        </div>
       {/if}
     </header>
 
