@@ -33,4 +33,5 @@ export async function createDefaultCategories(names: string[]) {
       throw e;
     }
   }
+  return created;
 }
