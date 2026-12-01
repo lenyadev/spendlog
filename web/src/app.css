@@ -38,6 +38,9 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --success: oklch(0.52 0.13 150);
+  --warning: oklch(0.52 0.12 75);
+  color-scheme: light;
 }
 
 .dark {
@@ -47,8 +50,11 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.432 0.095 166.913);
-  --primary-foreground: oklch(0.979 0.021 166.113);
+  --primary: oklch(0.72 0.15 160);
+  --primary-foreground: oklch(0.18 0.03 165);
+  --success: oklch(0.78 0.15 150);
+  --warning: oklch(0.82 0.14 85);
+  color-scheme: dark;
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -114,6 +120,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
 }
 
 @layer base {
@@ -129,5 +137,39 @@
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* страница плавно появляется при каждом переходе */
+  main > * {
+    animation: page-in 0.3s ease-out;
+  }
+  /* карточки «поднимаются» по очереди: задержку задаём классом */
+  .rise {
+    animation: page-in 0.4s ease-out backwards;
+  }
+  /* полоса лимита вырастает от нуля */
+  .bar-grow {
+    animation: bar-grow 0.8s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
   }
 }
