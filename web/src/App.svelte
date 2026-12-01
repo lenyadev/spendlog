@@ -9,14 +9,17 @@
     X,
     Gauge,
     ChartColumn,
+    House,
   } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { accessToken } from '$lib/stores/auth';
   import { logout } from '$lib/api/auth';
   import Logo from '$components/Logo.svelte';
   import { Toaster } from '$lib/components/ui/sonner';
+  import { pageTitle } from '$lib/titles';
 
   const nav = [
+    { href: '/', label: 'Главная', icon: House },
     { href: '/transactions', label: 'Операции', icon: ArrowLeftRight },
     { href: '/categories', label: 'Категории', icon: LayoutGrid },
     { href: '/limit', label: 'Лимит', icon: Gauge },
@@ -25,11 +28,13 @@
 
   let menuOpen = $state(false);
 
-  const isActive = (href: string) => route.pathname.startsWith(href);
+  const isActive = (href: string) =>
+    href === '/' ? route.pathname === '/' : route.pathname.startsWith(href);
 
   // мобильное меню закрывается при любом переходе
   $effect(() => {
     if (route.pathname) menuOpen = false;
+    document.title = pageTitle(route.pathname);
   });
 </script>
 
