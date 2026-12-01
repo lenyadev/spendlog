@@ -6,12 +6,7 @@
   import { getCategoriesReport, type CategoryReport } from '$lib/api/reports';
   import type { TransactionType } from '$lib/api/transactions';
   import { formatMoney, formatShare, toCents } from '$lib/money';
-  import {
-    dayEndToApi,
-    dayStartToApi,
-    monthStartDate,
-    todayDate,
-  } from '$lib/dates';
+  import { monthStartDate, todayDate } from '$lib/dates';
   import { selectClass } from '$lib/ui';
   import { ChartColumn } from '@lucide/svelte';
   import EmptyState from '$components/EmptyState.svelte';
@@ -47,8 +42,8 @@
     error = '';
     try {
       const result = await getCategoriesReport({
-        date_from: dayStartToApi(from),
-        date_to: dayEndToApi(to),
+        date_from: from,
+        date_to: to,
         type: kind,
       });
       if (id !== lastRequest) return;

@@ -52,12 +52,12 @@ export function formatMonth(iso: string): string {
 
 /** Начало периода для API: бэкенд принимает только дату "YYYY-MM-DD" */
 export function dayStartToApi(date: string): string {
-  return date;
+  return toApiDate(`${date}T00:00`);
 }
 
 /** Конец периода для API: тоже дата, бэкенд включает этот день целиком */
 export function dayEndToApi(date: string): string {
-  return date;
+  return toApiDate(`${date}T23:59:59`);
 }
 
 export type PeriodPreset = 'today' | 'week' | 'month' | 'prev-month';

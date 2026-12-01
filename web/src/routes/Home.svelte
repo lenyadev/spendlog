@@ -19,8 +19,6 @@
   import { listCategories, type Category } from '$lib/api/categories';
   import { formatMoney, fromCents, toCents } from '$lib/money';
   import {
-    dayEndToApi,
-    dayStartToApi,
     formatDate,
     formatMonth,
     monthStartDate,
@@ -49,8 +47,8 @@
 
   onMount(async () => {
     const period = {
-      date_from: dayStartToApi(monthStartDate()),
-      date_to: dayEndToApi(todayDate()),
+      date_from: monthStartDate(),
+      date_to: todayDate(),
     };
 
     // карточки независимы: упавший запрос не должен прятать остальные

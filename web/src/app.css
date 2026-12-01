@@ -173,3 +173,12 @@
     animation: none;
   }
 }
+
+input[type='date'],
+input[type='datetime-local'] {
+  color-scheme: light;
+}
+.dark input[type='date'],
+.dark input[type='datetime-local'] {
+  color-scheme: dark;
+}

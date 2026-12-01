@@ -9,6 +9,7 @@
     createCategory,
     renameCategory,
     deleteCategory,
+    createDefaultCategories,
     type Category,
   } from '$lib/api/categories';
   import { ApiError } from '$lib/api/errors';
@@ -19,10 +20,13 @@
   import { flip } from 'svelte/animate';
   import { slide } from 'svelte/transition';
   import { dur } from '$lib/motion';
+  import { Button } from '$lib/components/ui/button';
+  import { defaultCategories } from '$lib/starterCategories';
 
   let categories = $state<Category[]>([]);
   let loading = $state(true);
   let error = $state('');
+  let seeding = $state(false);
 
   async function load() {
     loading = true;
@@ -33,6 +37,25 @@
       error = 'Не удалось загрузить категории';
     } finally {
       loading = false;
+    }
+  }
+
+  async function seedDefaultCategories() {
+    seeding = true;
+    const total = defaultCategories.length;
+    const beforeIds = new Set(categories.map((c) => c.id));
+
+    try {
+      await createDefaultCategories(defaultCategories);
+      await load();
+      const created = categories.filter((c) => !beforeIds.has(c.id)).length;
+      toast.success(`Добавлено ${created} из ${total}`);
+    } catch {
+      await load();
+      const created = categories.filter((c) => !beforeIds.has(c.id)).length;
+      toast.error(`Добавлено ${created} из ${total}, остальное не удалось`);
+    } finally {
+      seeding = false;
     }
   }
 
@@ -75,7 +98,15 @@
         icon={LayoutGrid}
         title="Категорий пока нет"
         description="Создайте первую в поле выше, например «Продукты» или «Транспорт»"
-      />
+      >
+        <Button
+          onclick={seedDefaultCategories}
+          disabled={seeding}
+          variant="secondary"
+        >
+          {seeding ? 'Добавление...' : 'Создать категории по умолчанию'}
+        </Button>
+      </EmptyState>
     {:else}
       <ul class="divide-y">
         {#each categories as category (category.id)}

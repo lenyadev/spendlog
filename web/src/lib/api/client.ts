@@ -51,18 +51,18 @@ export async function request<T>(
     throw new ApiError(401, 'Unauthorized');
   }
 
-  if (res.status == 422) {
+  if (res.status === 422) {
     throw new ValidationError(parseFields(await res.json()));
   }
 
   if (!res.ok) {
     const data = await res.json().catch(() => null);
     const message =
-      typeof data?.detail == 'string' ? data.detail : res.statusText;
+      typeof data?.detail === 'string' ? data.detail : res.statusText;
     throw new ApiError(res.status, message);
   }
 
-  if (res.status == 204) {
+  if (res.status === 204) {
     return undefined as T;
   }
 
