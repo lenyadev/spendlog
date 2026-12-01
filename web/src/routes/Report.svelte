@@ -47,8 +47,8 @@
     error = '';
     try {
       const result = await getCategoriesReport({
-        date_from: dayStartToApi(from),
-        date_to: dayEndToApi(to),
+        date_from: from,
+        date_to: to,
         type: kind,
       });
       if (id !== lastRequest) return;
