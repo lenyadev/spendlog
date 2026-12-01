@@ -15,6 +15,7 @@
   import { accessToken } from '$lib/stores/auth';
   import { logout } from '$lib/api/auth';
   import Logo from '$components/Logo.svelte';
+  import ThemeToggle from '$components/ThemeToggle.svelte';
   import { Toaster } from '$lib/components/ui/sonner';
   import { pageTitle } from '$lib/titles';
 
@@ -71,14 +72,17 @@
         Spendlog
       </a>
       {@render navLinks()}
-      <Button
-        variant="ghost"
-        class="text-muted-foreground mt-auto justify-start gap-3"
-        onclick={logout}
-      >
-        <LogOut class="size-5" />
-        Выйти
-      </Button>
+      <div class="mt-auto grid gap-1">
+        <ThemeToggle labeled />
+        <Button
+          variant="ghost"
+          class="text-muted-foreground justify-start gap-3"
+          onclick={logout}
+        >
+          <LogOut class="size-5" />
+          Выйти
+        </Button>
+      </div>
     </aside>
   {/if}
 
@@ -96,23 +100,30 @@
         Spendlog
       </a>
       {#if $accessToken}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Меню"
-          aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
-          onclick={() => (menuOpen = !menuOpen)}
-        >
-          {#if menuOpen}<X class="size-5" />{:else}<Menu class="size-5" />{/if}
-        </Button>
-      {:else}
-        <nav class="flex gap-1">
-          <Button variant="ghost" size="sm" href="/login">Вход</Button>
-          <Button variant="ghost" size="sm" href="/register">
-            Регистрация
-          </Button>
-        </nav>
+        <div class="flex items-center gap-1">
+          <ThemeToggle />
+          {#if $accessToken}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Меню"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              onclick={() => (menuOpen = !menuOpen)}
+            >
+              {#if menuOpen}<X class="size-5" />{:else}<Menu
+                  class="size-5"
+                />{/if}
+            </Button>
+          {:else}
+            <nav class="flex gap-1">
+              <Button variant="ghost" size="sm" href="/login">Вход</Button>
+              <Button variant="ghost" size="sm" href="/register">
+                Регистрация
+              </Button>
+            </nav>
+          {/if}
+        </div>
       {/if}
     </header>
 
