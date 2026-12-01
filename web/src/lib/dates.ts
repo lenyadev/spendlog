@@ -59,3 +59,29 @@ export function dayStartToApi(date: string): string {
 export function dayEndToApi(date: string): string {
   return date;
 }
+
+export type PeriodPreset = 'today' | 'week' | 'month' | 'prev-month';
+
+/** Период для быстрых кнопок: даты "YYYY-MM-DD" в местном времени */
+export function presetRange(
+  preset: PeriodPreset,
+  now: Date = new Date(),
+): { from: string; to: string } {
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const d = now.getDate();
+
+  switch (preset) {
+    case 'today':
+      return { from: toDateInput(now), to: toDateInput(now) };
+    case 'week':
+      return { from: toDateInput(new Date(y, m, d - 6)), to: toDateInput(now) };
+    case 'month':
+      return { from: toDateInput(new Date(y, m, 1)), to: toDateInput(now) };
+    case 'prev-month':
+      return {
+        from: toDateInput(new Date(y, m - 1, 1)),
+        to: toDateInput(new Date(y, m, 0)),
+      };
+  }
+}
