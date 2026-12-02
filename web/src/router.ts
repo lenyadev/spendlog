@@ -1,7 +1,6 @@
 import { createRouter } from 'sv-router';
 import { get } from 'svelte/store';
 import { accessToken } from '$lib/stores/auth';
-import Home from './routes/Home.svelte';
 import Login from './routes/Login.svelte';
 import Register from './routes/Register.svelte';
 import Categories from './routes/Categories.svelte';
@@ -9,6 +8,7 @@ import Transactions from './routes/Transactions.svelte';
 import Limit from './routes/Limit.svelte';
 import Report from './routes/Report.svelte';
 import NotFound from './routes/NotFound.svelte';
+import Root from './routes/Root.svelte';
 
 function requireAuth() {
   if (!get(accessToken)) {
@@ -26,6 +26,9 @@ const authOnly = { beforeLoad: requireAuth };
 const guestOnly = { beforeLoad: requireGuest };
 
 export const { p, navigate, isActive, route } = createRouter({
+  '/': {
+    '/': Root,
+  },
   '/login': {
     '/': Login,
     hooks: guestOnly,
@@ -50,6 +53,5 @@ export const { p, navigate, isActive, route } = createRouter({
     '/': Report,
     hooks: authOnly,
   },
-  '/': { '/': Home, hooks: authOnly },
   '*': NotFound,
 });
