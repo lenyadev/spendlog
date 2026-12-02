@@ -12,7 +12,7 @@
     TransactionInput,
     TransactionType,
   } from '$lib/api/transactions';
-  import { normalizeAmount } from '$lib/money';
+  import { normalizeAmount, NBSP, CURRENCY_SYMBOL } from '$lib/money';
   import { fromApiDate, nowLocalInput, toApiDate } from '$lib/dates';
   import { selectClass } from '$lib/ui';
   import { readLastCategory, saveLastCategory } from '$lib/lastCategory';
@@ -137,7 +137,7 @@
 
   <div class="grid gap-4 sm:grid-cols-2">
     <div class="grid gap-1.5">
-      <Label for="tx-amount">Сумма</Label>
+      <Label for="tx-amount">Сумма,{NBSP}{CURRENCY_SYMBOL}</Label>
       <Input
         id="tx-amount"
         inputmode="decimal"
