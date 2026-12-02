@@ -37,40 +37,42 @@
   }
 </script>
 
-<Card.Root class="mx-auto max-w-sm">
-  <Card.Header>
-    <Card.Title>Регистрация</Card.Title>
-  </Card.Header>
-  <Card.Content>
-    <form class="grid gap-4" onsubmit={handleSubmit}>
-      <Alert message={formError} />
-      <FormField
-        label="Email"
-        name="email"
-        type="email"
-        autocomplete="email"
-        bind:value={email}
-        error={fieldErrors.email}
-      />
-      <FormField
-        label="Пароль"
-        name="password"
-        type="password"
-        autocomplete="new-password"
-        bind:value={password}
-        error={fieldErrors.password}
-      />
-      <Button type="submit" disabled={submitting} class="w-full">
-        {submitting ? 'Отправка...' : 'Зарегистрироваться'}
-      </Button>
-    </form>
-  </Card.Content>
-  <Card.Footer class="text-muted-foreground text-sm">
-    Уже есть аккаунт?&nbsp;<a
-      href="/login"
-      class="text-primary hover:underline"
-    >
-      Войти
-    </a>
-  </Card.Footer>
-</Card.Root>
+<div class="flex min-h-svh items-center justify-center p-4">
+  <Card.Root class="w-full max-w-sm">
+    <Card.Header>
+      <Card.Title>Регистрация</Card.Title>
+    </Card.Header>
+    <Card.Content>
+      <form class="grid gap-4" onsubmit={handleSubmit}>
+        <Alert message={formError} />
+        <FormField
+          label="Email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          bind:value={email}
+          error={fieldErrors.email}
+        />
+        <FormField
+          label="Пароль"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          bind:value={password}
+          error={fieldErrors.password}
+        />
+        <Button type="submit" disabled={submitting} class="w-full">
+          {submitting ? 'Отправка...' : 'Зарегистрироваться'}
+        </Button>
+      </form>
+    </Card.Content>
+    <Card.Footer class="text-muted-foreground text-sm">
+      Уже есть аккаунт?&nbsp;<a
+        href="/login"
+        class="text-primary hover:underline"
+      >
+        Войти
+      </a>
+    </Card.Footer>
+  </Card.Root>
+</div>

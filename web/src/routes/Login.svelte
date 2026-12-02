@@ -37,37 +37,42 @@
   }
 </script>
 
-<Card.Root class="mx-auto max-w-sm">
-  <Card.Header>
-    <Card.Title>Вход</Card.Title>
-  </Card.Header>
-  <Card.Content>
-    <form class="grid gap-4" onsubmit={handleSubmit}>
-      <Alert message={formError} />
-      <FormField
-        label="Email"
-        name="email"
-        type="email"
-        autocomplete="email"
-        bind:value={email}
-        error={fieldErrors.username}
-      />
-      <FormField
-        label="Пароль"
-        name="password"
-        type="password"
-        autocomplete="current-password"
-        bind:value={password}
-        error={fieldErrors.password}
-      />
-      <Button type="submit" disabled={submitting} class="w-full">
-        {submitting ? 'Вход...' : 'Войти'}
-      </Button>
-    </form>
-  </Card.Content>
-  <Card.Footer class="text-muted-foreground text-sm">
-    Нет аккаунта?&nbsp;<a href="/register" class="text-primary hover:underline">
-      Зарегистрироваться
-    </a>
-  </Card.Footer>
-</Card.Root>
+<div class="flex min-h-svh items-center justify-center p-4">
+  <Card.Root class="w-full max-w-sm">
+    <Card.Header>
+      <Card.Title>Вход</Card.Title>
+    </Card.Header>
+    <Card.Content>
+      <form class="grid gap-4" onsubmit={handleSubmit}>
+        <Alert message={formError} />
+        <FormField
+          label="Email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          bind:value={email}
+          error={fieldErrors.username}
+        />
+        <FormField
+          label="Пароль"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          bind:value={password}
+          error={fieldErrors.password}
+        />
+        <Button type="submit" disabled={submitting} class="w-full">
+          {submitting ? 'Вход...' : 'Войти'}
+        </Button>
+      </form>
+    </Card.Content>
+    <Card.Footer class="text-muted-foreground text-sm">
+      Нет аккаунта?&nbsp;<a
+        href="/register"
+        class="text-primary hover:underline"
+      >
+        Зарегистрироваться
+      </a>
+    </Card.Footer>
+  </Card.Root>
+</div>
