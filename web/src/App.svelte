@@ -94,17 +94,14 @@
   >
     <!-- ГЛОБАЛЬНЫЙ ФОН (сетка и свечение) -->
     <div class="pointer-events-none absolute inset-0 z-0">
-      <!-- Сетка: в светлой теме почти незаметна, в темной чуть ярче -->
       <div
         class="absolute inset-0 bg-[radial-gradient(var(--color-muted-foreground)_1px,transparent_1px)] [background-size:32px_32px] opacity-[0.03] dark:opacity-[0.08] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_40%,transparent_100%)]"
       ></div>
 
-      <!-- Зеленое свечение: приглушенное в светлой теме (5%), насыщенное в темной (15%) -->
       <div
         class="absolute left-1/2 top-0 h-[400px] w-[800px] -translate-x-1/2 rounded-full bg-primary/5 dark:bg-primary/15 blur-[120px]"
       ></div>
 
-      <!-- Холодное свечение для объема -->
       <div
         class="absolute -bottom-40 -right-20 h-[500px] w-[600px] rounded-full bg-blue-500/5 dark:bg-blue-500/10 blur-[120px]"
       ></div>
