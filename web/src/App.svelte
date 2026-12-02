@@ -32,7 +32,6 @@
   const isActive = (href: string) =>
     href === '/' ? route.pathname === '/' : route.pathname.startsWith(href);
 
-  // мобильное меню закрывается при любом переходе
   $effect(() => {
     if (route.pathname) menuOpen = false;
     document.title = pageTitle(route.pathname);
@@ -58,11 +57,12 @@
   </nav>
 {/snippet}
 
-<div class="bg-background min-h-screen md:flex">
+<div class="bg-background flex min-h-screen flex-col md:flex-row">
   {#if $accessToken}
+    <!-- Сайдбар (только для авторизованных) -->
     <aside
       aria-label="Боковое меню"
-      class="bg-card hidden w-60 flex-col overflow-y-auto border-r p-4 md:fixed md:inset-y-0 md:left-0 md:flex"
+      class="bg-card/80 backdrop-blur-xl z-20 hidden w-60 flex-col overflow-y-auto border-r p-4 md:fixed md:inset-y-0 md:left-0 md:flex"
     >
       <a
         href="/"
@@ -86,49 +86,66 @@
     </aside>
   {/if}
 
-  <div class="min-w-0 flex-1 {$accessToken ? 'md:pl-60' : ''}">
-    <header
-      class="bg-card flex h-14 items-center justify-between border-b px-4 {$accessToken
-        ? 'md:hidden'
-        : ''}"
-    >
-      <a
-        href="/"
-        class="text-primary flex items-center gap-2 text-lg font-semibold"
+  <!-- Основной контейнер контента -->
+  <div
+    class="relative flex min-w-0 flex-1 flex-col overflow-hidden {$accessToken
+      ? 'md:pl-60'
+      : ''}"
+  >
+    <!-- ГЛОБАЛЬНЫЙ ФОН (сетка и свечение) -->
+    <div class="pointer-events-none absolute inset-0 z-0">
+      <!-- Сетка: в светлой теме почти незаметна, в темной чуть ярче -->
+      <div
+        class="absolute inset-0 bg-[radial-gradient(var(--color-muted-foreground)_1px,transparent_1px)] [background-size:32px_32px] opacity-[0.03] dark:opacity-[0.08] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_40%,transparent_100%)]"
+      ></div>
+
+      <!-- Зеленое свечение: приглушенное в светлой теме (5%), насыщенное в темной (15%) -->
+      <div
+        class="absolute left-1/2 top-0 h-[400px] w-[800px] -translate-x-1/2 rounded-full bg-primary/5 dark:bg-primary/15 blur-[120px]"
+      ></div>
+
+      <!-- Холодное свечение для объема -->
+      <div
+        class="absolute -bottom-40 -right-20 h-[500px] w-[600px] rounded-full bg-blue-500/5 dark:bg-blue-500/10 blur-[120px]"
+      ></div>
+    </div>
+
+    <!-- Шапка (только для авторизованных и только на мобильных) -->
+    {#if $accessToken}
+      <header
+        class="bg-card/80 backdrop-blur-xl sticky top-0 z-20 flex h-14 items-center justify-between border-b px-4 md:hidden"
       >
-        <Logo class="size-5" />
-        Spendlog
-      </a>
-      {#if $accessToken}
+        <a
+          href="/"
+          class="text-primary flex items-center gap-2 text-lg font-semibold"
+        >
+          <Logo class="size-5" />
+          Spendlog
+        </a>
         <div class="flex items-center gap-1">
           <ThemeToggle />
-          {#if $accessToken}
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Меню"
-              aria-expanded={menuOpen}
-              aria-controls="mobile-menu"
-              onclick={() => (menuOpen = !menuOpen)}
-            >
-              {#if menuOpen}<X class="size-5" />{:else}<Menu
-                  class="size-5"
-                />{/if}
-            </Button>
-          {:else}
-            <nav class="flex gap-1">
-              <Button variant="ghost" size="sm" href="/login">Вход</Button>
-              <Button variant="ghost" size="sm" href="/register">
-                Регистрация
-              </Button>
-            </nav>
-          {/if}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Меню"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            onclick={() => (menuOpen = !menuOpen)}
+          >
+            {#if menuOpen}<X class="size-5" />{:else}<Menu
+                class="size-5"
+              />{/if}
+          </Button>
         </div>
-      {/if}
-    </header>
+      </header>
+    {/if}
 
+    <!-- Мобильное меню -->
     {#if $accessToken && menuOpen}
-      <div id="mobile-menu" class="bg-card grid gap-2 border-b p-4 md:hidden">
+      <div
+        id="mobile-menu"
+        class="bg-card/95 backdrop-blur-xl absolute inset-x-0 top-14 z-30 grid gap-2 border-b p-4 shadow-lg md:hidden"
+      >
         {@render navLinks()}
         <Button
           variant="ghost"
@@ -141,7 +158,13 @@
       </div>
     {/if}
 
-    <main class="mx-auto max-w-5xl p-4 md:p-8">
+    <!-- Контент страницы -->
+    <!-- Если авторизован: ограничиваем ширину. Если гость: растягиваем на весь экран -->
+    <main
+      class={$accessToken
+        ? 'relative z-10 mx-auto w-full max-w-5xl flex-1 p-4 md:p-8'
+        : 'relative z-10 flex w-full flex-1 flex-col'}
+    >
       <Router />
     </main>
   </div>
