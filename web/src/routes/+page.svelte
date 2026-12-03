@@ -1,2 +1,11 @@
-<h1>Welcome to SvelteKit</h1>
-<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
+<script lang="ts">
+	import { accessToken } from '#lib/stores/auth.js';
+	import Dashboard from './(protected)/dashboard/+page.svelte';
+	import Landing from './(guest)/landing/+page.svelte';
+</script>
+
+{#if $accessToken}
+	<Dashboard />
+{:else}
+	<Landing />
+{/if}
