@@ -3,6 +3,14 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
+const proxy = {
+	'/api': {
+		target: 'http://localhost:8000',
+		changeOrigin: true,
+		rewrite: (path: string) => path.replace(/^\/api/, '')
+	}
+};
+
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
@@ -12,7 +20,9 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter({ fallback: 'index.html' })
 		})
-	]
+	],
+	server: { proxy },
+	preview: { proxy }
 });
