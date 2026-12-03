@@ -8,13 +8,13 @@ type LimitPayload = components['schemas']['LimitCreate'];
 export type LimitInput = Omit<LimitPayload, 'amount'> & { amount: string };
 
 export function getCurrentUsage() {
-  return request<LimitUsage>('GET', '/limits/current');
+	return request<LimitUsage>('GET', '/limits/current');
 }
 
 export function createLimit(data: LimitInput) {
-  return request<Limit>('POST', '/limits', data);
+	return request<Limit>('POST', '/limits', data);
 }
 
 export function updateLimit(data: LimitInput) {
-  return request<Limit>('PUT', '/limits', data);
+	return request<Limit>('PUT', '/limits', data);
 }

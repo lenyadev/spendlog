@@ -7,14 +7,11 @@ export type CategoryReport = components['schemas']['CategoryReport'];
 export type CategoryTotal = components['schemas']['CategoryTotal'];
 
 export type ReportFilters = {
-  date_from?: string;
-  date_to?: string;
-  type?: TransactionType;
+	date_from?: string;
+	date_to?: string;
+	type?: TransactionType;
 };
 
 export function getCategoriesReport(filters: ReportFilters = {}) {
-  return request<CategoryReport>(
-    'GET',
-    `/reports/categories${buildQuery(filters)}`,
-  );
+	return request<CategoryReport>('GET', `/reports/categories${buildQuery(filters)}`);
 }

@@ -1,38 +1,37 @@
 <script lang="ts">
-  import FieldError from './FieldError.svelte';
-  import { Input } from '$lib/components/ui/input';
-  import { Label } from '$lib/components/ui/label';
+	import FieldError from './FieldError.svelte';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
 
-  type Props = {
-    label: string;
-    name: string;
-    type?: 'text' | 'email' | 'password';
-    value?: string;
-    error?: string;
-    autocomplete?:
-      'email' | 'username' | 'current-password' | 'new-password' | 'off';
-  };
+	type Props = {
+		label: string;
+		name: string;
+		type?: 'text' | 'email' | 'password';
+		value?: string;
+		error?: string;
+		autocomplete?: 'email' | 'username' | 'current-password' | 'new-password' | 'off';
+	};
 
-  let {
-    label,
-    name,
-    type = 'text',
-    value = $bindable(''),
-    error = '',
-    autocomplete = 'off',
-  }: Props = $props();
+	let {
+		label,
+		name,
+		type = 'text',
+		value = $bindable(''),
+		error = '',
+		autocomplete = 'off'
+	}: Props = $props();
 </script>
 
 <div class="grid gap-1.5">
-  <Label for={name}>{label}</Label>
-  <Input
-    id={name}
-    {name}
-    {type}
-    {autocomplete}
-    aria-invalid={!!error}
-    aria-describedby={error ? `${name}-error` : undefined}
-    bind:value
-  />
-  <FieldError id="{name}-error" message={error} />
+	<Label for={name}>{label}</Label>
+	<Input
+		id={name}
+		{name}
+		{type}
+		{autocomplete}
+		aria-invalid={!!error}
+		aria-describedby={error ? `${name}-error` : undefined}
+		bind:value
+	/>
+	<FieldError id="{name}-error" message={error} />
 </div>

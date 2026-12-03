@@ -8,30 +8,30 @@ export type TransactionType = components['schemas']['TransactionType'];
 
 type TransactionPayload = components['schemas']['TransactionCreate'];
 export type TransactionInput = Omit<TransactionPayload, 'amount'> & {
-  amount: string;
+	amount: string;
 };
 
 export type TransactionFilters = {
-  type?: TransactionType;
-  category_id?: number;
-  date_from?: string;
-  date_to?: string;
-  limit?: number;
-  offset?: number;
+	type?: TransactionType;
+	category_id?: number;
+	date_from?: string;
+	date_to?: string;
+	limit?: number;
+	offset?: number;
 };
 
 export function listTransactions(filters: TransactionFilters = {}) {
-  return request<TransactionPage>('GET', `/transactions${buildQuery(filters)}`);
+	return request<TransactionPage>('GET', `/transactions${buildQuery(filters)}`);
 }
 
 export function createTransaction(data: TransactionInput) {
-  return request<Transaction>('POST', '/transactions', data);
+	return request<Transaction>('POST', '/transactions', data);
 }
 
 export function updateTransaction(id: number, data: TransactionInput) {
-  return request<Transaction>('PUT', `/transactions/${id}`, data);
+	return request<Transaction>('PUT', `/transactions/${id}`, data);
 }
 
 export function deleteTransaction(id: number) {
-  return request<void>('DELETE', `/transactions/${id}`);
+	return request<void>('DELETE', `/transactions/${id}`);
 }
