@@ -1,7 +1,9 @@
-dist
-node_modules
+# Package Managers
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
 bun.lock
-src/lib/api/schema.d.ts
-src/lib/components/ui
-test-results/
-playwright-report/
+bun.lockb
+
+# Miscellaneous
+/static/
