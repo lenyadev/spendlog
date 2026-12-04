@@ -30,3 +30,7 @@ tests/
 Dockerfile
 docker-compose.yml
 .dockerignore
+
+# фронтенд собирается своим Dockerfile в ./web
+web/
+**/node_modules/
