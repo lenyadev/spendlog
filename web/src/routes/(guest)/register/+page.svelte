@@ -21,7 +21,7 @@
 		submitting = true;
 		try {
 			await register(email, password);
-			await goto(resolve('/(guest)/login'));
+			await goto(resolve('/(guest)/login'), { replace: true });
 		} catch (e) {
 			if (e instanceof ValidationError) {
 				fieldErrors = e.fields;

@@ -21,7 +21,7 @@
 		submitting = true;
 		try {
 			await login(email, password);
-			await goto(resolve('/'));
+			await goto(resolve('/(protected)/dashboard'), { replace: true });
 		} catch (e) {
 			if (e instanceof ValidationError) {
 				fieldErrors = e.fields;

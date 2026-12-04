@@ -15,7 +15,7 @@ export async function logout() {
 		// server is not accessible or token is invalid
 	} finally {
 		accessToken.set(null);
-		await goto(resolve('/(guest)/login'));
+		await goto(resolve('/(guest)/login'), { replace: true });
 	}
 }
 
