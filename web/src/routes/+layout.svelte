@@ -15,7 +15,6 @@
 	import Logo from '#components/Logo.svelte';
 	import ThemeToggle from '#components/ThemeToggle.svelte';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
-	import { pageTitle } from '#lib/titles.js';
 	import { page } from '$app/state';
 	import '../app.css';
 	import { resolve } from '$app/paths';
@@ -27,7 +26,7 @@
 		{ href: resolve('/(protected)/transactions'), label: 'Операции', icon: ArrowLeftRight },
 		{ href: resolve('/(protected)/categories'), label: 'Категории', icon: LayoutGrid },
 		{ href: resolve('/(protected)/limit'), label: 'Лимит', icon: Gauge },
-		{ href: resolve('/(protected)/reports'), label: 'Отчёты', icon: ChartColumn }
+		{ href: resolve('/(protected)/analytics'), label: 'Аналитика', icon: ChartColumn }
 	];
 
 	let menuOpen = $state(false);
@@ -37,7 +36,6 @@
 
 	$effect(() => {
 		if (page.url.pathname) menuOpen = false;
-		document.title = pageTitle(page.url.pathname);
 	});
 </script>
 

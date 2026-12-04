@@ -35,6 +35,7 @@
 	import EmptyState from '#components/EmptyState.svelte';
 	import ListSkeleton from '#components/ListSkeleton.svelte';
 	import PeriodPresets from '#components/PeriodPresets.svelte';
+	import PageHeader from '#components/PageHeader.svelte';
 
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -211,166 +212,172 @@
 	}
 </script>
 
-<Card.Root>
-	<Card.Header>
-		<Card.Title>Операции</Card.Title>
-		<Card.Action>
-			<Button size="sm" onclick={openCreate}>
+<svelte:head>
+	<title>Операции · Spendlog</title>
+</svelte:head>
+
+<div class="grid gap-6">
+	<PageHeader title="Операции" subtitle="Ваши доходы и расходы">
+		{#snippet actions()}
+			<Button onclick={openCreate}>
 				<Plus class="size-4" aria-hidden="true" />
-				Добавить
+				Добавить<span class="hidden sm:inline">операцию</span>
 			</Button>
-		</Card.Action>
-	</Card.Header>
-	<Card.Content class="grid gap-4">
-		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-			<select
-				class={selectClass}
-				aria-label="Тип операции"
-				value={typeFilter}
-				onchange={(e) => setQuery({ type: e.currentTarget.value })}
-			>
-				<option value="">Все типы</option>
-				<option value="expense">Расходы</option>
-				<option value="income">Доходы</option>
-			</select>
+		{/snippet}
+	</PageHeader>
 
-			<select
-				class={selectClass}
-				aria-label="Категория"
-				value={categoryFilter}
-				onchange={(e) => setQuery({ category_id: e.currentTarget.value })}
-			>
-				<option value="">Все категории</option>
-				{#each categories as c (c.id)}
-					<option value={String(c.id)}>{c.name}</option>
-				{/each}
-			</select>
-
-			<Input
-				type="date"
-				aria-label="С даты"
-				value={dateFrom}
-				onchange={(e) => setQuery({ date_from: e.currentTarget.value })}
-			/>
-			<Input
-				type="date"
-				aria-label="По дату"
-				value={dateTo}
-				onchange={(e) => setQuery({ date_to: e.currentTarget.value })}
-			/>
-		</div>
-		<PeriodPresets
-			from={dateFrom}
-			to={dateTo}
-			onselect={(range) => setQuery({ date_from: range.from, date_to: range.to })}
-		/>
-		{#if hasFilters}
-			<div>
-				<Button variant="ghost" size="sm" onclick={resetFilters}>Сбросить фильтры</Button>
-			</div>
-		{/if}
-
-		<Alert message={error} />
-
-		{#if loading}
-			<ListSkeleton rows={6} />
-		{:else if items.length === 0 && !error}
-			{#if hasFilters}
-				<EmptyState
-					icon={SearchX}
-					title="По фильтрам ничего не найдено"
-					description="Попробуйте изменить или сбросить фильтры"
+	<Card.Root>
+		<Card.Content class="grid gap-4">
+			<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+				<select
+					class={selectClass}
+					aria-label="Тип операции"
+					value={typeFilter}
+					onchange={(e) => setQuery({ type: e.currentTarget.value })}
 				>
-					<Button variant="outline" size="sm" onclick={resetFilters}>Сбросить фильтры</Button>
-				</EmptyState>
-			{:else}
-				<EmptyState
-					icon={ReceiptText}
-					title="Операций пока нет"
-					description="Добавьте первую, чтобы начать вести учёт"
+					<option value="">Все типы</option>
+					<option value="expense">Расходы</option>
+					<option value="income">Доходы</option>
+				</select>
+
+				<select
+					class={selectClass}
+					aria-label="Категория"
+					value={categoryFilter}
+					onchange={(e) => setQuery({ category_id: e.currentTarget.value })}
 				>
-					<Button size="sm" onclick={openCreate}>Добавить операцию</Button>
-				</EmptyState>
-			{/if}
-		{:else if items.length > 0}
-			<Table.Root>
-				<Table.Header>
-					<Table.Row>
-						<Table.Head>Дата</Table.Head>
-						<Table.Head>Категория</Table.Head>
-						<Table.Head class="hidden sm:table-cell">Комментарий</Table.Head>
-						<Table.Head class="text-right">Сумма</Table.Head>
-						<Table.Head><span class="sr-only">Действия</span></Table.Head>
-					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#each items as t (t.id)}
-						<Table.Row class="motion-safe:animate-in motion-safe:fade-in">
-							<Table.Cell class="whitespace-nowrap">
-								{formatDate(t.date)}
-							</Table.Cell>
-							<Table.Cell>
-								{categoryNames.get(t.category_id) ?? '—'}
-								{#if t.comment}
-									<span class="text-muted-foreground block text-xs sm:hidden">
-										{t.comment}
-									</span>
-								{/if}
-							</Table.Cell>
-							<Table.Cell class="hidden sm:table-cell">
-								{t.comment ?? ''}
-							</Table.Cell>
-							<Table.Cell class="text-right whitespace-nowrap tabular-nums">
-								{#if t.type === 'expense'}
-									<span class="text-destructive">−{formatMoney(t.amount)}</span>
-								{:else}
-									<span class="text-success">+{formatMoney(t.amount)}</span>
-								{/if}
-							</Table.Cell>
-							<Table.Cell class="text-right whitespace-nowrap">
-								<Button
-									variant="ghost"
-									size="icon"
-									aria-label="Изменить"
-									onclick={() => startEdit(t)}
-								>
-									<Pencil class="size-4" />
-								</Button>
-								<Button
-									variant="ghost"
-									size="icon"
-									class="text-destructive"
-									aria-label="Удалить"
-									onclick={() => askDelete(t)}
-								>
-									<Trash2 class="size-4" />
-								</Button>
-							</Table.Cell>
-						</Table.Row>
+					<option value="">Все категории</option>
+					{#each categories as c (c.id)}
+						<option value={String(c.id)}>{c.name}</option>
 					{/each}
-				</Table.Body>
-			</Table.Root>
-		{/if}
+				</select>
 
-		{#if total > 0 && !error}
-			<div class="flex items-center justify-between">
-				<span class="text-muted-foreground text-sm">
-					{from}–{to} из {total}
-				</span>
-				<div class="flex gap-2">
-					<Button variant="outline" size="sm" onclick={prev} disabled={!hasPrev || loading}>
-						<ChevronLeft class="size-4" />
-						Назад
-					</Button>
-					<Button variant="outline" size="sm" onclick={next} disabled={!hasNext || loading}>
-						Вперёд
-						<ChevronRight class="size-4" />
-					</Button>
-				</div>
+				<Input
+					type="date"
+					aria-label="С даты"
+					value={dateFrom}
+					onchange={(e) => setQuery({ date_from: e.currentTarget.value })}
+				/>
+				<Input
+					type="date"
+					aria-label="По дату"
+					value={dateTo}
+					onchange={(e) => setQuery({ date_to: e.currentTarget.value })}
+				/>
 			</div>
-		{/if}
-	</Card.Content>
-</Card.Root>
+			<PeriodPresets
+				from={dateFrom}
+				to={dateTo}
+				onselect={(range) => setQuery({ date_from: range.from, date_to: range.to })}
+			/>
+			{#if hasFilters}
+				<div>
+					<Button variant="ghost" size="sm" onclick={resetFilters}>Сбросить фильтры</Button>
+				</div>
+			{/if}
+
+			<Alert message={error} />
+
+			{#if loading}
+				<ListSkeleton rows={6} />
+			{:else if items.length === 0 && !error}
+				{#if hasFilters}
+					<EmptyState
+						icon={SearchX}
+						title="По фильтрам ничего не найдено"
+						description="Попробуйте изменить или сбросить фильтры"
+					>
+						<Button variant="outline" size="sm" onclick={resetFilters}>Сбросить фильтры</Button>
+					</EmptyState>
+				{:else}
+					<EmptyState
+						icon={ReceiptText}
+						title="Операций пока нет"
+						description="Добавьте первую, чтобы начать вести учёт"
+					>
+						<Button size="sm" onclick={openCreate}>Добавить операцию</Button>
+					</EmptyState>
+				{/if}
+			{:else if items.length > 0}
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>Дата</Table.Head>
+							<Table.Head>Категория</Table.Head>
+							<Table.Head class="hidden sm:table-cell">Комментарий</Table.Head>
+							<Table.Head class="text-right">Сумма</Table.Head>
+							<Table.Head><span class="sr-only">Действия</span></Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each items as t (t.id)}
+							<Table.Row class="motion-safe:animate-in motion-safe:fade-in">
+								<Table.Cell class="whitespace-nowrap">
+									{formatDate(t.date)}
+								</Table.Cell>
+								<Table.Cell>
+									{categoryNames.get(t.category_id) ?? '—'}
+									{#if t.comment}
+										<span class="text-muted-foreground block text-xs sm:hidden">
+											{t.comment}
+										</span>
+									{/if}
+								</Table.Cell>
+								<Table.Cell class="hidden sm:table-cell">
+									{t.comment ?? ''}
+								</Table.Cell>
+								<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+									{#if t.type === 'expense'}
+										<span class="text-destructive">−{formatMoney(t.amount)}</span>
+									{:else}
+										<span class="text-success">+{formatMoney(t.amount)}</span>
+									{/if}
+								</Table.Cell>
+								<Table.Cell class="text-right whitespace-nowrap">
+									<Button
+										variant="ghost"
+										size="icon"
+										aria-label="Изменить"
+										onclick={() => startEdit(t)}
+									>
+										<Pencil class="size-4" />
+									</Button>
+									<Button
+										variant="ghost"
+										size="icon"
+										class="text-destructive"
+										aria-label="Удалить"
+										onclick={() => askDelete(t)}
+									>
+										<Trash2 class="size-4" />
+									</Button>
+								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
+			{/if}
+
+			{#if total > 0 && !error}
+				<div class="flex items-center justify-between">
+					<span class="text-muted-foreground text-sm">
+						{from}–{to} из {total}
+					</span>
+					<div class="flex gap-2">
+						<Button variant="outline" size="sm" onclick={prev} disabled={!hasPrev || loading}>
+							<ChevronLeft class="size-4" />
+							Назад
+						</Button>
+						<Button variant="outline" size="sm" onclick={next} disabled={!hasNext || loading}>
+							Вперёд
+							<ChevronRight class="size-4" />
+						</Button>
+					</div>
+				</div>
+			{/if}
+		</Card.Content>
+	</Card.Root>
+</div>
 
 <Dialog.Root bind:open={formOpen}>
 	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-lg">

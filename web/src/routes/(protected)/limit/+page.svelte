@@ -7,6 +7,7 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { getCurrentUsage, createLimit, updateLimit, type LimitUsage } from '#lib/api/limits.js';
 	import { formatMonth } from '#lib/dates.js';
+	import PageHeader from '#components/PageHeader.svelte';
 
 	let usage = $state<LimitUsage | null>(null);
 	let loading = $state(true);
@@ -45,13 +46,19 @@
 	const hasLimit = $derived(usage !== null && usage.limit !== null);
 </script>
 
-<div class="grid gap-4">
+<svelte:head>
+	<title>Лимит · Spendlog</title>
+</svelte:head>
+
+<div class="grid gap-6">
+	<PageHeader
+		title="Лимит"
+		subtitle={usage
+			? `${formatMonth(usage.month)}: контролируйте расходы`
+			: 'Контролируйте расходы в текущем месяце'}
+	/>
+
 	<Card.Root>
-		<Card.Header>
-			<Card.Title>
-				Лимит{usage ? `: ${formatMonth(usage.month)}` : ''}
-			</Card.Title>
-		</Card.Header>
 		<Card.Content class="grid gap-6">
 			<Alert message={error} />
 

@@ -16,6 +16,7 @@
 	import { LayoutGrid } from '@lucide/svelte';
 	import EmptyState from '#components/EmptyState.svelte';
 	import ListSkeleton from '#components/ListSkeleton.svelte';
+	import PageHeader from '#components/PageHeader.svelte';
 	import { toast } from 'svelte-sonner';
 	import { flip } from 'svelte/animate';
 	import { slide } from 'svelte/transition';
@@ -83,42 +84,47 @@
 	onMount(load);
 </script>
 
-<Card.Root>
-	<Card.Header>
-		<Card.Title>Категории</Card.Title>
-	</Card.Header>
-	<Card.Content class="grid gap-4">
-		<Alert message={error} />
-		<CategoryForm oncreate={create} />
+<svelte:head>
+	<title>Категории · Spendlog</title>
+</svelte:head>
 
-		{#if loading}
-			<ListSkeleton rows={4} />
-		{:else if categories.length === 0 && !error}
-			<EmptyState
-				icon={LayoutGrid}
-				title="Категорий пока нет"
-				description="Создайте первую в поле выше, например «Продукты» или «Транспорт»"
-			>
-				<Button onclick={seedDefaultCategories} disabled={seeding} variant="secondary">
-					{seeding ? 'Добавление...' : 'Создать категории по умолчанию'}
-				</Button>
-			</EmptyState>
-		{:else}
-			<ul class="divide-y">
-				{#each categories as category (category.id)}
-					<li
-						class="py-3"
-						animate:flip={{ duration: dur(200) }}
-						transition:slide={{ duration: dur(200) }}
-					>
-						<CategoryRow
-							{category}
-							onrename={(name) => rename(category.id, name)}
-							ondelete={() => remove(category.id)}
-						/>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</Card.Content>
-</Card.Root>
+<div class="grid gap-6">
+	<PageHeader title="Категории" subtitle="На что вы тратите и откуда получаете деньги" />
+
+	<Card.Root>
+		<Card.Content class="grid gap-4">
+			<Alert message={error} />
+			<CategoryForm oncreate={create} />
+
+			{#if loading}
+				<ListSkeleton rows={4} />
+			{:else if categories.length === 0 && !error}
+				<EmptyState
+					icon={LayoutGrid}
+					title="Категорий пока нет"
+					description="Создайте первую в поле выше, например «Продукты» или «Транспорт»"
+				>
+					<Button onclick={seedDefaultCategories} disabled={seeding} variant="secondary">
+						{seeding ? 'Добавление...' : 'Создать категории по умолчанию'}
+					</Button>
+				</EmptyState>
+			{:else}
+				<ul class="divide-y">
+					{#each categories as category (category.id)}
+						<li
+							class="py-3"
+							animate:flip={{ duration: dur(200) }}
+							transition:slide={{ duration: dur(200) }}
+						>
+							<CategoryRow
+								{category}
+								onrename={(name) => rename(category.id, name)}
+								ondelete={() => remove(category.id)}
+							/>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</Card.Content>
+	</Card.Root>
+</div>

@@ -22,6 +22,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import CountUp from '#components/CountUp.svelte';
 	import { resolve } from '$app/paths';
+	import PageHeader from '#components/PageHeader.svelte';
 
 	let usage = $state<LimitUsage | null>(null);
 	let expense = $state<string | null>(null);
@@ -87,12 +88,12 @@
 	</Card.Root>
 {/snippet}
 
-<div class="grid gap-4">
-	<h1 class="text-2xl font-semibold">
-		Обзор&nbsp;<span class="text-muted-foreground font-normal">
-			· {formatMonth(monthStartDate())}
-		</span>
-	</h1>
+<svelte:head>
+	<title>Обзор · Spendlog</title>
+</svelte:head>
+
+<div class="grid gap-6">
+	<PageHeader title="Обзор" subtitle={formatMonth(monthStartDate())} />
 
 	<Alert message={error} kind="warning" />
 

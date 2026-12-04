@@ -38,10 +38,14 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Регистрация · Spendlog</title>
+</svelte:head>
 <div class="flex min-h-svh items-center justify-center p-4">
 	<Card.Root class="w-full max-w-sm">
 		<Card.Header>
-			<Card.Title>Регистрация</Card.Title>
+			<h1 class="text-2xl leading-none font-semibold tracking-tight">Регистрация</h1>
+			<Card.Description>Создайте аккаунт за минуту</Card.Description>
 		</Card.Header>
 		<Card.Content>
 			<form class="grid gap-4" onsubmit={handleSubmit}>
