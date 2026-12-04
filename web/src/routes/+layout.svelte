@@ -18,6 +18,7 @@
 	import { page } from '$app/state';
 	import '../app.css';
 	import { resolve } from '$app/paths';
+	import '#lib/stores/theme.js';
 
 	let { children } = $props();
 
@@ -37,6 +38,16 @@
 	$effect(() => {
 		if (page.url.pathname) menuOpen = false;
 	});
+
+	const guestRoutes = [
+		resolve('/(guest)/login'),
+		resolve('/(guest)/register'),
+		resolve('/(guest)/landing')
+	];
+
+	const showAppChrome = $derived(
+		Boolean($accessToken) && !guestRoutes.some((route) => page.url.pathname.startsWith(route))
+	);
 </script>
 
 {#snippet navLinks()}
@@ -59,14 +70,14 @@
 {/snippet}
 
 <div class="bg-background flex min-h-screen flex-col md:flex-row">
-	{#if $accessToken}
+	{#if showAppChrome}
 		<!-- Сайдбар (только для авторизованных) -->
 		<aside
 			aria-label="Боковое меню"
 			class="bg-card/80 z-20 hidden w-60 flex-col overflow-y-auto border-r p-4 backdrop-blur-xl md:fixed md:inset-y-0 md:left-0 md:flex"
 		>
 			<a
-				href={resolve('/')}
+				href={resolve('/(protected)/dashboard')}
 				class="text-primary mb-6 flex items-center gap-2 px-3 text-xl font-semibold"
 			>
 				<Logo class="size-6" />
@@ -85,7 +96,7 @@
 
 	<!-- Основной контейнер контента -->
 	<div
-		class="relative flex min-w-0 flex-1 flex-col overflow-hidden {$accessToken ? 'md:pl-60' : ''}"
+		class="relative flex min-w-0 flex-1 flex-col overflow-hidden {showAppChrome ? 'md:pl-60' : ''}"
 	>
 		<!-- ГЛОБАЛЬНЫЙ ФОН (сетка и свечение) -->
 		<div class="pointer-events-none absolute inset-0 z-0">
@@ -103,11 +114,14 @@
 		</div>
 
 		<!-- Шапка (только для авторизованных и только на мобильных) -->
-		{#if $accessToken}
+		{#if showAppChrome}
 			<header
 				class="bg-card/80 sticky top-0 z-20 flex h-14 items-center justify-between border-b px-4 backdrop-blur-xl md:hidden"
 			>
-				<a href={resolve('/')} class="text-primary flex items-center gap-2 text-lg font-semibold">
+				<a
+					href={resolve('/(protected)/dashboard')}
+					class="text-primary flex items-center gap-2 text-lg font-semibold"
+				>
 					<Logo class="size-5" />
 					Spendlog
 				</a>
@@ -128,7 +142,7 @@
 		{/if}
 
 		<!-- Мобильное меню -->
-		{#if $accessToken && menuOpen}
+		{#if showAppChrome && menuOpen}
 			<div
 				id="mobile-menu"
 				class="bg-card/95 absolute inset-x-0 top-14 z-30 grid gap-2 border-b p-4 shadow-lg backdrop-blur-xl md:hidden"
@@ -144,7 +158,7 @@
 		<!-- Контент страницы -->
 		<!-- Если авторизован: ограничиваем ширину. Если гость: растягиваем на весь экран -->
 		<main
-			class={$accessToken
+			class={showAppChrome
 				? 'relative z-10 mx-auto w-full max-w-5xl flex-1 p-4 md:p-8'
 				: 'relative z-10 flex w-full flex-1 flex-col'}
 		>
