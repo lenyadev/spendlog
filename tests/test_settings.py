@@ -4,7 +4,7 @@ import pytest
 from pytest import MonkeyPatch
 from pydantic import ValidationError
 
-from spendlog.settings import Settings, get_settings
+from spendlog.settings import Settings
 
 
 def test_settings_empty_secret_key_raises(monkeypatch: MonkeyPatch, base_env):
