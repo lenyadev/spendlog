@@ -30,21 +30,26 @@ cmd_update() {
 cmd_uninstall() {
     echo "⚠️  ВНИМАНИЕ: Это удалит контейнеры Spendlog."
     read -rp "Удалить также все данные базы данных (транзакции, категории, аккаунты)? [y/N]: " wipe_db
-    if [[ "${wipe_db,,}" == "y" ]]; then
-        docker compose down -v
-        echo "🗑️  Контейнеры и база данных удалены."
-    else
-        docker compose down
-        echo "🗑️  Контейнеры удалены, том с базой данных сохранён."
-    fi
+    case "$wipe_db" in
+        [yY]|[yY][eE][sS])
+            docker compose down -v
+            echo "🗑️  Контейнеры и база данных удалены."
+            ;;
+        *)
+            docker compose down
+            echo "🗑️  Контейнеры удалены, том с базой данных сохранён."
+            ;;
+    esac
 
     read -rp "Удалить папку $(pwd) с конфигами (.env, docker-compose.yml)? [y/N]: " wipe_dir
-    if [[ "${wipe_dir,,}" == "y" ]]; then
-        TARGET_DIR="$(pwd)"
-        cd ..
-        rm -rf "$TARGET_DIR"
-        echo "🗑️  Папка $TARGET_DIR удалена."
-    fi
+    case "$wipe_dir" in
+        [yY]|[yY][eE][sS])
+            TARGET_DIR="$(pwd)"
+            cd ..
+            rm -rf "$TARGET_DIR"
+            echo "🗑️  Папка $TARGET_DIR удалена."
+            ;;
+    esac
 }
 
 show_menu() {
