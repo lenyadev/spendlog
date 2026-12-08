@@ -1,10 +1,18 @@
 from datetime import timedelta
 from enum import StrEnum
 from functools import lru_cache
+from importlib.metadata import PackageNotFoundError, version
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _get_package_version() -> str:
+    try:
+        return version("spendlog")
+    except PackageNotFoundError:
+        return "0.0.0-dev"
 
 
 class LogLevel(StrEnum):
@@ -21,7 +29,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Spendlog API"
     app_env: str = "development"
-    app_version: str = "1.0.0"
+    app_version: str = Field(default_factory=_get_package_version)
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 14
     cookie_secure: bool = True

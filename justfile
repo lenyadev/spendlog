@@ -77,13 +77,15 @@ wipe:
 fresh: wipe rebuild
     @printf "{{green}}Project fully reset and restarted{{nc}}\n"
 
-# Bump project version, update .env.example, commit and create git tag
+# Bump project version across backend, frontend, and .env.example
 bump version:
     @printf "{{cyan}}Bumping version to {{version}}...{{nc}}\n"
     uv version {{version}}
-    uv run python -c "import pathlib, re; p = pathlib.Path('.env.example'); p.write_text(re.sub(r'^IMAGE_TAG=.*', 'IMAGE_TAG={{version}}', p.read_text(), flags=re.M))"
-    git add pyproject.toml uv.lock .env.example
-    git commit -m "chore(release): bump version to v{{version}}"
-    git tag "v{{version}}"
-    @printf "{{green}}Version bumped to {{version}} and tagged as v{{version}}{{nc}}\n"
-    @printf "{{yellow}}Run 'git push && git push origin v{{version}}' to trigger release{{nc}}\n"
+    uv run python -c "import json, pathlib, re; \
+        env = pathlib.Path('.env.example'); \
+        env.write_text(re.sub(r'^IMAGE_TAG=.*', 'IMAGE_TAG={{version}}', env.read_text(), flags=re.M)); \
+        pkg = pathlib.Path('web/package.json'); \
+        data = json.loads(pkg.read_text()); \
+        data['version'] = '{{version}}'; \
+        pkg.write_text(json.dumps(data, indent=2) + '\n')"
+    @printf "{{green}}Version bumped to {{version}}{{nc}}\n"
