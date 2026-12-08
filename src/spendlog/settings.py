@@ -3,6 +3,7 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,12 +15,13 @@ class LogLevel(StrEnum):
 
 
 class Settings(BaseSettings):
-    app_name: str = "Spendlog API"
-    app_env: str = "development"
-    app_version: str = "0.1.0"
     database_url: str
     test_database_url: str | None = None
     secret_key: str
+
+    app_name: str = "Spendlog API"
+    app_env: str = "development"
+    app_version: str = "1.0.0"
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 14
     cookie_secure: bool = True
@@ -42,6 +44,13 @@ class Settings(BaseSettings):
         return [
             origin.strip() for origin in self.cors_origins.split(",") if origin.strip()
         ]
+
+    @field_validator("secret_key", mode="after")
+    @classmethod
+    def validate_secret_key(cls, value: str) -> str:
+        if not value or value == "change-me":
+            raise ValueError("Secret key must be set and valid")
+        return value
 
 
 @lru_cache
