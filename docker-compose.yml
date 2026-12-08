@@ -1,58 +1,60 @@
 services:
-  app:
-    image: spendlog-app
-    build: .
-    ports:
-      - "8000:8000"
-    env_file:
-      - .env
-    environment:
-      DATABASE_URL: "postgresql+asyncpg://spendlog:spendlog@db:5432/spendlog"
-      TEST_DATABASE_URL: "postgresql+asyncpg://spendlog:spendlog@db:5432/spendlog_test"
-    depends_on:
-      db:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
-    restart: unless-stopped
-
-  web:
-    build:
-      context: ./web
-      args:
-        VITE_API_URL: /api
-    ports:
-      - "8080:80"
-    depends_on:
-      app:
-        condition: service_healthy
-    restart: unless-stopped
-
   db:
     image: postgres:16-alpine
     env_file:
       - .env
-    ports:
-      - "5433:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
-      timeout: 3s
+      timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   migrate:
-    image: spendlog-app
-    build: .
+    image: ghcr.io/lenyadev/spendlog-backend:${IMAGE_TAG:-latest}
     env_file:
       - .env
     environment:
-      DATABASE_URL: "postgresql+asyncpg://spendlog:spendlog@db:5432/spendlog"
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
     command: ["alembic", "upgrade", "head"]
     depends_on:
       db:
         condition: service_healthy
 
+  backend:
+    image: ghcr.io/lenyadev/spendlog-backend:${IMAGE_TAG:-latest}
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  frontend:
+    image: ghcr.io/lenyadev/spendlog-web:${IMAGE_TAG:-latest}
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
-  pgdata:
+  postgres_data:

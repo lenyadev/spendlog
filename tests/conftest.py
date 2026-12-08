@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
 from loguru import logger
+from pytest import MonkeyPatch
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -324,3 +325,9 @@ def create_transaction(
         return response.json()
 
     return _create_transaction
+
+
+@pytest.fixture
+def base_env(monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://...")
+    monkeypatch.setenv("TEST_DATABASE_URL", "postgresql+asyncpg://...")

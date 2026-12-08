@@ -1,7 +1,7 @@
 [project]
 name = "spendlog"
-version = "0.1.0"
-description = "Add your description here"
+version = "1.0.0"
+description = "Personal finance tracker"
 readme = "README.md"
 authors = [
     { name = "Leonid", email = "lenyamenshov@icloud.com" }
