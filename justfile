@@ -8,6 +8,10 @@ yellow := YELLOW
 red := RED
 nc := NORMAL
 
+# По умолчанию используем dev-конфиг
+file := "docker-compose.dev.yml"
+dc := "docker compose -f " + file
+
 # По умолчанию выводим список команд (аналог .DEFAULT_GOAL := help)
 [private]
 default:
@@ -37,17 +41,17 @@ test:
 # Start services in background
 up:
     @printf "{{cyan}}Starting services...{{nc}}\n"
-    docker compose up -d
+    {{dc}} up -d
 
 # Stop and remove services
 down:
     @printf "{{yellow}}Stopping and removing services...{{nc}}\n"
-    docker compose down
+    {{dc}} down
 
 # Build docker images
 build:
     @printf "{{cyan}}Building images...{{nc}}\n"
-    docker compose build
+    {{dc}} build
 
 # Rebuild images and start services
 rebuild: build up
@@ -56,19 +60,30 @@ rebuild: build up
 # Restart running services
 restart:
     @printf "{{cyan}}Restarting services...{{nc}}\n"
-    docker compose restart
+    {{dc}} restart
 
 # Follow container logs
 logs:
     @printf "{{cyan}}Following logs (press Ctrl+C to stop)...{{nc}}\n"
-    docker compose logs -f
+    {{dc}} logs -f
 
 # Stop containers and remove volumes (DB data)
 [confirm("Are you sure you want to remove DB data and volumes? [y/N]")]
 wipe:
-    @printf "{{yellow}}Removing DB data and stopping containers{{nc}}\n"
-    docker compose down -v
+    @printf "{{yellow}}Removing DB data and stopping containers...{{nc}}\n"
+    {{dc}} down -v
 
 # Full reset: wipe data, rebuild, and start
 fresh: wipe rebuild
     @printf "{{green}}Project fully reset and restarted{{nc}}\n"
+
+# Bump project version, update .env.example, commit and create git tag
+bump version:
+    @printf "{{cyan}}Bumping version to {{version}}...{{nc}}\n"
+    uv version {{version}}
+    uv run python -c "import pathlib, re; p = pathlib.Path('.env.example'); p.write_text(re.sub(r'^IMAGE_TAG=.*', 'IMAGE_TAG={{version}}', p.read_text(), flags=re.M))"
+    git add pyproject.toml uv.lock .env.example
+    git commit -m "chore(release): bump version to v{{version}}"
+    git tag "v{{version}}"
+    @printf "{{green}}Version bumped to {{version}} and tagged as v{{version}}{{nc}}\n"
+    @printf "{{yellow}}Run 'git push && git push origin v{{version}}' to trigger release{{nc}}\n"

@@ -14,6 +14,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY src/ ./src/
 
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --no-editable
+
 # ---------- runtime ----------
 FROM python:3.14-slim-bookworm
 
