@@ -126,3 +126,8 @@ bump version:
         data['version'] = '{{version}}'; \
         pkg.write_text(json.dumps(data, indent=2) + '\n')"
     @printf "{{green}}Version bumped to {{version}}{{nc}}\n"
+
+# Show current project version across files
+version:
+    @printf "backend:  {{cyan}}$(uv version --short){{nc}}\n"
+    @printf "frontend: {{cyan}}$(uv run python -c "import json, pathlib; print(json.loads(pathlib.Path('web/package.json').read_text())['version'])"){{nc}}\n"

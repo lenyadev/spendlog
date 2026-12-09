@@ -1,8 +1,9 @@
 <script module lang="ts">
 	import type { Component } from 'svelte';
+	import type { resolve } from '$app/paths';
 
 	export type NavItem = {
-		href: string;
+		href: ReturnType<typeof resolve>;
 		label: string;
 		icon: Component<{ class?: string }>;
 	};
@@ -18,9 +19,10 @@
 
 <nav
 	aria-label="Нижнее меню"
-	class="bg-card/90 fixed inset-x-0 bottom-0 z-20 flex transform-gpu border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+	class="bg-card fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] select-none md:hidden"
 >
 	{#each items as item (item.href)}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 		<a
 			href={item.href}
 			aria-current={isActive(item.href) ? 'page' : undefined}

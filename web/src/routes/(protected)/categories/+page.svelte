@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { scale } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { onMount } from 'svelte';
 	import Alert from '#components/Alert.svelte';
@@ -21,7 +20,7 @@
 	import PageHeader from '#components/PageHeader.svelte';
 	import { toast } from 'svelte-sonner';
 	import { flip } from 'svelte/animate';
-	import { slide } from 'svelte/transition';
+	import { scale } from 'svelte/transition';
 	import { dur } from '#lib/motion.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { defaultCategories } from '#lib/starterCategories.js';
