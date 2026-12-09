@@ -5,7 +5,7 @@ import { translateValidation, type ValidationItem } from './validation-messages'
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 
-const BASE_URL = import.meta.env.VITE_API_URL;
+const BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 

@@ -17,6 +17,39 @@ dc := "docker compose -f " + file
 default:
     @just --list
 
+# --- Локальная разработка ---
+
+# Start backend in Docker and frontend locally (e.g. `just dev --host`)
+[group('dev')]
+dev *args: up (web args)
+
+# Start frontend dev server (e.g. `just web --host`)
+[group('dev')]
+web *args:
+    @printf "{{cyan}}Starting frontend dev server...{{nc}}\n"
+    cd web && bun dev {{args}}
+
+
+# --- Docker ---
+
+# Start services in background
+[group('docker')]
+up:
+    @printf "{{cyan}}Starting services...{{nc}}\n"
+    {{dc}} up -d
+
+# Stop and remove services
+[group('docker')]
+down:
+    @printf "{{yellow}}Stopping and removing services...{{nc}}\n"
+    {{dc}} down
+
+# Follow container logs
+[group('docker')]
+logs:
+    @printf "{{cyan}}Following logs (press Ctrl+C to stop)...{{nc}}\n"
+    {{dc}} logs -f
+
 # --- Качество кода и тесты ---
 
 # Run linter and tests
@@ -44,59 +77,44 @@ test:
     @printf "{{cyan}}Running tests...{{nc}}\n"
     uv run pytest
 
-# --- Docker и разработка ---
+# --- Редкие и служебные команды (скрыты из списка) ---
 
-# Start services in background
-[group('docker')]
-up:
-    @printf "{{cyan}}Starting services...{{nc}}\n"
-    {{dc}} up -d
-
-# Stop and remove services
-[group('docker')]
-down:
-    @printf "{{yellow}}Stopping and removing services...{{nc}}\n"
-    {{dc}} down
+# Build and preview production frontend locally
+[private]
+web-preview:
+    cd web && bun run build && bun run preview
 
 # Build docker images
-[group('docker')]
+[private]
 build:
     @printf "{{cyan}}Building images...{{nc}}\n"
     {{dc}} build
 
 # Rebuild images and start services
-[group('docker')]
+[private]
 rebuild: build up
     @printf "{{green}}Services rebuilt and started{{nc}}\n"
 
 # Restart running services
-[group('docker')]
+[private]
 restart:
     @printf "{{cyan}}Restarting services...{{nc}}\n"
     {{dc}} restart
 
-# Follow container logs
-[group('docker')]
-logs:
-    @printf "{{cyan}}Following logs (press Ctrl+C to stop)...{{nc}}\n"
-    {{dc}} logs -f
-
 # Stop containers and remove volumes (DB data)
-[group('docker')]
+[private]
 [confirm("Are you sure you want to remove DB data and volumes? [y/N]")]
 wipe:
     @printf "{{yellow}}Removing DB data and stopping containers...{{nc}}\n"
     {{dc}} down -v
 
 # Full reset: wipe data, rebuild, and start
-[group('docker')]
+[private]
 fresh: wipe rebuild
     @printf "{{green}}Project fully reset and restarted{{nc}}\n"
 
-# --- Релиз ---
-
 # Bump project version across backend, frontend, and .env.example
-[group('release')]
+[private]
 bump version:
     @printf "{{cyan}}Bumping version to {{version}}...{{nc}}\n"
     uv version {{version}}
