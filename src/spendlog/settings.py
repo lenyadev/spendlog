@@ -2,10 +2,11 @@ from datetime import timedelta
 from enum import StrEnum
 from functools import lru_cache
 from importlib.metadata import PackageNotFoundError, version
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
 
 
 def _get_package_version() -> str:
@@ -23,8 +24,16 @@ class LogLevel(StrEnum):
 
 
 class Settings(BaseSettings):
-    database_url: str
+    postgres_user: str = "spendlog"
+    postgres_password: str = ""
+    postgres_host: str = "localhost"
+    postgres_port: int = 5432
+    postgres_db: str = "spendlog"
+    test_postgres_db: str = "spendlog_test"
+
+    database_url: str | None = None
     test_database_url: str | None = None
+
     secret_key: str
 
     app_name: str = "Spendlog API"
@@ -38,6 +47,29 @@ class Settings(BaseSettings):
     cors_origins: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @model_validator(mode="after")
+    def build_db_urls(self) -> Self:
+        if not self.database_url:
+            self.database_url = URL.create(
+                drivername="postgresql+asyncpg",
+                username=self.postgres_user,
+                password=self.postgres_password,
+                host=self.postgres_host,
+                port=self.postgres_port,
+                database=self.postgres_db,
+            ).render_as_string(hide_password=False)
+        if not self.test_database_url:
+            self.test_database_url = URL.create(
+                drivername="postgresql+asyncpg",
+                username=self.postgres_user,
+                password=self.postgres_password,
+                host=self.postgres_host,
+                port=self.postgres_port,
+                database=self.test_postgres_db,
+            ).render_as_string(hide_password=False)
+
+        return self
 
     @property
     def refresh_token_ttl(self) -> timedelta:
