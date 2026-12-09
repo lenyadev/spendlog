@@ -84,16 +84,22 @@
 	<div
 		class="relative flex min-w-0 flex-1 flex-col overflow-hidden {showAppChrome ? 'md:pl-60' : ''}"
 	>
-		<!-- ГЛОБАЛЬНЫЙ ФОН -->
-		<div class="pointer-events-none absolute inset-0 z-0">
+		<!-- ГЛОБАЛЬНЫЙ ФОН (fixed, чтобы свечение всегда было за карточками при скролле) -->
+		<div
+			class="pointer-events-none fixed inset-0 z-0 overflow-hidden {showAppChrome
+				? 'md:left-60'
+				: ''}"
+		>
 			<div
-				class="absolute inset-0 bg-[radial-gradient(var(--color-muted-foreground)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_40%,transparent_100%)] [background-size:32px_32px] opacity-[0.03] dark:opacity-[0.08]"
+				class="absolute inset-0 bg-[radial-gradient(var(--color-muted-foreground)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_40%,transparent_100%)] [background-size:32px_32px] opacity-[0.04] dark:opacity-[0.08]"
 			></div>
+
 			<div
-				class="bg-primary/12 dark:bg-primary/20 absolute top-0 left-1/2 h-[400px] w-[800px] -translate-x-1/2 rounded-full blur-[120px]"
+				class="bg-primary/15 dark:bg-primary/25 absolute -top-10 left-1/2 h-[260px] w-[360px] -translate-x-1/2 rounded-full blur-[80px] md:top-0 md:h-[400px] md:w-[800px] md:blur-[120px]"
 			></div>
+
 			<div
-				class="absolute -right-20 -bottom-40 h-[500px] w-[600px] rounded-full bg-blue-500/10 blur-[120px] dark:bg-blue-500/15"
+				class="absolute -right-10 bottom-10 h-[280px] w-[320px] rounded-full bg-blue-500/12 blur-[80px] md:-right-20 md:-bottom-40 md:h-[500px] md:w-[600px] md:blur-[120px] dark:bg-blue-500/18"
 			></div>
 		</div>
 
