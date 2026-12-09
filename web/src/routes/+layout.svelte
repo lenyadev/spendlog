@@ -90,10 +90,10 @@
 				class="absolute inset-0 bg-[radial-gradient(var(--color-muted-foreground)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_40%,transparent_100%)] [background-size:32px_32px] opacity-[0.03] dark:opacity-[0.08]"
 			></div>
 			<div
-				class="bg-primary/5 dark:bg-primary/15 absolute top-0 left-1/2 h-[400px] w-[800px] -translate-x-1/2 rounded-full blur-[120px]"
+				class="bg-primary/12 dark:bg-primary/20 absolute top-0 left-1/2 h-[400px] w-[800px] -translate-x-1/2 rounded-full blur-[120px]"
 			></div>
 			<div
-				class="absolute -right-20 -bottom-40 h-[500px] w-[600px] rounded-full bg-blue-500/5 blur-[120px] dark:bg-blue-500/10"
+				class="absolute -right-20 -bottom-40 h-[500px] w-[600px] rounded-full bg-blue-500/10 blur-[120px] dark:bg-blue-500/15"
 			></div>
 		</div>
 
