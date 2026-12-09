@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Check, Pencil, Trash2, X } from '@lucide/svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -81,28 +82,60 @@
 </script>
 
 {#if editing}
-	<form class="flex flex-wrap items-center gap-2" onsubmit={handleRename}>
+	<form class="flex items-center gap-1.5" onsubmit={handleRename}>
 		<Input
-			class="flex-1"
+			class="min-w-0 flex-1"
 			name="name"
 			aria-label="Название категории"
 			bind:value={editName}
 			bind:ref={editInput}
 			onkeydown={(e) => e.key === 'Escape' && cancelEdit()}
 		/>
-		<Button type="submit" size="sm" disabled={saving}>Сохранить</Button>
-		<Button type="button" variant="ghost" size="sm" onclick={cancelEdit}>Отмена</Button>
+		<Button
+			type="submit"
+			variant="ghost"
+			size="icon"
+			class="text-success hover:text-success size-9 shrink-0"
+			aria-label="Сохранить"
+			disabled={saving}
+		>
+			<Check class="size-4" />
+		</Button>
+		<Button
+			type="button"
+			variant="ghost"
+			size="icon"
+			class="text-muted-foreground size-9 shrink-0"
+			aria-label="Отмена"
+			onclick={cancelEdit}
+		>
+			<X class="size-4" />
+		</Button>
 	</form>
 	{#if renameError}
 		<p role="alert" class="text-destructive mt-1 text-sm">{renameError}</p>
 	{/if}
 {:else}
 	<div class="flex items-center justify-between gap-2">
-		<span>{category.name}</span>
-		<div class="flex gap-1">
-			<Button variant="ghost" size="sm" onclick={startEdit}>Переименовать</Button>
-			<Button variant="ghost" size="sm" class="text-destructive" onclick={askDelete}>
-				Удалить
+		<span class="min-w-0 flex-1 truncate text-sm font-medium">{category.name}</span>
+		<div class="flex shrink-0 items-center gap-1">
+			<Button
+				variant="ghost"
+				size="icon"
+				class="text-muted-foreground hover:text-foreground size-8"
+				aria-label="Переименовать"
+				onclick={startEdit}
+			>
+				<Pencil class="size-4" />
+			</Button>
+			<Button
+				variant="ghost"
+				size="icon"
+				class="text-destructive hover:text-destructive hover:bg-destructive/10 size-8"
+				aria-label="Удалить"
+				onclick={askDelete}
+			>
+				<Trash2 class="size-4" />
 			</Button>
 		</div>
 	</div>

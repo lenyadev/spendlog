@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cubicOut } from 'svelte/easing';
 	import { onMount } from 'svelte';
 	import Alert from '#components/Alert.svelte';
 	import CategoryForm from '#components/CategoryForm.svelte';
@@ -19,7 +20,7 @@
 	import PageHeader from '#components/PageHeader.svelte';
 	import { toast } from 'svelte-sonner';
 	import { flip } from 'svelte/animate';
-	import { slide } from 'svelte/transition';
+	import { scale } from 'svelte/transition';
 	import { dur } from '#lib/motion.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { defaultCategories } from '#lib/starterCategories.js';
@@ -109,12 +110,12 @@
 					</Button>
 				</EmptyState>
 			{:else}
-				<ul class="divide-y">
+				<ul class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
 					{#each categories as category (category.id)}
 						<li
-							class="py-3"
-							animate:flip={{ duration: dur(200) }}
-							transition:slide={{ duration: dur(200) }}
+							class="bg-card hover:border-primary/40 hover:bg-muted/40 rounded-xl border px-3.5 py-2.5 transition-colors select-none"
+							animate:flip={{ duration: dur(250), easing: cubicOut }}
+							transition:scale={{ duration: dur(200), start: 0.94, easing: cubicOut }}
 						>
 							<CategoryRow
 								{category}

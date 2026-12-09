@@ -22,7 +22,6 @@
 	let loading = $state(true);
 	let error = $state('');
 
-	// строки "YYYY-MM-DD" сравниваются как текст: порядок совпадает с хронологическим
 	const invalidPeriod = $derived(!dateFrom || !dateTo || dateFrom > dateTo);
 
 	const rows = $derived(
@@ -57,7 +56,6 @@
 		}
 	}
 
-	// любое изменение периода или типа перезагружает отчёт
 	$effect(() => {
 		if (invalidPeriod) return;
 		void load(dateFrom, dateTo, type);
@@ -68,19 +66,25 @@
 	<title>Аналитика · Spendlog</title>
 </svelte:head>
 
-<div class="grid gap-6">
+<div class="grid gap-4 md:gap-6">
 	<PageHeader title="Аналитика" subtitle="Куда уходят деньги за выбранный период" />
 
 	<Card.Root>
 		<Card.Content class="grid gap-4">
+			<!-- Селект типа на всю ширину на мобилке, даты рядом -->
 			<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-				<Input type="date" aria-label="С даты" bind:value={dateFrom} />
-				<Input type="date" aria-label="По дату" bind:value={dateTo} />
-				<select class={selectClass} aria-label="Тип операций" bind:value={type}>
+				<select
+					class="{selectClass} col-span-2 sm:col-span-1"
+					aria-label="Тип операций"
+					bind:value={type}
+				>
 					<option value="expense">Расходы</option>
 					<option value="income">Доходы</option>
 				</select>
+				<Input type="date" aria-label="С даты" bind:value={dateFrom} />
+				<Input type="date" aria-label="По дату" bind:value={dateTo} />
 			</div>
+
 			<PeriodPresets
 				from={dateFrom}
 				to={dateTo}
@@ -107,48 +111,89 @@
 						description="Измените даты или тип операций"
 					/>
 				{:else if report}
-					<Table.Root>
-						<Table.Header>
-							<Table.Row>
-								<Table.Head>Категория</Table.Head>
-								<Table.Head>Доля</Table.Head>
-								<Table.Head class="text-right">Сумма</Table.Head>
-							</Table.Row>
-						</Table.Header>
-						<Table.Body>
+					<!-- Мобильный вид: компактный список с полосой прогресса на всю ширину -->
+					<div class="md:hidden">
+						<div class="divide-border divide-y">
 							{#each rows as row (row.category_id)}
 								{@const share = formatShare(row.total, report.total)}
-								<Table.Row>
-									<Table.Cell>{row.category_name}</Table.Cell>
-									<Table.Cell>
-										<div class="flex items-center gap-2">
-											<div class="bg-muted h-1.5 w-24 overflow-hidden rounded-full">
-												<div
-													class="bg-primary h-full rounded-full"
-													style="width: {Number(share)}%"
-												></div>
-											</div>
-											<span class="text-muted-foreground text-sm tabular-nums">
+								<div class="grid gap-1.5 py-3">
+									<div class="flex items-baseline justify-between gap-2">
+										<span class="min-w-0 flex-1 truncate text-sm font-medium">
+											{row.category_name}
+										</span>
+										<div class="flex shrink-0 items-baseline gap-2 tabular-nums">
+											<span class="text-muted-foreground text-xs">
 												{share.replace('.', ',')}%
 											</span>
+											<span class="text-sm font-semibold">
+												{formatMoney(row.total)}
+											</span>
 										</div>
-									</Table.Cell>
-									<Table.Cell class="text-right tabular-nums">
-										{formatMoney(row.total)}
+									</div>
+
+									<div class="bg-muted h-1.5 w-full overflow-hidden rounded-full">
+										<div
+											class="bg-primary h-full rounded-full transition-all"
+											style="width: {Number(share)}%"
+										></div>
+									</div>
+								</div>
+							{/each}
+						</div>
+
+						<div class="mt-1 flex items-center justify-between border-t pt-3">
+							<span class="text-sm font-semibold">Итого</span>
+							<span class="text-base font-semibold tabular-nums">
+								{formatMoney(report.total)}
+							</span>
+						</div>
+					</div>
+
+					<!-- Десктопная таблица -->
+					<div class="hidden md:block">
+						<Table.Root>
+							<Table.Header>
+								<Table.Row>
+									<Table.Head>Категория</Table.Head>
+									<Table.Head>Доля</Table.Head>
+									<Table.Head class="text-right">Сумма</Table.Head>
+								</Table.Row>
+							</Table.Header>
+							<Table.Body>
+								{#each rows as row (row.category_id)}
+									{@const share = formatShare(row.total, report.total)}
+									<Table.Row>
+										<Table.Cell class="font-medium">{row.category_name}</Table.Cell>
+										<Table.Cell>
+											<div class="flex items-center gap-2">
+												<div class="bg-muted h-1.5 w-24 overflow-hidden rounded-full">
+													<div
+														class="bg-primary h-full rounded-full"
+														style="width: {Number(share)}%"
+													></div>
+												</div>
+												<span class="text-muted-foreground text-sm tabular-nums">
+													{share.replace('.', ',')}%
+												</span>
+											</div>
+										</Table.Cell>
+										<Table.Cell class="text-right font-semibold whitespace-nowrap tabular-nums">
+											{formatMoney(row.total)}
+										</Table.Cell>
+									</Table.Row>
+								{/each}
+							</Table.Body>
+							<Table.Footer>
+								<Table.Row>
+									<Table.Cell class="font-semibold">Итого</Table.Cell>
+									<Table.Cell></Table.Cell>
+									<Table.Cell class="text-right font-semibold tabular-nums">
+										{formatMoney(report.total)}
 									</Table.Cell>
 								</Table.Row>
-							{/each}
-						</Table.Body>
-						<Table.Footer>
-							<Table.Row>
-								<Table.Cell class="font-semibold">Итого</Table.Cell>
-								<Table.Cell></Table.Cell>
-								<Table.Cell class="text-right font-semibold tabular-nums">
-									{formatMoney(report.total)}
-								</Table.Cell>
-							</Table.Row>
-						</Table.Footer>
-					</Table.Root>
+							</Table.Footer>
+						</Table.Root>
+					</div>
 				{/if}
 			{/if}
 		</Card.Content>

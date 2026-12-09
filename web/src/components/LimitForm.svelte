@@ -62,7 +62,7 @@
 		<div class="flex gap-2">
 			<Input
 				id="limit-amount"
-				class="max-w-xs"
+				class="min-w-0 flex-1 sm:max-w-xs"
 				inputmode="decimal"
 				placeholder="0,00"
 				autocomplete="off"
@@ -70,7 +70,7 @@
 				bind:value={amount}
 				oninput={() => (saved = false)}
 			/>
-			<Button type="submit" disabled={busy}>
+			<Button type="submit" class="shrink-0" disabled={busy}>
 				{busy ? 'Сохранение...' : current === null ? 'Установить' : 'Изменить'}
 			</Button>
 		</div>

@@ -1,24 +1,25 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import {
-		ArrowDownLeft,
-		ArrowUpRight,
-		Gauge,
-		History,
-		TrendingDown,
-		TrendingUp,
-		Wallet
-	} from '@lucide/svelte';
+	import { toast } from 'svelte-sonner';
+	import { Gauge, History, Plus, TrendingDown, TrendingUp, Wallet } from '@lucide/svelte';
 	import Alert from '#components/Alert.svelte';
 	import LimitMeter from '#components/LimitMeter.svelte';
+	import TransactionListItem from '#components/TransactionListItem.svelte';
+	import TransactionForm from '#components/TransactionForm.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { getCurrentUsage, type LimitUsage } from '#lib/api/limits.js';
 	import { getCategoriesReport } from '#lib/api/reports.js';
-	import { listTransactions, type Transaction } from '#lib/api/transactions.js';
+	import {
+		listTransactions,
+		createTransaction,
+		type Transaction,
+		type TransactionInput
+	} from '#lib/api/transactions.js';
 	import { listCategories, type Category } from '#lib/api/categories.js';
-	import { formatMoney, fromCents, toCents } from '#lib/money.js';
-	import { formatDate, formatMonth, monthStartDate, todayDate } from '#lib/dates.js';
+	import { fromCents, toCents } from '#lib/money.js';
+	import { formatMonth, monthStartDate, todayDate } from '#lib/dates.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import CountUp from '#components/CountUp.svelte';
 	import { resolve } from '$app/paths';
@@ -31,6 +32,7 @@
 	let categories = $state<Category[]>([]);
 	let loading = $state(true);
 	let error = $state('');
+	let createOpen = $state(false);
 
 	const categoryNames = $derived(new Map(categories.map((c) => [c.id, c.name])));
 	const balance = $derived(
@@ -38,13 +40,15 @@
 	);
 	const balanceNegative = $derived(!!balance?.startsWith('-'));
 
-	onMount(async () => {
+	async function loadDashboard(silent = false) {
+		if (!silent) loading = true;
+		error = '';
+
 		const period = {
 			date_from: monthStartDate(),
 			date_to: todayDate()
 		};
 
-		// карточки независимы: упавший запрос не должен прятать остальные
 		const results = await Promise.allSettled([
 			getCurrentUsage(),
 			getCategoriesReport({ ...period, type: 'expense' }),
@@ -63,6 +67,17 @@
 			error = 'Часть данных не удалось загрузить';
 		}
 		loading = false;
+	}
+
+	async function handleCreate(input: TransactionInput) {
+		await createTransaction(input);
+		createOpen = false;
+		toast.success('Операция добавлена');
+		await loadDashboard(true);
+	}
+
+	onMount(() => {
+		void loadDashboard();
 	});
 </script>
 
@@ -92,8 +107,15 @@
 	<title>Обзор · Spendlog</title>
 </svelte:head>
 
-<div class="grid gap-6">
-	<PageHeader title="Обзор" subtitle={formatMonth(monthStartDate())} />
+<div class="grid gap-4 md:gap-6">
+	<PageHeader title="Обзор" subtitle={formatMonth(monthStartDate())}>
+		{#snippet actions()}
+			<Button class="hidden md:inline-flex" onclick={() => (createOpen = true)}>
+				<Plus class="size-4" aria-hidden="true" />
+				Добавить операцию
+			</Button>
+		{/snippet}
+	</PageHeader>
 
 	<Alert message={error} kind="warning" />
 
@@ -169,44 +191,53 @@
 					</div>
 				{:else}
 					<ul class="divide-y">
-						{#each recent as t (t.id)}
-							<li class="flex items-center justify-between gap-3 py-3">
-								<div class="flex min-w-0 items-center gap-3">
-									<div
-										class="flex size-9 shrink-0 items-center justify-center rounded-full {t.type ===
-										'expense'
-											? 'bg-destructive/10 text-destructive'
-											: 'bg-success/10 text-success'}"
-									>
-										{#if t.type === 'expense'}
-											<ArrowUpRight class="size-4" aria-hidden="true" />
-										{:else}
-											<ArrowDownLeft class="size-4" aria-hidden="true" />
-										{/if}
-									</div>
-									<div class="min-w-0">
-										<p class="truncate font-medium">
-											{categoryNames.get(t.category_id) ?? '—'}
-										</p>
-										<p class="text-muted-foreground truncate text-sm">
-											{formatDate(t.date)}{t.comment ? ` · ${t.comment}` : ''}
-										</p>
-									</div>
-								</div>
-								<span class="whitespace-nowrap tabular-nums">
-									{#if t.type === 'expense'}
-										<span class="text-destructive">
-											−{formatMoney(t.amount)}
-										</span>
-									{:else}
-										<span class="text-success">+{formatMoney(t.amount)}</span>
-									{/if}
-								</span>
-							</li>
-						{/each}
+						{#if recent.length === 0}
+							<div class="grid justify-items-start gap-3">
+								<p class="text-muted-foreground">Операций пока нет</p>
+								<Button size="sm" href={resolve('/(protected)/transactions')}>
+									Добавить первую
+								</Button>
+							</div>
+						{:else}
+							<div class="divide-border divide-y">
+								{#each recent as t (t.id)}
+									<TransactionListItem
+										transaction={t}
+										categoryName={categoryNames.get(t.category_id)}
+									/>
+								{/each}
+							</div>
+						{/if}
 					</ul>
 				{/if}
 			</Card.Content>
 		</Card.Root>
 	{/if}
 </div>
+
+<Button
+	size="icon"
+	aria-label="Добавить операцию"
+	onclick={() => (createOpen = true)}
+	class="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 size-13 rounded-full shadow-lg md:hidden"
+>
+	<Plus class="size-6" />
+</Button>
+
+<!-- Шторка / модалка добавления операции -->
+<Dialog.Root bind:open={createOpen}>
+	<Dialog.Content
+		class="max-h-[92dvh] overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-lg"
+	>
+		<div class="bg-muted mx-auto -mt-2 mb-1 h-1 w-10 rounded-full sm:hidden"></div>
+		<Dialog.Header class="text-left">
+			<Dialog.Title>Новая операция</Dialog.Title>
+		</Dialog.Header>
+		<TransactionForm
+			{categories}
+			submitLabel="Добавить"
+			onsubmit={handleCreate}
+			oncancel={() => (createOpen = false)}
+		/>
+	</Dialog.Content>
+</Dialog.Root>

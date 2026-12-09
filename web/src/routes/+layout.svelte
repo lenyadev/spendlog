@@ -1,24 +1,16 @@
 <script lang="ts">
-	import {
-		ArrowLeftRight,
-		LayoutGrid,
-		LogOut,
-		Menu,
-		X,
-		Gauge,
-		ChartColumn,
-		House
-	} from '@lucide/svelte';
+	import '#lib/stores/theme.js';
+	import '../app.css';
+	import { ArrowLeftRight, LayoutGrid, LogOut, Gauge, ChartColumn, House } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { accessToken } from '#lib/stores/auth.js';
 	import { logout } from '#lib/api/auth.js';
 	import Logo from '#components/Logo.svelte';
 	import ThemeToggle from '#components/ThemeToggle.svelte';
-	import { Toaster } from '#lib/components/ui/sonner/index.js';
+	import BottomNav from '#components/BottomNav.svelte';
 	import { page } from '$app/state';
-	import '../app.css';
 	import { resolve } from '$app/paths';
-	import '#lib/stores/theme.js';
 
 	let { children } = $props();
 
@@ -30,14 +22,8 @@
 		{ href: resolve('/(protected)/analytics'), label: 'Аналитика', icon: ChartColumn }
 	];
 
-	let menuOpen = $state(false);
-
 	const isActive = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
-
-	$effect(() => {
-		if (page.url.pathname) menuOpen = false;
-	});
 
 	const guestRoutes = [
 		resolve('/(guest)/login'),
@@ -69,9 +55,9 @@
 	</nav>
 {/snippet}
 
-<div class="bg-background flex min-h-screen flex-col md:flex-row">
+<div class="bg-background flex min-h-dvh flex-col md:flex-row">
 	{#if showAppChrome}
-		<!-- Сайдбар (только для авторизованных) -->
+		<!-- Сайдбар (десктоп) -->
 		<aside
 			aria-label="Боковое меню"
 			class="bg-card/80 z-20 hidden w-60 flex-col overflow-y-auto border-r p-4 backdrop-blur-xl md:fixed md:inset-y-0 md:left-0 md:flex"
@@ -98,68 +84,52 @@
 	<div
 		class="relative flex min-w-0 flex-1 flex-col overflow-hidden {showAppChrome ? 'md:pl-60' : ''}"
 	>
-		<!-- ГЛОБАЛЬНЫЙ ФОН (сетка и свечение) -->
+		<!-- ГЛОБАЛЬНЫЙ ФОН -->
 		<div class="pointer-events-none absolute inset-0 z-0">
 			<div
 				class="absolute inset-0 bg-[radial-gradient(var(--color-muted-foreground)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_40%,transparent_100%)] [background-size:32px_32px] opacity-[0.03] dark:opacity-[0.08]"
 			></div>
-
 			<div
-				class="bg-primary/5 dark:bg-primary/15 absolute top-0 left-1/2 h-[400px] w-[800px] -translate-x-1/2 rounded-full blur-[120px]"
+				class="bg-primary/12 dark:bg-primary/20 absolute top-0 left-1/2 h-[400px] w-[800px] -translate-x-1/2 rounded-full blur-[120px]"
 			></div>
-
 			<div
-				class="absolute -right-20 -bottom-40 h-[500px] w-[600px] rounded-full bg-blue-500/5 blur-[120px] dark:bg-blue-500/10"
+				class="absolute -right-20 -bottom-40 h-[500px] w-[600px] rounded-full bg-blue-500/10 blur-[120px] dark:bg-blue-500/15"
 			></div>
 		</div>
 
-		<!-- Шапка (только для авторизованных и только на мобильных) -->
+		<!-- Шапка (мобильная: логотип + тема + выход) -->
 		{#if showAppChrome}
 			<header
-				class="bg-card/80 sticky top-0 z-20 flex h-14 items-center justify-between border-b px-4 backdrop-blur-xl md:hidden"
+				class="bg-card/80 sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden"
 			>
-				<a
-					href={resolve('/(protected)/dashboard')}
-					class="text-primary flex items-center gap-2 text-lg font-semibold"
-				>
-					<Logo class="size-5" />
-					Spendlog
-				</a>
-				<div class="flex items-center gap-1">
-					<ThemeToggle />
-					<Button
-						variant="ghost"
-						size="icon"
-						aria-label="Меню"
-						aria-expanded={menuOpen}
-						aria-controls="mobile-menu"
-						onclick={() => (menuOpen = !menuOpen)}
+				<div class="flex h-14 items-center justify-between px-4">
+					<a
+						href={resolve('/(protected)/dashboard')}
+						class="text-primary flex items-center gap-2 text-lg font-semibold"
 					>
-						{#if menuOpen}<X class="size-5" />{:else}<Menu class="size-5" />{/if}
-					</Button>
+						<Logo class="size-5" />
+						Spendlog
+					</a>
+					<div class="flex items-center gap-1">
+						<ThemeToggle />
+						<Button
+							variant="ghost"
+							size="icon"
+							aria-label="Выйти"
+							class="text-muted-foreground"
+							onclick={logout}
+						>
+							<LogOut class="size-5" />
+						</Button>
+					</div>
 				</div>
 			</header>
 		{/if}
 
-		<!-- Мобильное меню -->
-		{#if showAppChrome && menuOpen}
-			<div
-				id="mobile-menu"
-				class="bg-card/95 absolute inset-x-0 top-14 z-30 grid gap-2 border-b p-4 shadow-lg backdrop-blur-xl md:hidden"
-			>
-				{@render navLinks()}
-				<Button variant="ghost" class="text-muted-foreground justify-start gap-3" onclick={logout}>
-					<LogOut class="size-5" />
-					Выйти
-				</Button>
-			</div>
-		{/if}
-
-		<!-- Контент страницы -->
-		<!-- Если авторизован: ограничиваем ширину. Если гость: растягиваем на весь экран -->
+		<!-- Контент страницы (pb-20 на мобильных, чтобы BottomNav не закрывал контент) -->
 		<main
 			class={showAppChrome
-				? 'relative z-10 mx-auto w-full max-w-5xl flex-1 p-4 md:p-8'
+				? 'relative z-10 mx-auto w-full max-w-5xl flex-1 p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-8'
 				: 'relative z-10 flex w-full flex-1 flex-col'}
 		>
 			{@render children()}
@@ -167,4 +137,12 @@
 	</div>
 </div>
 
-<Toaster richColors position="bottom-right" />
+{#if showAppChrome}
+	<BottomNav items={nav} />
+{/if}
+
+<Toaster
+	richColors
+	position="bottom-right"
+	class="!bottom-[calc(4rem+env(safe-area-inset-bottom))] md:!bottom-4"
+/>

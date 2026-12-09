@@ -128,11 +128,16 @@
 	* {
 		@apply border-border outline-ring/50;
 	}
+	html.dark {
+		background-color: oklch(0.145 0 0);
+	}
+
 	body {
 		@apply bg-background text-foreground;
 	}
 	html {
 		@apply font-sans;
+		background-color: oklch(0.975 0.006 165);
 	}
 	button:not(:disabled),
 	[role='button']:not(:disabled) {

@@ -24,13 +24,11 @@
 
 	let { categories, initial, submitLabel = 'Сохранить', onsubmit, oncancel }: Props = $props();
 
-	// для новой операции подставляем прошлую категорию, если она ещё существует
 	function initialCategory(): string {
 		const saved = readLastCategory();
 		return categories.some((c) => String(c.id) === saved) ? saved : '';
 	}
 
-	// начальные значения берём один раз, форма потом живёт своей жизнью
 	const start = untrack(() => initial);
 
 	let type = $state<TransactionType>(start?.type ?? 'expense');
@@ -43,9 +41,12 @@
 	let formError = $state('');
 	let busy = $state(false);
 
-	// форма открылась: фокус на первое поле, чтобы не искать её Tab-ом
 	let amountInput = $state<HTMLInputElement | null>(null);
-	onMount(() => amountInput?.focus());
+	onMount(() => {
+		if (window.innerWidth >= 640) {
+			amountInput?.focus();
+		}
+	});
 
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
@@ -106,23 +107,32 @@
 		</p>
 	{/if}
 
-	<div class="grid grid-cols-2 gap-2" role="group" aria-label="Тип операции">
-		<Button
+	<!-- Единый сегментный переключатель Расход / Доход -->
+	<div
+		class="bg-muted grid grid-cols-2 gap-1 rounded-xl p-1"
+		role="group"
+		aria-label="Тип операции"
+	>
+		<button
 			type="button"
-			variant={type === 'expense' ? 'default' : 'outline'}
 			aria-pressed={type === 'expense'}
 			onclick={() => (type = 'expense')}
+			class="rounded-lg py-2 text-sm font-medium transition-all {type === 'expense'
+				? 'bg-background text-destructive shadow-xs'
+				: 'text-muted-foreground hover:text-foreground'}"
 		>
 			Расход
-		</Button>
-		<Button
+		</button>
+		<button
 			type="button"
-			variant={type === 'income' ? 'default' : 'outline'}
 			aria-pressed={type === 'income'}
 			onclick={() => (type = 'income')}
+			class="rounded-lg py-2 text-sm font-medium transition-all {type === 'income'
+				? 'bg-background text-success shadow-xs'
+				: 'text-muted-foreground hover:text-foreground'}"
 		>
 			Доход
-		</Button>
+		</button>
 	</div>
 	<FieldError id="tx-type-error" message={fieldErrors.type} />
 
@@ -131,6 +141,7 @@
 			<Label for="tx-amount">Сумма,{NBSP}{CURRENCY_SYMBOL}</Label>
 			<Input
 				id="tx-amount"
+				class="h-11 text-lg font-semibold tabular-nums"
 				inputmode="decimal"
 				placeholder="0,00"
 				autocomplete="off"
@@ -146,7 +157,7 @@
 			<Label for="tx-category">Категория</Label>
 			<select
 				id="tx-category"
-				class={selectClass}
+				class="{selectClass} h-11 text-base sm:text-sm"
 				aria-invalid={!!fieldErrors.category_id}
 				aria-describedby={fieldErrors.category_id ? 'tx-category-error' : undefined}
 				bind:value={categoryId}
@@ -165,6 +176,7 @@
 		<Input
 			id="tx-date"
 			type="datetime-local"
+			class="h-11 text-base sm:text-sm"
 			aria-invalid={!!fieldErrors.date}
 			aria-describedby={fieldErrors.date ? 'tx-date-error' : undefined}
 			bind:value={date}
@@ -176,6 +188,8 @@
 		<Label for="tx-comment">Комментарий</Label>
 		<Input
 			id="tx-comment"
+			class="h-11 text-base sm:text-sm"
+			placeholder="Необязательно"
 			autocomplete="off"
 			aria-invalid={!!fieldErrors.comment}
 			aria-describedby={fieldErrors.comment ? 'tx-comment-error' : undefined}
@@ -184,12 +198,18 @@
 		<FieldError id="tx-comment-error" message={fieldErrors.comment} />
 	</div>
 
-	<div class="flex gap-2">
-		<Button type="submit" disabled={busy || categories.length === 0}>
+	<div class="flex gap-2 pt-1">
+		{#if oncancel}
+			<Button type="button" variant="outline" class="h-11 flex-1 sm:flex-none" onclick={oncancel}>
+				Отмена
+			</Button>
+		{/if}
+		<Button
+			type="submit"
+			class="h-11 flex-1 sm:flex-none sm:px-6"
+			disabled={busy || categories.length === 0}
+		>
 			{busy ? 'Сохранение...' : submitLabel}
 		</Button>
-		{#if oncancel}
-			<Button type="button" variant="ghost" onclick={oncancel}>Отмена</Button>
-		{/if}
 	</div>
 </form>
