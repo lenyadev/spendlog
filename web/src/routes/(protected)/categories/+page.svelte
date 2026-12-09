@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { scale } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import { onMount } from 'svelte';
 	import Alert from '#components/Alert.svelte';
 	import CategoryForm from '#components/CategoryForm.svelte';
@@ -109,12 +111,12 @@
 					</Button>
 				</EmptyState>
 			{:else}
-				<ul class="divide-y">
+				<ul class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
 					{#each categories as category (category.id)}
 						<li
-							class="py-3"
-							animate:flip={{ duration: dur(200) }}
-							transition:slide={{ duration: dur(200) }}
+							class="bg-card hover:border-primary/40 hover:bg-muted/40 rounded-xl border px-3.5 py-2.5 transition-colors select-none"
+							animate:flip={{ duration: dur(250), easing: cubicOut }}
+							transition:scale={{ duration: dur(200), start: 0.94, easing: cubicOut }}
 						>
 							<CategoryRow
 								{category}

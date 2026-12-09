@@ -50,7 +50,7 @@
 	<title>Лимит · Spendlog</title>
 </svelte:head>
 
-<div class="grid gap-6">
+<div class="grid gap-4 md:gap-6">
 	<PageHeader
 		title="Лимит"
 		subtitle={usage

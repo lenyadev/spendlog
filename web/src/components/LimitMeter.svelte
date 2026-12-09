@@ -42,22 +42,22 @@
 </script>
 
 <div class="grid gap-6">
-	<div class="grid gap-4 sm:grid-cols-3">
+	<div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
 		<div>
-			<p class="text-muted-foreground text-sm">Потрачено</p>
-			<p class="text-2xl font-semibold tabular-nums">
+			<p class="text-muted-foreground text-xs sm:text-sm">Потрачено</p>
+			<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl">
 				{formatMoney(usage.spent)}
 			</p>
 		</div>
 		<div>
-			<p class="text-muted-foreground text-sm">Остаток</p>
-			<p class="text-2xl font-semibold tabular-nums {remainingColor[status]}">
+			<p class="text-muted-foreground text-xs sm:text-sm">Остаток</p>
+			<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl {remainingColor[status]}">
 				{usage.remaining === null ? '—' : formatMoney(usage.remaining)}
 			</p>
 		</div>
-		<div>
-			<p class="text-muted-foreground text-sm">Лимит</p>
-			<p class="text-2xl font-semibold tabular-nums">
+		<div class="col-span-2 sm:col-span-1">
+			<p class="text-muted-foreground text-xs sm:text-sm">Лимит</p>
+			<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl">
 				{usage.limit === null ? '—' : formatMoney(usage.limit)}
 			</p>
 		</div>
