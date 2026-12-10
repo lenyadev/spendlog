@@ -7,6 +7,9 @@
 	import { login } from '#lib/api/auth.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
 
 	let email = $state('');
 	let password = $state('');
@@ -72,13 +75,15 @@
 				</Button>
 			</form>
 		</Card.Content>
-		<Card.Footer class="text-muted-foreground text-sm">
-			Нет аккаунта?&nbsp;<a
-				href={resolve('/(guest)/register')}
-				class="text-primary hover:underline"
-			>
-				Зарегистрироваться
-			</a>
-		</Card.Footer>
+		{#if data.registrationEnabled}
+			<Card.Footer class="text-muted-foreground text-sm">
+				Нет аккаунта?&nbsp;<a
+					href={resolve('/(guest)/register')}
+					class="text-primary hover:underline"
+				>
+					Зарегистрироваться
+				</a>
+			</Card.Footer>
+		{/if}
 	</Card.Root>
 </div>

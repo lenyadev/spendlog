@@ -21,7 +21,12 @@ function parseFields(body: unknown): Record<string, string> {
 	return fields;
 }
 
-export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+export async function request<T>(
+	method: Method,
+	path: string,
+	body?: unknown,
+	customFetch: typeof fetch = fetch
+): Promise<T> {
 	const isForm = body instanceof URLSearchParams;
 	const headers: Record<string, string> = {};
 	if (body !== undefined && !isForm) {
@@ -33,7 +38,7 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
 		headers['Authorization'] = `Bearer ${token}`;
 	}
 
-	const res = await fetch(`${BASE_URL}${path}`, {
+	const res = await customFetch(`${BASE_URL}${path}`, {
 		method,
 		headers,
 		body: body === undefined ? undefined : isForm ? body : JSON.stringify(body)

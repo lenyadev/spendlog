@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from sqlalchemy import select
 
+from spendlog.main import app
 from spendlog.models import User
 from spendlog.security import ALGORITHM, verify_password
 from spendlog.settings import get_settings
@@ -146,3 +147,55 @@ async def test_me_after_user_deleted(client, auth_headers, session, user_credent
 
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+async def test_register_allowed_returns_201(client, user_credentials):
+    response = await client.post(
+        "/auth/register", json=user_credentials.as_register_json()
+    )
+    assert response.status_code == 201
+
+
+async def test_register_disabled_returns_403(client, user_credentials):
+    disabled_settings = get_settings().model_copy(update={"allow_registration": False})
+    app.dependency_overrides[get_settings] = lambda: disabled_settings
+    try:
+        response = await client.post(
+            "/auth/register", json=user_credentials.as_register_json()
+        )
+        assert response.status_code == 403
+        assert response.json()["detail"] == "Registration is disabled"
+    finally:
+        app.dependency_overrides.pop(get_settings, None)
+
+
+async def test_login_works_when_registration_disabled(
+    user_credentials, register_user, login_user
+):
+    await register_user(user_credentials)
+
+    disabled_settings = get_settings().model_copy(update={"allow_registration": False})
+    app.dependency_overrides[get_settings] = lambda: disabled_settings
+    try:
+        response = await login_user(user_credentials)
+        assert response.status_code == 200
+        assert "access_token" in response.json()
+    finally:
+        app.dependency_overrides.pop(get_settings, None)
+
+
+async def test_registration_status_enabled(client):
+    response = await client.get("/auth/registration-status")
+    assert response.status_code == 200
+    assert response.json() == {"enabled": True}
+
+
+async def test_registration_status_disabled(client):
+    disabled_settings = get_settings().model_copy(update={"allow_registration": False})
+    app.dependency_overrides[get_settings] = lambda: disabled_settings
+    try:
+        response = await client.get("/auth/registration-status")
+        assert response.status_code == 200
+        assert response.json() == {"enabled": False}
+    finally:
+        app.dependency_overrides.pop(get_settings, None)

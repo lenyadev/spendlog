@@ -8,8 +8,10 @@ from spendlog.crud import user as user_crud
 from spendlog.db import get_session
 from spendlog.models import User
 from spendlog.security import decode_access_token
+from spendlog.settings import Settings, get_settings
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 

@@ -19,7 +19,8 @@
 		"format": "prettier --write .",
 		"verify": "bun run check && bun run lint",
 		"verify:full": "bun run check && bun run lint && bun run build",
-		"fix": "bun run format"
+		"fix": "bun run format",
+		"gen:api": "openapi-typescript http://localhost:8000/openapi.json -o src/lib/api/schema.d.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
