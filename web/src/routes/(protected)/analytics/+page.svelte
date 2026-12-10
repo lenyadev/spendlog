@@ -2,17 +2,17 @@
 	import Alert from '#components/Alert.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { getCategoriesReport, type CategoryReport } from '#lib/api/reports.js';
 	import type { TransactionType } from '#lib/api/transactions.js';
 	import { formatMoney, formatShare, toCents } from '#lib/money.js';
 	import { monthStartDate, todayDate } from '#lib/dates.js';
-	import { selectClass } from '#lib/ui.js';
 	import { ChartColumn } from '@lucide/svelte';
 	import EmptyState from '#components/EmptyState.svelte';
 	import ListSkeleton from '#components/ListSkeleton.svelte';
 	import PeriodPresets from '#components/PeriodPresets.svelte';
 	import PageHeader from '#components/PageHeader.svelte';
+	import DatePicker from '#components/DatePicker.svelte';
 
 	let dateFrom = $state(monthStartDate());
 	let dateTo = $state(todayDate());
@@ -21,6 +21,11 @@
 	let report = $state<CategoryReport | null>(null);
 	let loading = $state(true);
 	let error = $state('');
+
+	const typeLabels: Record<TransactionType, string> = {
+		expense: 'Расходы',
+		income: 'Доходы'
+	};
 
 	const invalidPeriod = $derived(!dateFrom || !dateTo || dateFrom > dateTo);
 
@@ -73,16 +78,17 @@
 		<Card.Content class="grid gap-4">
 			<!-- Селект типа на всю ширину на мобилке, даты рядом -->
 			<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-				<select
-					class="{selectClass} col-span-2 sm:col-span-1"
-					aria-label="Тип операций"
-					bind:value={type}
-				>
-					<option value="expense">Расходы</option>
-					<option value="income">Доходы</option>
-				</select>
-				<Input type="date" aria-label="С даты" bind:value={dateFrom} />
-				<Input type="date" aria-label="По дату" bind:value={dateTo} />
+				<Select.Root type="single" bind:value={type}>
+					<Select.Trigger aria-label="Тип операций" class="col-span-2 w-full sm:col-span-1">
+						{typeLabels[type]}
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="expense" label="Расходы">Расходы</Select.Item>
+						<Select.Item value="income" label="Доходы">Доходы</Select.Item>
+					</Select.Content>
+				</Select.Root>
+				<DatePicker ariaLabel="С даты" bind:value={dateFrom} />
+				<DatePicker ariaLabel="По дату" bind:value={dateTo} />
 			</div>
 
 			<PeriodPresets

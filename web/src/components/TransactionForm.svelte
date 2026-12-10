@@ -5,14 +5,15 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { ApiError, ValidationError } from '#lib/api/errors.js';
 	import type { Category } from '#lib/api/categories.js';
 	import type { Transaction, TransactionInput, TransactionType } from '#lib/api/transactions.js';
 	import { normalizeAmount, NBSP, CURRENCY_SYMBOL } from '#lib/money.js';
 	import { fromApiDate, nowLocalInput, toApiDate } from '#lib/dates.js';
-	import { selectClass } from '#lib/ui.js';
 	import { readLastCategory, saveLastCategory } from '#lib/lastCategory.js';
 	import { resolve } from '$app/paths';
+	import DatePicker from './DatePicker.svelte';
 
 	type Props = {
 		categories: Category[];
@@ -40,6 +41,10 @@
 	let fieldErrors = $state<Record<string, string>>({});
 	let formError = $state('');
 	let busy = $state(false);
+
+	const selectedCategoryLabel = $derived(
+		categories.find((c) => String(c.id) === categoryId)?.name ?? 'Выберите...'
+	);
 
 	let amountInput = $state<HTMLInputElement | null>(null);
 	onMount(() => {
@@ -109,16 +114,26 @@
 
 	<!-- Единый сегментный переключатель Расход / Доход -->
 	<div
-		class="bg-muted grid grid-cols-2 gap-1 rounded-xl p-1"
+		class="bg-muted border-border/80 relative grid grid-cols-2 rounded-xl border p-1 select-none"
 		role="group"
 		aria-label="Тип операции"
 	>
+		<!-- Плавающий ползунок -->
+		<div
+			aria-hidden="true"
+			class="bg-background border-border pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg border shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] {type ===
+			'income'
+				? 'translate-x-full'
+				: 'translate-x-0'}"
+		></div>
+
 		<button
 			type="button"
 			aria-pressed={type === 'expense'}
 			onclick={() => (type = 'expense')}
-			class="rounded-lg py-2 text-sm font-medium transition-all {type === 'expense'
-				? 'bg-background text-destructive shadow-xs'
+			class="relative z-10 cursor-pointer rounded-lg py-2 text-sm font-medium transition-colors duration-200 {type ===
+			'expense'
+				? 'text-destructive'
 				: 'text-muted-foreground hover:text-foreground'}"
 		>
 			Расход
@@ -127,8 +142,9 @@
 			type="button"
 			aria-pressed={type === 'income'}
 			onclick={() => (type = 'income')}
-			class="rounded-lg py-2 text-sm font-medium transition-all {type === 'income'
-				? 'bg-background text-success shadow-xs'
+			class="relative z-10 cursor-pointer rounded-lg py-2 text-sm font-medium transition-colors duration-200 {type ===
+			'income'
+				? 'text-success'
 				: 'text-muted-foreground hover:text-foreground'}"
 		>
 			Доход
@@ -155,30 +171,37 @@
 
 		<div class="grid gap-1.5">
 			<Label for="tx-category">Категория</Label>
-			<select
-				id="tx-category"
-				class="{selectClass} h-11 text-base sm:text-sm"
-				aria-invalid={!!fieldErrors.category_id}
-				aria-describedby={fieldErrors.category_id ? 'tx-category-error' : undefined}
-				bind:value={categoryId}
-			>
-				<option value="">Выберите...</option>
-				{#each categories as c (c.id)}
-					<option value={String(c.id)}>{c.name}</option>
-				{/each}
-			</select>
+			<Select.Root type="single" bind:value={categoryId}>
+				<Select.Trigger
+					id="tx-category"
+					class="w-full text-base data-[size=default]:h-11 sm:text-sm {categoryId
+						? 'text-foreground'
+						: 'text-muted-foreground'}"
+					aria-invalid={!!fieldErrors.category_id}
+					aria-describedby={fieldErrors.category_id ? 'tx-category-error' : undefined}
+				>
+					{selectedCategoryLabel}
+				</Select.Trigger>
+				<Select.Content>
+					{#each categories as c (c.id)}
+						<Select.Item value={String(c.id)} label={c.name}>
+							{c.name}
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
 			<FieldError id="tx-category-error" message={fieldErrors.category_id} />
 		</div>
 	</div>
 
 	<div class="grid gap-1.5">
 		<Label for="tx-date">Дата и время</Label>
-		<Input
+		<DatePicker
 			id="tx-date"
-			type="datetime-local"
+			withTime
 			class="h-11 text-base sm:text-sm"
-			aria-invalid={!!fieldErrors.date}
-			aria-describedby={fieldErrors.date ? 'tx-date-error' : undefined}
+			ariaInvalid={!!fieldErrors.date}
+			ariaDescribedby={fieldErrors.date ? 'tx-date-error' : undefined}
 			bind:value={date}
 		/>
 		<FieldError id="tx-date-error" message={fieldErrors.date} />
