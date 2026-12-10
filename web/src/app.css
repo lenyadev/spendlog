@@ -159,17 +159,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	/* страница плавно появляется при каждом переходе */
 	main > * {
-		animation: page-in 0.3s ease-out;
+		animation: page-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 	}
-	/* карточки «поднимаются» по очереди: задержку задаём классом */
 	.rise {
-		animation: page-in 0.4s ease-out backwards;
+		animation: page-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 	}
-	/* полоса лимита вырастает от нуля */
 	.bar-grow {
-		animation: bar-grow 0.8s ease-out;
+		animation: bar-grow 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	html {
+		scroll-behavior: smooth;
 	}
 }
 
@@ -179,11 +179,9 @@
 	}
 }
 
-input[type='date'],
-input[type='datetime-local'] {
+input[type='time'] {
 	color-scheme: light;
 }
-.dark input[type='date'],
-.dark input[type='datetime-local'] {
+.dark input[type='time'] {
 	color-scheme: dark;
 }

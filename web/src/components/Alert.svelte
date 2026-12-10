@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as AlertUi from '#lib/components/ui/alert/index.js';
+	import { slide } from 'svelte/transition';
 
 	type Props = {
 		message: string;
@@ -18,7 +19,7 @@
 {#if message}
 	<AlertUi.Root variant={kind === 'error' ? 'destructive' : 'default'} class={styles[kind]}>
 		<AlertUi.Description class={kind === 'error' ? '' : 'text-inherit'}>
-			{message}
+			<p transition:slide={{ duration: 180 }}>{message}</p>
 		</AlertUi.Description>
 	</AlertUi.Root>
 {/if}
