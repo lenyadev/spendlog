@@ -28,11 +28,26 @@ services:
   backend:
     build: .
     ports:
-      - "8000:8000" # for `bun dev`
+      - "8000:8000"
     env_file:
       - .env
     environment:
       DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+      PYTHONPATH: "/app/src"
+    volumes:
+      - ./src:/app/src:ro,cached
+    command:
+      [
+        "uvicorn",
+        "spendlog.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--reload",
+        "--reload-dir",
+        "/app/src/spendlog",
+      ]
     depends_on:
       db:
         condition: service_healthy
