@@ -7,6 +7,16 @@ import { resolve } from '$app/paths';
 type Token = components['schemas']['Token'];
 type UserRead = components['schemas']['UserRead'];
 type UserCreate = components['schemas']['UserCreate'];
+type RegistrationStatus = components['schemas']['RegistrationStatus'];
+
+export async function getRegistrationStatus(customFetch?: typeof fetch) {
+	return await request<RegistrationStatus>(
+		'GET',
+		'/auth/registration-status',
+		undefined,
+		customFetch
+	);
+}
 
 export async function logout() {
 	try {

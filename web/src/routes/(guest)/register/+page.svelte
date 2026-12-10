@@ -5,8 +5,12 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { ApiError, ValidationError } from '#lib/api/errors.js';
 	import { register } from '#lib/api/auth.js';
+	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
 
 	let email = $state('');
 	let password = $state('');
@@ -25,6 +29,9 @@
 		} catch (e) {
 			if (e instanceof ValidationError) {
 				fieldErrors = e.fields;
+			} else if (e instanceof ApiError && e.status === 403) {
+				toast.error(e.message);
+				formError = e.message;
 			} else if (e instanceof ApiError && e.status === 409) {
 				formError = 'Этот email уже зарегистрирован';
 			} else if (e instanceof ApiError) {
@@ -45,31 +52,39 @@
 	<Card.Root class="w-full max-w-sm">
 		<Card.Header>
 			<h1 class="text-2xl leading-none font-semibold tracking-tight">Регистрация</h1>
-			<Card.Description>Создайте аккаунт за минуту</Card.Description>
+			<Card.Description>
+				{data.registrationEnabled
+					? 'Создайте аккаунт за минуту'
+					: 'Создание новых аккаунтов временно недоступно'}
+			</Card.Description>
 		</Card.Header>
 		<Card.Content>
-			<form class="grid gap-4" onsubmit={handleSubmit}>
-				<Alert message={formError} />
-				<FormField
-					label="Email"
-					name="email"
-					type="email"
-					autocomplete="email"
-					bind:value={email}
-					error={fieldErrors.email}
-				/>
-				<FormField
-					label="Пароль"
-					name="password"
-					type="password"
-					autocomplete="new-password"
-					bind:value={password}
-					error={fieldErrors.password}
-				/>
-				<Button type="submit" disabled={submitting} class="w-full">
-					{submitting ? 'Отправка...' : 'Зарегистрироваться'}
-				</Button>
-			</form>
+			{#if data.registrationEnabled}
+				<form class="grid gap-4" onsubmit={handleSubmit}>
+					<Alert message={formError} />
+					<FormField
+						label="Email"
+						name="email"
+						type="email"
+						autocomplete="email"
+						bind:value={email}
+						error={fieldErrors.email}
+					/>
+					<FormField
+						label="Пароль"
+						name="password"
+						type="password"
+						autocomplete="new-password"
+						bind:value={password}
+						error={fieldErrors.password}
+					/>
+					<Button type="submit" disabled={submitting} class="w-full">
+						{submitting ? 'Отправка...' : 'Зарегистрироваться'}
+					</Button>
+				</form>
+			{:else}
+				<p class="text-muted-foreground text-sm">Регистрация отключена</p>
+			{/if}
 		</Card.Content>
 		<Card.Footer class="text-muted-foreground text-sm">
 			Уже есть аккаунт?&nbsp;<a
