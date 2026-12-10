@@ -11,20 +11,18 @@
 	type Props = {
 		current: string | null;
 		onsubmit: (amount: string) => Promise<void>;
+		oncancel?: () => void;
 	};
-	let { current, onsubmit }: Props = $props();
+	let { current, onsubmit, oncancel }: Props = $props();
 
-	// начальное значение берём один раз: дальше поле принадлежит пользователю
 	let amount = $state(untrack(() => current ?? ''));
 	let fieldError = $state('');
 	let formError = $state('');
-	let saved = $state(false);
 	let busy = $state(false);
 
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		formError = '';
-		saved = false;
 
 		const normalized = normalizeAmount(amount);
 		if (normalized === null) {
@@ -36,7 +34,6 @@
 		busy = true;
 		try {
 			await onsubmit(normalized);
-			saved = true;
 		} catch (e) {
 			if (e instanceof ValidationError) {
 				fieldError = e.fields.amount ?? 'Некорректная сумма';
@@ -53,13 +50,17 @@
 	}
 </script>
 
-<form class="grid gap-4" onsubmit={handleSubmit}>
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<form
+	class="grid gap-3"
+	onsubmit={handleSubmit}
+	onkeydown={(e) => e.key === 'Escape' && oncancel?.()}
+>
 	<Alert message={formError} />
-	<Alert message={saved ? 'Лимит сохранён' : ''} kind="success" />
 
 	<div class="grid gap-1.5">
 		<Label for="limit-amount">Сумма лимита на месяц</Label>
-		<div class="flex gap-2">
+		<div class="flex flex-wrap items-center gap-2">
 			<Input
 				id="limit-amount"
 				class="min-w-0 flex-1 sm:max-w-xs"
@@ -68,11 +69,13 @@
 				autocomplete="off"
 				aria-invalid={!!fieldError}
 				bind:value={amount}
-				oninput={() => (saved = false)}
 			/>
 			<Button type="submit" class="shrink-0" disabled={busy}>
-				{busy ? 'Сохранение...' : current === null ? 'Установить' : 'Изменить'}
+				{busy ? 'Сохранение...' : current === null ? 'Установить' : 'Сохранить'}
 			</Button>
+			{#if oncancel}
+				<Button type="button" variant="ghost" class="shrink-0" onclick={oncancel}>Отмена</Button>
+			{/if}
 		</div>
 		<FieldError id="limit-amount-error" message={fieldError} />
 	</div>

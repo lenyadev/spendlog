@@ -155,60 +155,75 @@
 		</div>
 
 		{#if usage}
-			<Card.Root class="rise [animation-delay:210ms]">
-				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<Gauge class="text-primary size-5" aria-hidden="true" />
-						Лимит на месяц
-					</Card.Title>
-				</Card.Header>
-				<Card.Content class="grid gap-4">
-					<LimitMeter {usage} />
-					{#if usage.limit === null}
-						<div>
-							<Button size="sm" href={resolve('/(protected)/limit')}>Задать лимит</Button>
-						</div>
-					{/if}
-				</Card.Content>
-			</Card.Root>
+			<a
+				href={resolve('/(protected)/limit')}
+				class="rise group block rounded-xl transition-transform duration-200 [animation-delay:210ms] hover:-translate-y-0.5 focus-visible:outline-none"
+			>
+				<Card.Root
+					class="group-hover:border-primary/40 group-focus-visible:ring-ring transition-colors group-hover:shadow-md group-focus-visible:ring-2"
+				>
+					<Card.Header>
+						<Card.Title class="flex items-center gap-2">
+							<Gauge class="text-primary size-5" aria-hidden="true" />
+							Лимит на месяц
+						</Card.Title>
+					</Card.Header>
+					<Card.Content class="grid gap-4">
+						<LimitMeter {usage} />
+						{#if usage.limit === null}
+							<div>
+								<span
+									class="bg-primary text-primary-foreground inline-flex h-8 items-center justify-center rounded-md px-3 text-xs font-medium shadow-xs"
+								>
+									Задать лимит
+								</span>
+							</div>
+						{/if}
+					</Card.Content>
+				</Card.Root>
+			</a>
 		{/if}
 
-		<Card.Root class="rise [animation-delay:280ms]">
+		<Card.Root
+			class="rise hover:border-primary/40 relative transition-all duration-200 [animation-delay:280ms] hover:-translate-y-0.5 hover:shadow-md"
+		>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2">
 					<History class="text-primary size-5" aria-hidden="true" />
-					Последние операции
+					<a
+						href={resolve('/(protected)/transactions')}
+						class="after:absolute after:inset-0 focus-visible:outline-none"
+					>
+						Последние операции
+					</a>
 				</Card.Title>
 				<Card.Action>
-					<Button variant="ghost" size="sm" href={resolve('/(protected)/transactions')}>Все</Button>
+					<span
+						class="text-muted-foreground group-hover:text-foreground px-2.5 py-1 text-xs font-medium"
+					>
+						Все
+					</span>
 				</Card.Action>
 			</Card.Header>
 			<Card.Content>
 				{#if recent.length === 0}
 					<div class="grid justify-items-start gap-3">
 						<p class="text-muted-foreground">Операций пока нет</p>
-						<Button size="sm" href={resolve('/(protected)/transactions')}>Добавить первую</Button>
+						<span
+							class="bg-primary text-primary-foreground inline-flex h-8 items-center justify-center rounded-md px-3 text-xs font-medium shadow-xs"
+						>
+							Добавить первую
+						</span>
 					</div>
 				{:else}
-					<ul class="divide-y">
-						{#if recent.length === 0}
-							<div class="grid justify-items-start gap-3">
-								<p class="text-muted-foreground">Операций пока нет</p>
-								<Button size="sm" href={resolve('/(protected)/transactions')}>
-									Добавить первую
-								</Button>
-							</div>
-						{:else}
-							<div class="divide-border divide-y">
-								{#each recent as t (t.id)}
-									<TransactionListItem
-										transaction={t}
-										categoryName={categoryNames.get(t.category_id)}
-									/>
-								{/each}
-							</div>
-						{/if}
-					</ul>
+					<div class="divide-border divide-y">
+						{#each recent as t (t.id)}
+							<TransactionListItem
+								transaction={t}
+								categoryName={categoryNames.get(t.category_id)}
+							/>
+						{/each}
+					</div>
 				{/if}
 			</Card.Content>
 		</Card.Root>
@@ -231,7 +246,7 @@
 	>
 		<div class="bg-muted mx-auto -mt-2 mb-1 h-1 w-10 rounded-full sm:hidden"></div>
 		<Dialog.Header class="text-left">
-			<Dialog.Title>Новая операция</Dialog.Title>
+			<Dialog.Title class="text-xl font-semibold tracking-tight">Новая операция</Dialog.Title>
 		</Dialog.Header>
 		<TransactionForm
 			{categories}
