@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 14
     cookie_secure: bool = True
     cookie_samesite: Literal["lax", "strict", "none"] = "strict"
+    allow_registration: bool = True
     log_level: LogLevel = LogLevel.INFO
     cors_origins: str = ""
 
