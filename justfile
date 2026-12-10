@@ -12,6 +12,12 @@ nc := NORMAL
 file := "docker-compose.dev.yml"
 dc := "docker compose -f " + file
 
+# Бенчмарки
+load_database_url := env_var_or_default("LOAD_DATABASE_URL", "postgresql+asyncpg://" + env_var("POSTGRES_USER") + ":" + env_var("POSTGRES_PASSWORD") + "@localhost:5432/spendlog_load")
+load_port := "8001"
+load_api_url := "http://localhost:" + load_port
+bench_password := "benchpassword123"
+
 # По умолчанию выводим список команд
 [private]
 default:
@@ -131,3 +137,46 @@ bump version:
 version:
     @printf "backend:  {{cyan}}$(uv version --short){{nc}}\n"
     @printf "frontend: {{cyan}}$(uv run python -c "import json, pathlib; print(json.loads(pathlib.Path('web/package.json').read_text())['version'])"){{nc}}\n"
+
+# --- Benchmarks ---
+
+# Create/recreate load database and apply Alembic migrations
+prep-load:
+    @printf "{{cyan}}Recreating spendlog_load database...{{nc}}\n"
+    @{{dc}} exec db psql -q -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE IF EXISTS spendlog_load;"
+    @{{dc}} exec db psql -q -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE spendlog_load;"
+    @printf "{{cyan}}Applying migrations to spendlog_load...{{nc}}\n"
+    @DATABASE_URL={{load_database_url}} uv run alembic upgrade head >/dev/null
+    @printf "{{green}}Load database is ready{{nc}}\n"
+
+# Fill load DB with test data (auto-registers users via API)
+seed-load emails:
+    @printf "{{cyan}}Seeding load database...{{nc}}\n"
+    @DATABASE_URL={{load_database_url}} API_URL={{load_api_url}} SEED_EMAILS={{emails}} uv run python scripts/seed_load.py
+
+# Benchmarking API against load server
+bench email="main@example.com":
+    @printf "{{cyan}}Benchmarking API...{{nc}}\n"
+    @API_URL={{load_api_url}} BENCH_EMAIL={{email}} BENCH_PASSWORD={{bench_password}} uv run python scripts/bench_api.py
+
+# Full cycle: recreate DB -> start load API -> register & seed -> bench -> stop load API
+bench-full emails="main@example.com,n1@example.com,n2@example.com": prep-load
+    #!/usr/bin/env bash
+    set -euo pipefail
+    LOG_FILE="/tmp/spendlog_bench.log"
+    DATABASE_URL="{{load_database_url}}" uv run uvicorn spendlog.main:app --port {{load_port}} --log-level error >"$LOG_FILE" 2>&1 &
+    SERVER_PID=$!
+    trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+
+    for i in {1..30}; do
+        if curl -sf "{{load_api_url}}/health" >/dev/null; then break; fi
+        if ! kill -0 $SERVER_PID 2>/dev/null; then
+            cat "$LOG_FILE"
+            exit 1
+        fi
+        sleep 0.3
+    done
+
+    MAIN_EMAIL=$(echo "{{emails}}" | cut -d',' -f1)
+    BENCH_PASSWORD="{{bench_password}}" just seed-load "{{emails}}"
+    just bench "$MAIN_EMAIL"
