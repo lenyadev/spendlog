@@ -60,7 +60,7 @@
 		<!-- Сайдбар (десктоп) -->
 		<aside
 			aria-label="Боковое меню"
-			class="bg-card/80 z-20 hidden w-60 flex-col overflow-y-auto border-r p-4 backdrop-blur-xl md:fixed md:inset-y-0 md:left-0 md:flex"
+			class="border-border/40 bg-card/40 z-20 hidden overflow-y-auto border-r p-4 shadow-[inset_-1px_0_0_0_rgba(255,255,255,0.06)] backdrop-blur-xl backdrop-saturate-150 md:fixed md:inset-y-0 md:left-0 md:flex md:w-60 md:flex-col"
 		>
 			<a
 				href={resolve('/(protected)/dashboard')}
