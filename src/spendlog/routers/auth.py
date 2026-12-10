@@ -10,9 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlog.crud import refresh_token as refresh_token_crud
 from spendlog.crud import user as user_crud
-from spendlog.dependencies import CurrentUserDep, SessionDep
+from spendlog.dependencies import CurrentUserDep, SessionDep, SettingsDep
 from spendlog.models import RefreshToken, User
-from spendlog.schemas.auth import Token, UserCreate, UserRead
+from spendlog.schemas.auth import RegistrationStatus, Token, UserCreate, UserRead
 from spendlog.security import (
     DUMMY_HASH,
     create_access_token,
@@ -99,7 +99,13 @@ def _invalid_refresh_token() -> HTTPException:
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED, response_model=UserRead)
-async def register(data: UserCreate, session: SessionDep) -> User:
+async def register(
+    data: UserCreate, session: SessionDep, settings: SettingsDep
+) -> User:
+    if not settings.allow_registration:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Registration is disabled"
+        )
     hashed_password = await hash_password_async(data.password)
     try:
         return await user_crud.create(
@@ -188,3 +194,8 @@ async def logout(
     await refresh_token_crud.revoke_family(session, refresh_token.family_id)
     await session.commit()
     _delete_refresh_cookie(response)
+
+
+@router.get("/registration-status", response_model=RegistrationStatus)
+async def registration_status(settings: SettingsDep) -> RegistrationStatus:
+    return RegistrationStatus(enabled=settings.allow_registration)
