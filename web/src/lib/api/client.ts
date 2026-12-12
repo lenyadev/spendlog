@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { accessToken } from '#lib/stores/auth.js';
 import { ApiError, ValidationError } from './errors';
-import { translateValidation, type ValidationItem } from './validation-messages';
+import { translateValidation, type ValidationItem } from './validationMessages';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 

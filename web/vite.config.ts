@@ -23,6 +23,6 @@ export default defineConfig({
 			adapter: adapter({ fallback: 'index.html' })
 		})
 	],
-	server: { proxy },
+	server: { proxy, allowedHosts: ['lenya.pipefish-vimba.ts.net'] },
 	preview: { proxy }
 });

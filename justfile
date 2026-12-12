@@ -8,9 +8,9 @@ yellow := YELLOW
 red := RED
 nc := NORMAL
 
-# По умолчанию используем dev-конфиг
-file := "docker-compose.dev.yml"
-dc := "docker compose -f " + file
+# Compose-конфиги
+dc_dev := "docker compose -f docker-compose.dev.yml"
+dc_prod := "docker compose -f docker-compose.prod.yml"
 
 # Бенчмарки
 load_database_url := env_var_or_default("LOAD_DATABASE_URL", "postgresql+asyncpg://" + env_var("POSTGRES_USER") + ":" + env_var("POSTGRES_PASSWORD") + "@localhost:5432/spendlog_load")
@@ -23,7 +23,7 @@ bench_password := "benchpassword123"
 default:
     @just --list
 
-# --- Локальная разработка ---
+# --- Локальная разработка (Dev) ---
 
 # Start backend in Docker and frontend locally (e.g. `just dev --host`)
 [group('dev')]
@@ -35,131 +35,108 @@ web *args:
     @printf "{{cyan}}Starting frontend dev server...{{nc}}\n"
     cd web && bun dev {{args}}
 
-
-# --- Docker ---
-
-# Start services in background
-[group('docker')]
+# Start dev services in background
+[group('dev')]
 up:
-    @printf "{{cyan}}Starting services...{{nc}}\n"
-    {{dc}} up -d
+    @printf "{{cyan}}Starting dev services...{{nc}}\n"
+    {{dc_dev}} up -d --remove-orphans
 
-# Stop and remove services
-[group('docker')]
+# Stop and remove dev services
+[group('dev')]
 down:
-    @printf "{{yellow}}Stopping and removing services...{{nc}}\n"
-    {{dc}} down
+    @printf "{{yellow}}Stopping dev services...{{nc}}\n"
+    {{dc_dev}} down
 
-# Follow container logs
-[group('docker')]
-logs:
-    @printf "{{cyan}}Following logs (press Ctrl+C to stop)...{{nc}}\n"
-    {{dc}} logs -f
+# Follow dev container logs
+[group('dev')]
+logs *services:
+    @printf "{{cyan}}Following dev logs (press Ctrl+C to stop)...{{nc}}\n"
+    {{dc_dev}} logs -f {{services}}
+
+# --- Продакшн-режим (Prod) ---
+
+# Start prod stack from registry images (always pulls fresh images)
+[group('prod')]
+prod: down
+    @printf "{{cyan}}Pulling and starting production stack...{{nc}}\n"
+    {{dc_prod}} pull
+    {{dc_prod}} up -d
+    @printf "{{green}}Prod is running at http://localhost:8080{{nc}}\n"
+
+# Build local images and test prod stack before pushing
+[group('prod')]
+prod-local: down
+    @printf "{{cyan}}Building and starting local production stack...{{nc}}\n"
+    {{dc_prod}} up -d --build
+    @printf "{{green}}Local prod is running at http://localhost:8080{{nc}}\n"
+
+# Stop prod services
+[group('prod')]
+prod-down:
+    @printf "{{yellow}}Stopping production stack...{{nc}}\n"
+    {{dc_prod}} down
+
+# Follow prod container logs
+[group('prod')]
+prod-logs *services:
+    @printf "{{cyan}}Following prod logs (press Ctrl+C to stop)...{{nc}}\n"
+    {{dc_prod}} logs -f {{services}}
+
+# --- Фронтенд и API ---
+
+# Regenerate TypeScript API schema from running backend
+[group('frontend')]
+gen-api:
+    @printf "{{cyan}}Generating API types...{{nc}}\n"
+    cd web && bun run gen:api
+
+# Run frontend checks (svelte-check, eslint, prettier)
+[group('frontend')]
+web-check:
+    @printf "{{cyan}}Verifying frontend...{{nc}}\n"
+    cd web && bun run verify
+
+# Auto-fix frontend lint and formatting
+[group('frontend')]
+web-fix:
+    @printf "{{yellow}}Formatting and fixing frontend...{{nc}}\n"
+    cd web && bun run fix
 
 # --- Качество кода и тесты ---
 
-# Run linter and tests
+# Run backend linter and tests
 [group('quality')]
 check: lint test
 
-# Format code and auto-fix lint issues
+# Run ALL checks across backend and frontend
+[group('quality')]
+check-all: check web-check
+
+# Format backend code and auto-fix lint issues
 [group('quality')]
 fix:
-    @printf "{{yellow}}Fixing code style and formatting...{{nc}}\n"
+    @printf "{{yellow}}Fixing backend style and formatting...{{nc}}\n"
     uv run ruff format .
     uv run ruff check --fix .
     @printf "{{green}}Fixes applied{{nc}}\n"
 
-# Check code style and formatting
+# Check backend code style and formatting
 [group('quality')]
 lint:
-    @printf "{{cyan}}Checking code style and formatting...{{nc}}\n"
+    @printf "{{cyan}}Checking backend style and formatting...{{nc}}\n"
     uv run ruff check .
     uv run ruff format --check .
 
-# Run tests with pytest
+# Run backend tests with pytest
 [group('quality')]
 test:
-    @printf "{{cyan}}Running tests...{{nc}}\n"
+    @printf "{{cyan}}Running backend tests...{{nc}}\n"
     uv run pytest
 
-# --- Редкие и служебные команды (скрыты из списка) ---
+# --- Бенчмарки ---
 
-# Build and preview production frontend locally
-[private]
-web-preview:
-    cd web && bun run build && bun run preview
-
-# Build docker images
-[private]
-build:
-    @printf "{{cyan}}Building images...{{nc}}\n"
-    {{dc}} build
-
-# Rebuild images and start services
-[private]
-rebuild: build up
-    @printf "{{green}}Services rebuilt and started{{nc}}\n"
-
-# Restart running services
-[private]
-restart:
-    @printf "{{cyan}}Restarting services...{{nc}}\n"
-    {{dc}} restart
-
-# Stop containers and remove volumes (DB data)
-[private]
-[confirm("Are you sure you want to remove DB data and volumes? [y/N]")]
-wipe:
-    @printf "{{yellow}}Removing DB data and stopping containers...{{nc}}\n"
-    {{dc}} down -v
-
-# Full reset: wipe data, rebuild, and start
-[private]
-fresh: wipe rebuild
-    @printf "{{green}}Project fully reset and restarted{{nc}}\n"
-
-# Bump project version across backend, frontend, and .env.example
-[private]
-bump version:
-    @printf "{{cyan}}Bumping version to {{version}}...{{nc}}\n"
-    uv version {{version}}
-    uv run python -c "import json, pathlib, re; \
-        env = pathlib.Path('.env.example'); \
-        env.write_text(re.sub(r'^IMAGE_TAG=.*', 'IMAGE_TAG={{version}}', env.read_text(), flags=re.M)); \
-        pkg = pathlib.Path('web/package.json'); \
-        data = json.loads(pkg.read_text()); \
-        data['version'] = '{{version}}'; \
-        pkg.write_text(json.dumps(data, indent=2) + '\n')"
-    @printf "{{green}}Version bumped to {{version}}{{nc}}\n"
-
-# Show current project version across files
-version:
-    @printf "backend:  {{cyan}}$(uv version --short){{nc}}\n"
-    @printf "frontend: {{cyan}}$(uv run python -c "import json, pathlib; print(json.loads(pathlib.Path('web/package.json').read_text())['version'])"){{nc}}\n"
-
-# --- Benchmarks ---
-
-# Create/recreate load database and apply Alembic migrations
-prep-load:
-    @printf "{{cyan}}Recreating spendlog_load database...{{nc}}\n"
-    @{{dc}} exec db psql -q -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE IF EXISTS spendlog_load;"
-    @{{dc}} exec db psql -q -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE spendlog_load;"
-    @printf "{{cyan}}Applying migrations to spendlog_load...{{nc}}\n"
-    @DATABASE_URL={{load_database_url}} uv run alembic upgrade head >/dev/null
-    @printf "{{green}}Load database is ready{{nc}}\n"
-
-# Fill load DB with test data (auto-registers users via API)
-seed-load emails:
-    @printf "{{cyan}}Seeding load database...{{nc}}\n"
-    @DATABASE_URL={{load_database_url}} API_URL={{load_api_url}} SEED_EMAILS={{emails}} uv run python scripts/seed_load.py
-
-# Benchmarking API against load server
-bench email="main@example.com":
-    @printf "{{cyan}}Benchmarking API...{{nc}}\n"
-    @API_URL={{load_api_url}} BENCH_EMAIL={{email}} BENCH_PASSWORD={{bench_password}} uv run python scripts/bench_api.py
-
-# Full cycle: recreate DB -> start load API -> register & seed -> bench -> stop load API
+# Full benchmark cycle: recreate DB -> start load API -> seed -> bench
+[group('bench')]
 bench-full emails="main@example.com,n1@example.com,n2@example.com": prep-load
     #!/usr/bin/env bash
     set -euo pipefail
@@ -180,3 +157,63 @@ bench-full emails="main@example.com,n1@example.com,n2@example.com": prep-load
     MAIN_EMAIL=$(echo "{{emails}}" | cut -d',' -f1)
     BENCH_PASSWORD="{{bench_password}}" just seed-load "{{emails}}"
     just bench "$MAIN_EMAIL"
+
+[private]
+prep-load:
+    @printf "{{cyan}}Recreating spendlog_load database...{{nc}}\n"
+    @{{dc_dev}} exec db psql -q -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE IF EXISTS spendlog_load;"
+    @{{dc_dev}} exec db psql -q -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE spendlog_load;"
+    @printf "{{cyan}}Applying migrations to spendlog_load...{{nc}}\n"
+    @DATABASE_URL={{load_database_url}} uv run alembic upgrade head >/dev/null
+    @printf "{{green}}Load database is ready{{nc}}\n"
+
+[private]
+seed-load emails:
+    @printf "{{cyan}}Seeding load database...{{nc}}\n"
+    @DATABASE_URL={{load_database_url}} API_URL={{load_api_url}} SEED_EMAILS={{emails}} uv run python scripts/seed_load.py
+
+[private]
+bench email="main@example.com":
+    @printf "{{cyan}}Benchmarking API...{{nc}}\n"
+    @API_URL={{load_api_url}} BENCH_EMAIL={{email}} BENCH_PASSWORD={{bench_password}} uv run python scripts/bench_api.py
+
+# --- Редкие и служебные команды (скрыты из списка) ---
+
+[private]
+build:
+    {{dc_dev}} build
+
+[private]
+rebuild: build up
+
+[private]
+restart:
+    {{dc_dev}} restart
+
+[private]
+[confirm("Are you sure you want to remove DEV DB data and volumes? [y/N]")]
+wipe:
+    {{dc_dev}} down -v
+
+[private]
+[confirm("Are you sure you want to remove PROD DB data and volumes? [y/N]")]
+prod-wipe:
+    {{dc_prod}} down -v
+
+[private]
+bump version:
+    @printf "{{cyan}}Bumping version to {{version}}...{{nc}}\n"
+    uv version {{version}}
+    uv run python -c "import json, pathlib, re; \
+        env = pathlib.Path('.env.example'); \
+        env.write_text(re.sub(r'^IMAGE_TAG=.*', 'IMAGE_TAG={{version}}', env.read_text(), flags=re.M)); \
+        pkg = pathlib.Path('web/package.json'); \
+        data = json.loads(pkg.read_text()); \
+        data['version'] = '{{version}}'; \
+        pkg.write_text(json.dumps(data, indent=2) + '\n')"
+    @printf "{{green}}Version bumped to {{version}}{{nc}}\n"
+
+# Show current project version across files
+version:
+    @printf "backend:  {{cyan}}$(uv version --short){{nc}}\n"
+    @printf "frontend: {{cyan}}$(uv run python -c "import json, pathlib; print(json.loads(pathlib.Path('web/package.json').read_text())['version'])"){{nc}}\n"

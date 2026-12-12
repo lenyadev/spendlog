@@ -7,7 +7,6 @@
 	let { usage }: Props = $props();
 
 	const hasLimit = $derived(usage.limit !== null);
-	// процент нужен только для полосы и порогов, это не деньги
 	const percent = $derived(usage.percent_used ? Number(usage.percent_used) : 0);
 	const barWidth = $derived(Math.min(100, Math.max(0, percent)));
 	const overspent = $derived(!!usage.remaining?.startsWith('-'));
@@ -27,18 +26,13 @@
 	};
 
 	const message = $derived.by(() => {
-		if (!hasLimit || usage.remaining === null) return '';
+		if (!hasLimit || usage.remaining === null || status === 'ok') return '';
 		if (status === 'over') {
 			return `Лимит превышен на ${formatMoney(usage.remaining.slice(1))}`;
 		}
-		if (status === 'warn') {
-			return `Лимит почти исчерпан, осталось ${formatMoney(usage.remaining)}`;
-		}
-		return `Вы в рамках бюджета, осталось ${formatMoney(usage.remaining)}`;
+		return `Лимит почти исчерпан, осталось ${formatMoney(usage.remaining)}`;
 	});
-	const messageKind = $derived(
-		status === 'over' ? 'error' : status === 'warn' ? 'warning' : 'success'
-	);
+	const messageKind = $derived(status === 'over' ? 'error' : 'warning');
 </script>
 
 <div class="grid gap-6">

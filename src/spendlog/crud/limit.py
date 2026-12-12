@@ -33,3 +33,8 @@ async def update(
     await session.commit()
     await session.refresh(monthly_limit)
     return monthly_limit
+
+
+async def delete(session: AsyncSession, limit: MonthlyLimit) -> None:
+    await session.delete(limit)
+    await session.commit()

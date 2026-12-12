@@ -14,6 +14,8 @@ services:
 
   migrate:
     image: ghcr.io/lenyadev/spendlog-backend:${IMAGE_TAG:-latest}
+    build: .
+    pull_policy: missing
     env_file:
       - .env
     environment:
@@ -25,6 +27,7 @@ services:
 
   backend:
     image: ghcr.io/lenyadev/spendlog-backend:${IMAGE_TAG:-latest}
+    pull_policy: missing
     env_file:
       - .env
     environment:
@@ -34,21 +37,12 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
     restart: unless-stopped
 
   frontend:
     image: ghcr.io/lenyadev/spendlog-web:${IMAGE_TAG:-latest}
+    build: ./web
+    pull_policy: missing
     ports:
       - "8080:80"
     depends_on:

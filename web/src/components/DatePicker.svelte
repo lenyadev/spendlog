@@ -79,7 +79,7 @@
 		aria-invalid={ariaInvalid}
 		aria-describedby={ariaDescribedby}
 		class={cn(
-			'border-input bg-background ring-offset-background focus-visible:ring-ring dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm shadow-xs transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
+			'border-input bg-background ring-offset-background focus-visible:ring-ring dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm shadow-xs transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
 			!datePart && 'text-muted-foreground',
 			className
 		)}
@@ -106,7 +106,7 @@
 					type="time"
 					value={timePart}
 					onchange={(e) => handleTimeChange(e.currentTarget.value)}
-					class="border-input bg-background/60 rounded-md border px-2 py-1 text-sm tabular-nums outline-none"
+					class="border-input bg-background/60 rounded-lg border px-2 py-1 text-sm tabular-nums outline-none"
 				/>
 			</div>
 		{/if}
