@@ -21,6 +21,7 @@ async def get_categories_report(
         CategoryTotal(
             category_id=row.id,
             category_name=row.name,
+            group=row.group,
             total=row.total,
         )
         for row in rows

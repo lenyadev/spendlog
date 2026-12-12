@@ -1,7 +1,17 @@
+from enum import Enum
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlog.models import Category
+from spendlog.models.category import CategoryGroup
+
+
+class _UnsetType(Enum):
+    UNSET = "UNSET"
+
+
+_UNSET = _UnsetType.UNSET
 
 
 async def list_for_user(session: AsyncSession, user_id: int) -> list[Category]:
@@ -17,16 +27,26 @@ async def get(session: AsyncSession, user_id: int, category_id: int) -> Category
     return await session.scalar(stmt)
 
 
-async def create(session: AsyncSession, user_id: int, name: str) -> Category:
-    category = Category(name=name, user_id=user_id)
+async def create(
+    session: AsyncSession, user_id: int, name: str, group: CategoryGroup | None = None
+) -> Category:
+    category = Category(name=name, user_id=user_id, group=group)
     session.add(category)
     await session.commit()
     await session.refresh(category)
     return category
 
 
-async def update(session: AsyncSession, category: Category, name: str) -> Category:
-    category.name = name
+async def update(
+    session: AsyncSession,
+    category: Category,
+    name: str,
+    group: CategoryGroup | None | _UnsetType = _UNSET,
+) -> Category:
+    if name is not None:
+        category.name = name
+    if group is not _UNSET:
+        category.group = group
     await session.commit()
     await session.refresh(category)
     return category

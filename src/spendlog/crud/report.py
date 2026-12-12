@@ -20,11 +20,11 @@ async def totals_by_category(
         conditions.append(Transaction.date < filters.date_to + timedelta(days=1))
 
     stmt = (
-        select(Category.id, Category.name, total_col)
+        select(Category.id, Category.name, Category.group, total_col)
         .select_from(Transaction)
         .join(Category, Category.id == Transaction.category_id)
         .where(*conditions)
-        .group_by(Category.id, Category.name)
+        .group_by(Category.id, Category.name, Category.group)
         .order_by(total_col.desc(), Category.name)
     )
     result = await session.execute(stmt)

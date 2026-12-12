@@ -337,6 +337,31 @@ async def test_filters_combined(
     assert page["total"] == 1
 
 
+async def test_filter_by_group(
+    client, auth_headers, create_category, create_transaction
+):
+    first_category = await create_category(auth_headers, name="food", group="needs")
+    second_category = await create_category(auth_headers, name="cinema", group="wants")
+    third_category = await create_category(auth_headers, name="other", group=None)
+
+    first_tx = await create_transaction(
+        auth_headers, first_category["id"], amount="1000.25"
+    )
+    await create_transaction(auth_headers, second_category["id"], amount="1000.25")
+    await create_transaction(auth_headers, third_category["id"], amount="1000.25")
+
+    page = await get_page(client, auth_headers, group="needs")
+    assert page["total"] == 1
+    assert ids(page) == [first_tx["id"]]
+
+
+async def test_filter_by_unknown_group_returns_422(client, auth_headers):
+    response = await client.get(
+        "/transactions", params={"group": "invalid"}, headers=auth_headers
+    )
+    assert response.status_code == 422
+
+
 # --- Пагинация ---
 
 

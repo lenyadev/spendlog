@@ -165,3 +165,74 @@ async def test_delete_category_with_transactions(
         f"/categories/{category['id']}", headers=auth_headers
     )
     assert still_there.status_code == 200
+
+
+async def test_create_category_with_group(client, auth_headers):
+    response = await client.post(
+        "/categories", json={"name": "Food", "group": "needs"}, headers=auth_headers
+    )
+    assert response.status_code == 201
+    assert response.json()["group"] == "needs"
+
+
+async def test_create_category_without_group(client, auth_headers):
+    response = await client.post(
+        "/categories", json={"name": "Food"}, headers=auth_headers
+    )
+    assert response.status_code == 201
+    assert response.json()["group"] is None
+
+
+async def test_update_category_group(client, auth_headers):
+    response = await client.post(
+        "/categories",
+        json={"name": "Entertainment", "group": "wants"},
+        headers=auth_headers,
+    )
+    category_id = response.json()["id"]
+    put_response = await client.put(
+        f"/categories/{category_id}",
+        json={"name": "Entertainment", "group": "future"},
+        headers=auth_headers,
+    )
+    assert put_response.status_code == 200
+    assert put_response.json()["group"] == "future"
+
+    second_put_response = await client.put(
+        f"/categories/{category_id}", json={"name": "Savings"}, headers=auth_headers
+    )
+    assert second_put_response.json()["group"] == "future"
+
+    third_put_response = await client.put(
+        f"/categories/{category_id}",
+        json={"name": "Savings", "group": None},
+        headers=auth_headers,
+    )
+    assert third_put_response.json()["group"] is None
+
+
+async def test_create_category_unknown_group_returns_422(client, auth_headers):
+    response = await client.post(
+        "/categories", json={"name": "Food", "group": "abc"}, headers=auth_headers
+    )
+    assert response.status_code == 422
+
+
+async def test_update_foreign_category_group_returns_404(
+    client, auth_headers, other_auth_headers
+):
+    response = await client.post(
+        "/categories", json={"name": "Food", "group": "needs"}, headers=auth_headers
+    )
+    category_id = response.json()["id"]
+
+    other_response = await client.put(
+        f"/categories/{category_id}",
+        json={"name": "Food", "group": "future"},
+        headers=other_auth_headers,
+    )
+    assert other_response.status_code == 404
+
+    get_response = await client.get(f"/categories/{category_id}", headers=auth_headers)
+    assert get_response.json()["name"] == "Food"
+    assert get_response.json()["group"] == "needs"

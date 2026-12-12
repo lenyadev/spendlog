@@ -4,7 +4,7 @@ from decimal import Decimal
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from spendlog.models import Transaction
+from spendlog.models import Category, Transaction
 from spendlog.schemas.transaction import (
     TransactionCreate,
     TransactionFilters,
@@ -25,6 +25,12 @@ def build_conditions(
         conditions.append(Transaction.date >= filters.date_from)
     if filters.date_to is not None:
         conditions.append(Transaction.date <= filters.date_to)
+    if filters.group is not None:
+        conditions.append(
+            Transaction.category_id.in_(
+                select(Category.id).where(Category.group == filters.group)
+            )
+        )
     return conditions
 
 
