@@ -5,6 +5,7 @@ import type { components } from './schema';
 export type Transaction = components['schemas']['TransactionRead'];
 export type TransactionPage = components['schemas']['TransactionPage'];
 export type TransactionType = components['schemas']['TransactionType'];
+export type CategoryGroup = components['schemas']['CategoryGroup'];
 
 type TransactionPayload = components['schemas']['TransactionCreate'];
 export type TransactionInput = Omit<TransactionPayload, 'amount'> & {
@@ -13,6 +14,7 @@ export type TransactionInput = Omit<TransactionPayload, 'amount'> & {
 
 export type TransactionFilters = {
 	type?: TransactionType;
+	group?: CategoryGroup;
 	category_id?: number;
 	date_from?: string;
 	date_to?: string;
