@@ -1,10 +1,13 @@
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from zoneinfo import ZoneInfo
+
 from spendlog.settings import get_settings
 
 
-def month_bounds(month: str | None = None, tz: ZoneInfo | None = None) -> tuple[datetime, datetime]:
+def month_bounds(
+    month: str | None = None, tz: ZoneInfo | None = None
+) -> tuple[datetime, datetime]:
     tz = tz or get_settings().default_timezone
     if month is not None:
         year, month_num = map(int, month.split("-"))
