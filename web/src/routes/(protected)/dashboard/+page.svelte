@@ -118,15 +118,6 @@
 					</Card.Header>
 					<Card.Content class="grid gap-4">
 						<LimitMeter usage={dash.usage} />
-						{#if dash.usage.limit === null}
-							<div>
-								<span
-									class="bg-primary text-primary-foreground inline-flex h-8 items-center justify-center rounded-xl px-3 text-xs font-medium shadow-xs"
-								>
-									Задать лимит
-								</span>
-							</div>
-						{/if}
 					</Card.Content>
 				</Card.Root>
 			</a>

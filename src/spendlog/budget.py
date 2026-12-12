@@ -1,16 +1,26 @@
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
+from zoneinfo import ZoneInfo
+from spendlog.settings import get_settings
 
 
-def month_bounds(day: date) -> tuple[datetime, datetime]:
-    first = day.replace(day=1)
-    if first.month == 12:
-        next_first = date(first.year + 1, 1, 1)
+def month_bounds(month: str | None = None, tz: ZoneInfo | None = None) -> tuple[datetime, datetime]:
+    tz = tz or get_settings().default_timezone
+    if month is not None:
+        year, month_num = map(int, month.split("-"))
     else:
-        next_first = date(first.year, first.month + 1, 1)
+        now = datetime.now(tz)
+        year = now.year
+        month_num = now.month
 
-    start = datetime.combine(first, time.min, tzinfo=UTC)
-    end = datetime.combine(next_first, time.min, tzinfo=UTC)
+    first = date(year, month_num, 1)
+    if month_num == 12:
+        next_first = date(year + 1, 1, 1)
+    else:
+        next_first = date(year, month_num + 1, 1)
+
+    start = datetime.combine(first, time.min, tzinfo=tz).astimezone(UTC)
+    end = datetime.combine(next_first, time.min, tzinfo=tz).astimezone(UTC)
     return start, end
 
 

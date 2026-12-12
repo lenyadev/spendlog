@@ -3,6 +3,7 @@ from enum import StrEnum
 from functools import lru_cache
 from importlib.metadata import PackageNotFoundError, version
 from typing import Literal, Self
+from zoneinfo import ZoneInfo
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -46,6 +47,7 @@ class Settings(BaseSettings):
     allow_registration: bool = True
     log_level: LogLevel = LogLevel.INFO
     cors_origins: str = ""
+    default_timezone: ZoneInfo = ZoneInfo("Europe/Moscow")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
