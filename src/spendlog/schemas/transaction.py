@@ -3,6 +3,7 @@ from typing import Self
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from spendlog.models.category import CategoryGroup
 from spendlog.models.transaction import TransactionType
 
 
@@ -32,6 +33,7 @@ class TransactionFilters(BaseModel):
     category_id: int | None = None
     date_from: AwareDatetime | None = None
     date_to: AwareDatetime | None = None
+    group: CategoryGroup | None = None
 
     @model_validator(mode="after")
     def verify_date(self) -> Self:

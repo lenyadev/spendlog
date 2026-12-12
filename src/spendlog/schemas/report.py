@@ -4,6 +4,7 @@ from typing import Self
 
 from pydantic import BaseModel, model_validator
 
+from spendlog.models.category import CategoryGroup
 from spendlog.schemas.transaction import TransactionType
 
 
@@ -22,6 +23,7 @@ class ReportFilters(BaseModel):
 class CategoryTotal(BaseModel):
     category_id: int
     category_name: str
+    group: CategoryGroup | None = None
     total: Decimal
 
 

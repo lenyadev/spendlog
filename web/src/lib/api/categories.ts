@@ -1,21 +1,24 @@
 import { request } from './client';
 import { ApiError } from './errors';
 import type { components } from './schema';
+import type { StarterCategory } from '#lib/constants/starterCategories.ts';
 
 export type Category = components['schemas']['CategoryRead'];
-type CategoryPayload = components['schemas']['CategoryCreate'];
+export type CategoryGroup = components['schemas']['CategoryGroup'];
+type CategoryCreatePayload = components['schemas']['CategoryCreate'];
+type CategoryUpdatePayload = components['schemas']['CategoryUpdate'];
 
 export function listCategories() {
 	return request<Category[]>('GET', '/categories');
 }
 
-export function createCategory(name: string) {
-	const body: CategoryPayload = { name };
+export function createCategory(name: string, group: CategoryGroup | null = null) {
+	const body: CategoryCreatePayload = { name, group };
 	return request<Category>('POST', '/categories', body);
 }
 
-export function renameCategory(id: number, name: string) {
-	const body: CategoryPayload = { name };
+export function updateCategory(id: number, name: string, group: CategoryGroup | null = null) {
+	const body: CategoryUpdatePayload = { name, group };
 	return request<Category>('PUT', `/categories/${id}`, body);
 }
 
@@ -23,11 +26,11 @@ export function deleteCategory(id: number) {
 	return request<void>('DELETE', `/categories/${id}`);
 }
 
-export async function createDefaultCategories(names: readonly string[]) {
+export async function createDefaultCategories(items: readonly StarterCategory[]) {
 	const created: Category[] = [];
-	for (const name of names) {
+	for (const item of items) {
 		try {
-			created.push(await createCategory(name));
+			created.push(await createCategory(item.name, item.group));
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 409) continue;
 			throw e;

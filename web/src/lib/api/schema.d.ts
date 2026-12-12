@@ -191,7 +191,8 @@ export interface paths {
 		get: operations['get_current_usage_limits_current_get'];
 		put?: never;
 		post?: never;
-		delete?: never;
+		/** Delete Current Limit */
+		delete: operations['delete_current_limit_limits_current_delete'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -298,13 +299,20 @@ export interface components {
 		CategoryCreate: {
 			/** Name */
 			name: string;
+			group?: components['schemas']['CategoryGroup'] | null;
 		};
+		/**
+		 * CategoryGroup
+		 * @enum {string}
+		 */
+		CategoryGroup: 'needs' | 'wants' | 'future';
 		/** CategoryRead */
 		CategoryRead: {
 			/** Id */
 			id: number;
 			/** Name */
 			name: string;
+			group?: components['schemas']['CategoryGroup'] | null;
 		};
 		/** CategoryReport */
 		CategoryReport: {
@@ -319,6 +327,7 @@ export interface components {
 			category_id: number;
 			/** Category Name */
 			category_name: string;
+			group?: components['schemas']['CategoryGroup'] | null;
 			/** Total */
 			total: string;
 		};
@@ -326,6 +335,7 @@ export interface components {
 		CategoryUpdate: {
 			/** Name */
 			name: string;
+			group?: components['schemas']['CategoryGroup'] | null;
 		};
 		/** HTTPValidationError */
 		HTTPValidationError: {
@@ -821,6 +831,7 @@ export interface operations {
 				category_id?: number | null;
 				date_from?: string | null;
 				date_to?: string | null;
+				group?: components['schemas']['CategoryGroup'] | null;
 				limit?: number;
 				offset?: number;
 			};
@@ -995,6 +1006,24 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['LimitUsage'];
 				};
+			};
+		};
+	};
+	delete_current_limit_limits_current_delete: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successful Response */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

@@ -34,7 +34,7 @@ async def create_category(
 ) -> Category:
     try:
         return await category_crud.create(
-            session=session, user_id=user.id, name=data.name
+            session=session, user_id=user.id, name=data.name, group=data.group
         )
     except IntegrityError:
         await session.rollback()
@@ -54,10 +54,14 @@ async def get_all_categories(
 async def update_category(
     category_id: int, data: CategoryUpdate, session: SessionDep, user: CurrentUserDep
 ) -> Category:
+    update_kwargs = {}
+    if "group" in data.model_fields_set:
+        update_kwargs["group"] = data.group
+
     category = await get_or_404(session, user.id, category_id)
     try:
         return await category_crud.update(
-            session=session, category=category, name=data.name
+            session=session, category=category, name=data.name, **update_kwargs
         )
     except IntegrityError:
         await session.rollback()

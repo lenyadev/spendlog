@@ -1,88 +1,25 @@
 <script lang="ts">
-	import { cubicOut } from 'svelte/easing';
 	import { onMount } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import { scale } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
+	import { LayoutGrid } from '@lucide/svelte';
 	import Alert from '#components/Alert.svelte';
 	import CategoryForm from '#components/CategoryForm.svelte';
 	import CategoryRow from '#components/CategoryRow.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import {
-		listCategories,
-		createCategory,
-		renameCategory,
-		deleteCategory,
-		createDefaultCategories,
-		type Category
-	} from '#lib/api/categories.js';
-	import { ApiError } from '#lib/api/errors.js';
-	import { LayoutGrid } from '@lucide/svelte';
 	import EmptyState from '#components/EmptyState.svelte';
 	import ListSkeleton from '#components/ListSkeleton.svelte';
 	import PageHeader from '#components/PageHeader.svelte';
-	import { toast } from 'svelte-sonner';
-	import { flip } from 'svelte/animate';
-	import { scale } from 'svelte/transition';
-	import { dur } from '#lib/motion.js';
+	import * as Card from '#lib/components/ui/card/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { defaultCategories } from '#lib/starterCategories.js';
+	import { CategoriesState } from '#lib/state/categories.svelte.js';
+	import { dur } from '#lib/motion.js';
 
-	let categories = $state<Category[]>([]);
-	let loading = $state(true);
-	let error = $state('');
-	let seeding = $state(false);
+	const catState = new CategoriesState();
 
-	async function load() {
-		loading = true;
-		error = '';
-		try {
-			categories = await listCategories();
-		} catch {
-			error = 'Не удалось загрузить категории';
-		} finally {
-			loading = false;
-		}
-	}
-
-	async function seedDefaultCategories() {
-		seeding = true;
-		const total = defaultCategories.length;
-		const beforeIds = new Set(categories.map((c) => c.id));
-
-		try {
-			await createDefaultCategories(defaultCategories);
-			await load();
-			const created = categories.filter((c) => !beforeIds.has(c.id)).length;
-			toast.success(`Добавлено ${created} из ${total}`);
-		} catch {
-			await load();
-			const created = categories.filter((c) => !beforeIds.has(c.id)).length;
-			toast.error(`Добавлено ${created} из ${total}, остальное не удалось`);
-		} finally {
-			seeding = false;
-		}
-	}
-
-	async function create(name: string) {
-		const created = await createCategory(name);
-		categories = [...categories, created];
-		toast.success('Категория добавлена');
-	}
-
-	async function rename(id: number, name: string) {
-		const updated = await renameCategory(id, name);
-		categories = categories.map((c) => (c.id === updated.id ? updated : c));
-		toast.success('Категория переименована');
-	}
-
-	async function remove(id: number) {
-		try {
-			await deleteCategory(id);
-		} catch (e) {
-			if (!(e instanceof ApiError && e.status === 404)) throw e;
-		}
-		categories = categories.filter((c) => c.id !== id);
-		toast.success('Категория удалена');
-	}
-	onMount(load);
+	onMount(() => {
+		void catState.load();
+	});
 </script>
 
 <svelte:head>
@@ -94,24 +31,28 @@
 
 	<Card.Root>
 		<Card.Content class="grid gap-4">
-			<Alert message={error} />
-			<CategoryForm oncreate={create} />
+			<Alert message={catState.error} />
+			<CategoryForm oncreate={(name, group) => catState.create(name, group)} />
 
-			{#if loading}
+			{#if catState.loading}
 				<ListSkeleton rows={4} />
-			{:else if categories.length === 0 && !error}
+			{:else if catState.items.length === 0 && !catState.error}
 				<EmptyState
 					icon={LayoutGrid}
 					title="Категорий пока нет"
 					description="Создайте первую в поле выше, например «Продукты» или «Транспорт»"
 				>
-					<Button onclick={seedDefaultCategories} disabled={seeding} variant="secondary">
-						{seeding ? 'Добавление...' : 'Создать категории по умолчанию'}
+					<Button
+						onclick={() => catState.seedDefaults()}
+						disabled={catState.seeding}
+						variant="secondary"
+					>
+						{catState.seeding ? 'Добавление...' : 'Создать категории по умолчанию'}
 					</Button>
 				</EmptyState>
 			{:else}
 				<ul class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-					{#each categories as category (category.id)}
+					{#each catState.sorted as category (category.id)}
 						<li
 							class="bg-card hover:border-primary/40 hover:bg-muted/40 rounded-xl border px-3.5 py-2.5 transition-colors select-none"
 							animate:flip={{ duration: dur(250), easing: cubicOut }}
@@ -119,8 +60,8 @@
 						>
 							<CategoryRow
 								{category}
-								onrename={(name) => rename(category.id, name)}
-								ondelete={() => remove(category.id)}
+								onupdate={(name, group) => catState.update(category.id, name, group)}
+								ondelete={() => catState.remove(category.id)}
 							/>
 						</li>
 					{/each}

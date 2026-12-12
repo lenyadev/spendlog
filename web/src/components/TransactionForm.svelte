@@ -5,7 +5,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { ApiError, ValidationError } from '#lib/api/errors.js';
 	import type { Category } from '#lib/api/categories.js';
 	import type { Transaction, TransactionInput, TransactionType } from '#lib/api/transactions.js';
@@ -14,6 +13,7 @@
 	import { readLastCategory, saveLastCategory } from '#lib/lastCategory.js';
 	import { resolve } from '$app/paths';
 	import DatePicker from './DatePicker.svelte';
+	import CategorySelect from './CategorySelect.svelte';
 
 	type Props = {
 		categories: Category[];
@@ -41,10 +41,6 @@
 	let fieldErrors = $state<Record<string, string>>({});
 	let formError = $state('');
 	let busy = $state(false);
-
-	const selectedCategoryLabel = $derived(
-		categories.find((c) => String(c.id) === categoryId)?.name ?? 'Выберите...'
-	);
 
 	let amountInput = $state<HTMLInputElement | null>(null);
 	onMount(() => {
@@ -114,7 +110,7 @@
 
 	<!-- Единый сегментный переключатель Расход / Доход -->
 	<div
-		class="bg-muted border-border/80 relative grid grid-cols-2 rounded-xl border p-1 select-none"
+		class="bg-muted border-border/80 relative grid grid-cols-2 rounded-lg border p-1 select-none"
 		role="group"
 		aria-label="Тип операции"
 	>
@@ -171,25 +167,16 @@
 
 		<div class="grid gap-1.5">
 			<Label for="tx-category">Категория</Label>
-			<Select.Root type="single" bind:value={categoryId}>
-				<Select.Trigger
-					id="tx-category"
-					class="w-full text-base data-[size=default]:h-11 sm:text-sm {categoryId
-						? 'text-foreground'
-						: 'text-muted-foreground'}"
-					aria-invalid={!!fieldErrors.category_id}
-					aria-describedby={fieldErrors.category_id ? 'tx-category-error' : undefined}
-				>
-					{selectedCategoryLabel}
-				</Select.Trigger>
-				<Select.Content>
-					{#each categories as c (c.id)}
-						<Select.Item value={String(c.id)} label={c.name}>
-							{c.name}
-						</Select.Item>
-					{/each}
-				</Select.Content>
-			</Select.Root>
+			<CategorySelect
+				id="tx-category"
+				{categories}
+				bind:value={categoryId}
+				triggerClass="w-full text-base data-[size=default]:h-11 sm:text-sm {categoryId
+					? 'text-foreground'
+					: 'text-muted-foreground'}"
+				ariaInvalid={!!fieldErrors.category_id}
+				ariaDescribedby={fieldErrors.category_id ? 'tx-category-error' : undefined}
+			/>
 			<FieldError id="tx-category-error" message={fieldErrors.category_id} />
 		</div>
 	</div>
