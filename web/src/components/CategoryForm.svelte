@@ -3,12 +3,15 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { ApiError, ValidationError } from '#lib/api/errors.js';
+	import type { CategoryGroup } from '#lib/api/categories.js';
 	import FieldError from './FieldError.svelte';
+	import GroupSelect from './GroupSelect.svelte';
 
-	type Props = { oncreate: (name: string) => Promise<void> };
+	type Props = { oncreate: (name: string, group: CategoryGroup | null) => Promise<void> };
 	let { oncreate }: Props = $props();
 
 	let name = $state('');
+	let group = $state<CategoryGroup | ''>('');
 	let busy = $state(false);
 	let formError = $state('');
 	let fieldErrors = $state<Record<string, string>>({});
@@ -19,8 +22,9 @@
 		fieldErrors = {};
 		busy = true;
 		try {
-			await oncreate(name.trim());
+			await oncreate(name.trim(), group || null);
 			name = '';
+			group = '';
 		} catch (e) {
 			if (e instanceof ValidationError) {
 				fieldErrors = e.fields;
@@ -36,8 +40,8 @@
 </script>
 
 <form class="grid gap-2" onsubmit={handleSubmit}>
-	<div class="flex items-start gap-2">
-		<div class="grid flex-1 gap-1">
+	<div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-start">
+		<div class="grid min-w-0 flex-1 gap-1">
 			<Input
 				name="name"
 				placeholder="Новая категория"
@@ -48,9 +52,12 @@
 			/>
 			<FieldError id="category-name-error" message={fieldErrors.name} />
 		</div>
-		<Button type="submit" disabled={busy}>
-			{busy ? 'Добавление...' : 'Добавить'}
-		</Button>
+		<div class="flex items-center gap-2">
+			<GroupSelect bind:value={group} triggerClass="min-w-0 flex-1 sm:w-[155px] sm:flex-none" />
+			<Button type="submit" disabled={busy} class="shrink-0">
+				{busy ? 'Добавление...' : 'Добавить'}
+			</Button>
+		</div>
 	</div>
 	<Alert message={formError} />
 </form>

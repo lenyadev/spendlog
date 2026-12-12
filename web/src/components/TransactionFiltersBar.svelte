@@ -3,14 +3,18 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import PeriodPresets from '#components/PeriodPresets.svelte';
-	import type { Category } from '#lib/api/categories.js';
+	import CategorySelect from '#components/CategorySelect.svelte';
+	import GroupDot from '#components/GroupDot.svelte';
 	import DatePicker from './DatePicker.svelte';
+	import type { Category } from '#lib/api/categories.js';
+	import { CATEGORY_GROUPS } from '#lib/constants/categoryGroups.js';
 	import { slide } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { MediaQuery } from 'svelte/reactivity';
 
 	let {
 		typeFilter,
+		groupFilter,
 		categoryFilter,
 		dateFrom,
 		dateTo,
@@ -20,6 +24,7 @@
 		onreset
 	}: {
 		typeFilter: string;
+		groupFilter: string;
 		categoryFilter: string;
 		dateFrom: string;
 		dateTo: string;
@@ -35,7 +40,7 @@
 	const isDesktop = new MediaQuery('(min-width: 768px)', true);
 
 	const activeCount = $derived(
-		[typeFilter, categoryFilter, dateFrom || dateTo].filter(Boolean).length
+		[typeFilter, groupFilter, categoryFilter, dateFrom || dateTo].filter(Boolean).length
 	);
 
 	const typeLabels: Record<string, string> = {
@@ -43,10 +48,22 @@
 		income: 'Доходы'
 	};
 
-	const selectedTypeLabel = $derived(typeLabels[typeFilter] ?? 'Все типы');
-	const selectedCategoryLabel = $derived(
-		categories.find((c) => String(c.id) === categoryFilter)?.name ?? 'Все категории'
+	const filteredCategories = $derived(
+		groupFilter ? categories.filter((c) => c.group === groupFilter) : categories
 	);
+
+	const selectedTypeLabel = $derived(typeLabels[typeFilter] ?? 'Все типы');
+	const selectedGroup = $derived(CATEGORY_GROUPS.find((g) => g.value === groupFilter));
+
+	function handleGroupChange(value: string) {
+		const nextGroup = value === ALL_VALUE ? '' : value;
+		const currentCat = categories.find((c) => String(c.id) === categoryFilter);
+		const keepCategory = !nextGroup || currentCat?.group === nextGroup;
+		onchange({
+			group: nextGroup,
+			...(keepCategory ? {} : { category_id: '' })
+		});
+	}
 </script>
 
 <!-- Мобильная панель управления фильтрами -->
@@ -79,7 +96,7 @@
 
 {#if mobileOpen || isDesktop.current}
 	<div transition:slide={{ duration: 220, easing: cubicOut }} class="grid gap-3">
-		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+		<div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
 			<Select.Root
 				type="single"
 				value={typeFilter || ALL_VALUE}
@@ -95,21 +112,32 @@
 				</Select.Content>
 			</Select.Root>
 
-			<Select.Root
-				type="single"
-				value={categoryFilter || ALL_VALUE}
-				onValueChange={(v) => onchange({ category_id: v === ALL_VALUE ? '' : v })}
-			>
-				<Select.Trigger aria-label="Категория" class="w-full">
-					{selectedCategoryLabel}
+			<Select.Root type="single" value={groupFilter || ALL_VALUE} onValueChange={handleGroupChange}>
+				<Select.Trigger aria-label="Группа" class="w-full">
+					<span class="flex items-center gap-2 truncate">
+						<GroupDot group={selectedGroup?.value} />
+						<span class="truncate">{selectedGroup?.label ?? 'Все группы'}</span>
+					</span>
 				</Select.Trigger>
 				<Select.Content>
-					<Select.Item value={ALL_VALUE} label="Все категории">Все категории</Select.Item>
-					{#each categories as c (c.id)}
-						<Select.Item value={String(c.id)} label={c.name}>{c.name}</Select.Item>
+					<Select.Item value={ALL_VALUE} label="Все группы">Все группы</Select.Item>
+					{#each CATEGORY_GROUPS as g (g.value)}
+						<Select.Item value={g.value} label={g.label}>
+							<span class="flex items-center gap-2">
+								<GroupDot group={g.value} />
+								<span>{g.label}</span>
+							</span>
+						</Select.Item>
 					{/each}
 				</Select.Content>
 			</Select.Root>
+
+			<CategorySelect
+				categories={filteredCategories}
+				value={categoryFilter}
+				allLabel="Все категории"
+				onchange={(v) => onchange({ category_id: v })}
+			/>
 
 			<DatePicker
 				ariaLabel="С даты"

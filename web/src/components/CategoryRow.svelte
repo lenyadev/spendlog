@@ -1,19 +1,24 @@
 <script lang="ts">
-	import { Check, Pencil, Trash2, X } from '@lucide/svelte';
+	import { Check, Pencil, Trash, X } from '@lucide/svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { ApiError, ValidationError } from '#lib/api/errors.js';
-	import type { Category } from '#lib/api/categories.js';
+	import type { Category, CategoryGroup } from '#lib/api/categories.js';
+	import { CATEGORY_GROUP_MAP } from '#lib/constants/categoryGroups.js';
+	import GroupDot from './GroupDot.svelte';
+	import GroupSelect from './GroupSelect.svelte';
 
 	type Props = {
 		category: Category;
-		onrename: (name: string) => Promise<void>;
+		onupdate: (name: string, group: CategoryGroup | null) => Promise<void>;
 		ondelete: () => Promise<void>;
 	};
-	let { category, onrename, ondelete }: Props = $props();
+	let { category, onupdate, ondelete }: Props = $props();
 
 	let editing = $state(false);
+	let editGroup = $state<CategoryGroup | ''>('');
 	let editName = $state('');
 	let renameError = $state('');
 	let saving = $state(false);
@@ -28,6 +33,7 @@
 
 	function startEdit() {
 		editName = category.name;
+		editGroup = category.group ?? '';
 		renameError = '';
 		editing = true;
 	}
@@ -37,20 +43,20 @@
 		renameError = '';
 	}
 
-	async function handleRename(event: SubmitEvent) {
+	async function handleUpdate(event: SubmitEvent) {
 		event.preventDefault();
 		renameError = '';
 		saving = true;
 		try {
-			await onrename(editName.trim());
+			await onupdate(editName.trim(), editGroup || null);
 			editing = false;
 		} catch (e) {
 			if (e instanceof ValidationError) {
-				renameError = e.fields.name ?? 'Некорректное название';
+				renameError = e.fields.name ?? e.fields.group ?? 'Некорректные данные';
 			} else if (e instanceof ApiError && e.status === 409) {
 				renameError = 'Категория с таким названием уже есть';
 			} else {
-				renameError = 'Не удалось переименовать категорию';
+				renameError = 'Не удалось обновить категорию';
 			}
 		} finally {
 			saving = false;
@@ -82,48 +88,63 @@
 </script>
 
 {#if editing}
-	<form class="flex items-center gap-1.5" onsubmit={handleRename}>
+	<form class="grid gap-2" onsubmit={handleUpdate}>
 		<Input
-			class="min-w-0 flex-1"
+			class="min-w-0"
 			name="name"
 			aria-label="Название категории"
 			bind:value={editName}
 			bind:ref={editInput}
 			onkeydown={(e) => e.key === 'Escape' && cancelEdit()}
 		/>
-		<Button
-			type="submit"
-			variant="ghost"
-			size="icon"
-			class="text-success hover:text-success size-9 shrink-0"
-			aria-label="Сохранить"
-			disabled={saving}
-		>
-			<Check class="size-4" />
-		</Button>
-		<Button
-			type="button"
-			variant="ghost"
-			size="icon"
-			class="text-muted-foreground size-9 shrink-0"
-			aria-label="Отмена"
-			onclick={cancelEdit}
-		>
-			<X class="size-4" />
-		</Button>
+		<div class="flex items-center gap-1.5">
+			<GroupSelect bind:value={editGroup} triggerClass="min-w-0 flex-1" />
+			<Button
+				type="submit"
+				variant="ghost"
+				size="icon"
+				class="text-success hover:text-success size-9 shrink-0"
+				aria-label="Сохранить"
+				disabled={saving}
+			>
+				<Check class="size-4" />
+			</Button>
+			<Button
+				type="button"
+				variant="ghost"
+				size="icon"
+				class="text-muted-foreground size-9 shrink-0"
+				aria-label="Отмена"
+				onclick={cancelEdit}
+			>
+				<X class="size-4" />
+			</Button>
+		</div>
 	</form>
 	{#if renameError}
 		<p role="alert" class="text-destructive mt-1 text-sm">{renameError}</p>
 	{/if}
 {:else}
 	<div class="flex items-center justify-between gap-2">
-		<span class="min-w-0 flex-1 truncate text-sm font-medium">{category.name}</span>
+		<div class="flex min-w-0 flex-1 items-center gap-2">
+			<span class="truncate text-sm font-medium">{category.name}</span>
+			{#if category.group}
+				{@const meta = CATEGORY_GROUP_MAP[category.group]}
+				<Badge
+					variant="outline"
+					class="bg-muted/50 text-muted-foreground shrink-0 gap-1.5 font-normal"
+				>
+					<GroupDot group={category.group} />
+					{meta.label}
+				</Badge>
+			{/if}
+		</div>
 		<div class="flex shrink-0 items-center gap-1">
 			<Button
 				variant="ghost"
 				size="icon"
 				class="text-muted-foreground hover:text-foreground size-8"
-				aria-label="Переименовать"
+				aria-label="Редактировать"
 				onclick={startEdit}
 			>
 				<Pencil class="size-4" />
@@ -135,7 +156,7 @@
 				aria-label="Удалить"
 				onclick={askDelete}
 			>
-				<Trash2 class="size-4" />
+				<Trash class="size-4" />
 			</Button>
 		</div>
 	</div>
