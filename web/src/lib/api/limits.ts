@@ -18,3 +18,7 @@ export function createLimit(data: LimitInput) {
 export function updateLimit(data: LimitInput) {
 	return request<Limit>('PUT', '/limits', data);
 }
+
+export function deleteCurrentLimit() {
+	return request<void>('DELETE', '/limits/current');
+}

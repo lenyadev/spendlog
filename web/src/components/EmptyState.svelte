@@ -12,7 +12,7 @@
 </script>
 
 <div class="flex flex-col items-center gap-3 py-8 text-center">
-	<div class="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-full">
+	<div class="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-lg">
 		<Icon class="size-6" aria-hidden="true" />
 	</div>
 	<div class="grid gap-1">

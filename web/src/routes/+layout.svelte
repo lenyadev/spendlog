@@ -55,7 +55,7 @@
 	</nav>
 {/snippet}
 
-<div class="bg-background flex min-h-dvh flex-col md:flex-row">
+<div class="flex min-h-dvh flex-col md:flex-row">
 	{#if showAppChrome}
 		<!-- Сайдбар (десктоп) -->
 		<aside
@@ -81,25 +81,26 @@
 	{/if}
 
 	<!-- Основной контейнер контента -->
-	<div
-		class="relative flex min-w-0 flex-1 flex-col overflow-hidden {showAppChrome ? 'md:pl-60' : ''}"
-	>
-		<!-- ГЛОБАЛЬНЫЙ ФОН (fixed, чтобы свечение всегда было за карточками при скролле) -->
+	<div class="relative flex min-w-0 flex-1 flex-col {showAppChrome ? 'md:pl-60' : ''}">
+		<!-- ГЛОБАЛЬНЫЙ ФОН -->
 		<div
 			class="pointer-events-none fixed inset-0 z-0 overflow-hidden {showAppChrome
 				? 'md:left-60'
 				: ''}"
 		>
+			<!-- Точечная сетка -->
 			<div
 				class="absolute inset-0 bg-[radial-gradient(var(--color-muted-foreground)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_40%,transparent_100%)] [background-size:32px_32px] opacity-[0.04] dark:opacity-[0.08]"
 			></div>
 
+			<!-- Верхнее зелёное свечение (мягкий вертикальный свет без круглой формы) -->
 			<div
-				class="bg-primary/15 dark:bg-primary/25 absolute -top-10 left-1/2 h-[260px] w-[360px] -translate-x-1/2 rounded-full blur-[80px] md:top-0 md:h-[400px] md:w-[800px] md:blur-[120px]"
+				class="pointer-events-none absolute inset-x-0 top-0 h-[340px] bg-[linear-gradient(to_bottom,rgba(16,185,129,0.12)_0%,rgba(16,185,129,0.04)_45%,transparent_100%)] md:left-1/2 md:h-[720px] md:w-[1400px] md:-translate-x-1/2 md:bg-[radial-gradient(closest-side,rgba(16,185,129,0.13)_0%,rgba(16,185,129,0.05)_45%,transparent_100%)] dark:bg-[linear-gradient(to_bottom,rgba(16,185,129,0.20)_0%,rgba(16,185,129,0.07)_45%,transparent_100%)] dark:md:bg-[radial-gradient(closest-side,rgba(16,185,129,0.20)_0%,rgba(16,185,129,0.08)_45%,transparent_100%)]"
 			></div>
 
+			<!-- Нижнее синее свечение (только на десктопе или сверхмягкий градиент снизу) -->
 			<div
-				class="absolute -right-10 bottom-10 h-[280px] w-[320px] rounded-full bg-blue-500/12 blur-[80px] md:-right-20 md:-bottom-40 md:h-[500px] md:w-[600px] md:blur-[120px] dark:bg-blue-500/18"
+				class="pointer-events-none absolute inset-x-0 bottom-0 h-[260px] bg-[linear-gradient(to_top,rgba(59,130,246,0.07)_0%,rgba(59,130,246,0.02)_50%,transparent_100%)] md:inset-x-auto md:-right-48 md:-bottom-48 md:h-[780px] md:w-[1100px] md:bg-[radial-gradient(closest-side,rgba(59,130,246,0.09)_0%,rgba(59,130,246,0.03)_45%,transparent_100%)] dark:bg-[linear-gradient(to_top,rgba(59,130,246,0.12)_0%,rgba(59,130,246,0.04)_50%,transparent_100%)] dark:md:bg-[radial-gradient(closest-side,rgba(59,130,246,0.15)_0%,rgba(59,130,246,0.05)_45%,transparent_100%)]"
 			></div>
 		</div>
 
@@ -136,7 +137,7 @@
 		<main
 			class={showAppChrome
 				? 'relative z-10 mx-auto w-full max-w-5xl flex-1 p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-8'
-				: 'relative z-10 flex w-full flex-1 flex-col'}
+				: 'relative z-30 flex w-full flex-1 flex-col'}
 		>
 			{@render children()}
 		</main>

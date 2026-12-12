@@ -35,6 +35,15 @@ async def get_current_usage(user: CurrentUserDep, session: SessionDep) -> LimitU
     )
 
 
+@router.delete("/current", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_current_limit(user: CurrentUserDep, session: SessionDep) -> None:
+    month = datetime.now(UTC).date().replace(day=1)
+    limit = await limit_crud.get_by_month(session, user.id, month)
+    if limit is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Limit not found")
+    await limit_crud.delete(session, limit)
+
+
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=LimitRead)
 async def create_limit(
     data: LimitCreate, user: CurrentUserDep, session: SessionDep

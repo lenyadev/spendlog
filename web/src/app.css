@@ -6,6 +6,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+	background-repeat: no-repeat;
 	--background: oklch(0.975 0.006 165);
 	--foreground: oklch(0.145 0 0);
 	--card: oklch(1 0 0);
@@ -131,10 +132,12 @@
 	html.dark {
 		background-color: oklch(0.145 0 0);
 	}
-
 	body {
 		@apply bg-background text-foreground;
+		min-height: 100dvh;
+		background-repeat: no-repeat;
 	}
+
 	html {
 		@apply font-sans;
 		background-color: oklch(0.975 0.006 165);

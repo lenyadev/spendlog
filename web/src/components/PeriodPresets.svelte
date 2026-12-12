@@ -8,7 +8,7 @@
 
 	const presets: { id: PeriodPreset; label: string }[] = [
 		{ id: 'today', label: 'Сегодня' },
-		{ id: 'week', label: '7 дней' },
+		{ id: 'week', label: 'Неделя' },
 		{ id: 'month', label: 'Месяц' },
 		{ id: 'prev-month', label: 'Прошлый месяц' }
 	];
