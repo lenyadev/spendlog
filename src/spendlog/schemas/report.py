@@ -30,3 +30,18 @@ class CategoryTotal(BaseModel):
 class CategoryReport(BaseModel):
     items: list[CategoryTotal]
     total: Decimal
+
+
+class AllocationGroupItem(BaseModel):
+    group: CategoryGroup
+    amount: Decimal
+    share: Decimal | None
+    target_share: Decimal
+
+
+class AllocationReportResponse(BaseModel):
+    month: str
+    income: Decimal
+    groups: list[AllocationGroupItem]
+    unallocated_amount: Decimal
+    unallocated_share: Decimal | None
