@@ -48,6 +48,9 @@ select = ["E", "F", "I", "UP"]
 ignore = ["UP037"]
 
 [tool.pytest.ini_options]
+filterwarnings = [
+    "ignore:.*httpx2.*:Warning",
+]
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
