@@ -30,12 +30,19 @@ async def totals_by_category(
     result = await session.execute(stmt)
     return list(result.all())
 
-async def totals_by_group(session: AsyncSession, user_id: int, start: datetime, end: datetime) -> list[Row]:
+
+async def totals_by_group(
+    session: AsyncSession, user_id: int, start: datetime, end: datetime
+) -> list[Row]:
     total_col = func.sum(Transaction.amount).label("total")
     stmt = (
         select(Transaction.type, Category.group, total_col)
         .outerjoin_from(Transaction, Category)
-        .where(Transaction.user_id == user_id, Transaction.date >= start, Transaction.date < end)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.date >= start,
+            Transaction.date < end,
+        )
         .group_by(Transaction.type, Category.group)
     )
     result = await session.execute(stmt)

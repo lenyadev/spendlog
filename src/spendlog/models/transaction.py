@@ -24,8 +24,8 @@ if TYPE_CHECKING:
 
 
 class TransactionType(EnumType):
-    expense = "expense"
-    income = "income"
+    EXPENSE = "expense"
+    INCOME = "income"
 
 
 class Transaction(Base, TimestampMixin):

@@ -64,12 +64,12 @@
 	{#if dash.loading}
 		<div role="status" aria-label="Загрузка" class="grid gap-4">
 			<div class="grid gap-3 sm:grid-cols-3">
-				<Skeleton class="h-[74px] rounded-xl" />
-				<Skeleton class="h-[74px] rounded-xl" />
-				<Skeleton class="h-[74px] rounded-xl" />
+				<Skeleton class="h-[74px] rounded-lg" />
+				<Skeleton class="h-[74px] rounded-lg" />
+				<Skeleton class="h-[74px] rounded-lg" />
 			</div>
-			<Skeleton class="h-48 rounded-xl" />
-			<Skeleton class="h-64 rounded-xl" />
+			<Skeleton class="h-48 rounded-lg" />
+			<Skeleton class="h-64 rounded-lg" />
 		</div>
 	{:else}
 		<div class="grid gap-3 sm:grid-cols-3">
