@@ -1,8 +1,19 @@
 from datetime import UTC, date, datetime, time
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import Row
+
+from spendlog.models.category import CategoryGroup
+from spendlog.schemas.report import AllocationGroupItem, AllocationReportResponse
+from spendlog.schemas.transaction import TransactionType
 from spendlog.settings import get_settings
+
+TARGET_SHARES: dict[CategoryGroup, Decimal] = {
+    CategoryGroup.NEEDS: Decimal("50.0"),
+    CategoryGroup.WANTS: Decimal("30.0"),
+    CategoryGroup.FUTURE: Decimal("20.0"),
+}
 
 
 def month_bounds(
@@ -36,3 +47,45 @@ def calc_usage(
     remaining = limit - spent
     percent_used = ((spent / limit) * 100).quantize(Decimal("0.01"))
     return remaining, percent_used
+
+
+def calc_share(amount: Decimal, income: Decimal) -> Decimal | None:
+    if income <= 0:
+        return None
+
+    share = ((amount / income) * Decimal("100")).quantize(
+        Decimal("0.1"), rounding=ROUND_HALF_UP
+    )
+    return share
+
+
+def build_allocation_report(month: str, rows: list[Row]) -> AllocationReportResponse:
+    income = Decimal("0")
+    unallocated = Decimal("0")
+    by_group: dict[CategoryGroup, Decimal] = {}
+    groups: list[AllocationGroupItem] = []
+    for row in rows:
+        if row.type == TransactionType.INCOME:
+            income += row.total
+        else:
+            if row.group is None:
+                unallocated += row.total
+            else:
+                by_group[row.group] = by_group.get(row.group, Decimal("0")) + row.total
+
+    for group, target_share in TARGET_SHARES.items():
+        amount = by_group.get(group, Decimal("0"))
+        item = AllocationGroupItem(
+            group=group,
+            amount=amount,
+            share=calc_share(amount, income),
+            target_share=target_share,
+        )
+        groups.append(item)
+    return AllocationReportResponse(
+        month=month,
+        income=income,
+        groups=groups,
+        unallocated_amount=unallocated,
+        unallocated_share=calc_share(unallocated, income),
+    )
