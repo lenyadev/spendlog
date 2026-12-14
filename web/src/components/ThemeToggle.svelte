@@ -10,7 +10,7 @@
 </script>
 
 {#if labeled}
-	<Button variant="ghost" class="text-muted-foreground justify-start gap-3" onclick={toggleTheme}>
+	<Button variant="ghost" class="justify-start gap-3 text-muted-foreground" onclick={toggleTheme}>
 		{#if $theme === 'dark'}<Sun class="size-5" />{:else}<Moon class="size-5" />{/if}
 		{$theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
 	</Button>

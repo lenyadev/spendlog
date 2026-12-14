@@ -57,13 +57,13 @@
 	<!-- HERO -->
 	<section class="flex w-full max-w-3xl flex-col items-center text-center">
 		<h1
-			class="rise text-foreground text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-6xl"
+			class="rise text-4xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-6xl"
 		>
 			Вы тратите.
-			<span class="text-primary block">Spendlog считает.</span>
+			<span class="block text-primary">Spendlog считает.</span>
 		</h1>
 
-		<p class="rise text-muted-foreground mt-6 max-w-xl text-lg text-balance [animation-delay:80ms]">
+		<p class="rise mt-6 max-w-xl text-lg text-balance text-muted-foreground [animation-delay:80ms]">
 			Доходы, расходы и лимит на месяц в одном месте. Без таблиц и ручных подсчётов.
 		</p>
 
@@ -115,12 +115,12 @@
 				style="animation-delay: {320 + i * 80}ms"
 			>
 				<div
-					class="bg-primary/10 text-primary mb-5 flex size-14 items-center justify-center rounded-2xl"
+					class="mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
 				>
 					<Icon class="size-7" aria-hidden="true" />
 				</div>
-				<h3 class="text-card-foreground text-xl font-semibold">{title}</h3>
-				<p class="text-muted-foreground mt-3 leading-relaxed">{text}</p>
+				<h3 class="text-xl font-semibold text-card-foreground">{title}</h3>
+				<p class="mt-3 leading-relaxed text-muted-foreground">{text}</p>
 			</Card>
 		{/each}
 	</section>
@@ -132,26 +132,26 @@
 			{#each steps as step, i (step.title)}
 				<li class="flex flex-col items-center text-center">
 					<span
-						class="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-full font-semibold"
+						class="flex size-10 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground"
 					>
 						{i + 1}
 					</span>
 					<h3 class="mt-4 text-lg font-semibold">{step.title}</h3>
-					<p class="text-muted-foreground mt-2">{step.text}</p>
+					<p class="mt-2 text-muted-foreground">{step.text}</p>
 				</li>
 			{/each}
 		</ol>
 	</section>
 
 	<!-- ФУТЕР -->
-	<footer class="text-muted-foreground mt-24 text-center text-sm">
+	<footer class="mt-24 text-center text-sm text-muted-foreground">
 		Учебный проект: FastAPI, PostgreSQL, SvelteKit
 		<span class="mx-1">·</span>
 		<a
 			href="https://github.com/lenyadev/spendlog"
 			target="_blank"
 			rel="noopener noreferrer"
-			class="hover:text-primary underline underline-offset-2 transition-colors"
+			class="underline underline-offset-2 transition-colors hover:text-primary"
 		>
 			Репозиторий на GitHub
 		</a>

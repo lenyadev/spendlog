@@ -12,13 +12,13 @@
 </script>
 
 <div class="flex flex-col items-center gap-3 py-8 text-center">
-	<div class="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-lg">
+	<div class="flex size-12 items-center justify-center rounded-lg bg-muted text-muted-foreground">
 		<Icon class="size-6" aria-hidden="true" />
 	</div>
 	<div class="grid gap-1">
 		<p class="font-medium">{title}</p>
 		{#if description}
-			<p class="text-muted-foreground max-w-sm text-sm">{description}</p>
+			<p class="max-w-sm text-sm text-muted-foreground">{description}</p>
 		{/if}
 	</div>
 	{@render children?.()}

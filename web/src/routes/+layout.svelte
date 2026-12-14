@@ -60,11 +60,11 @@
 		<!-- Сайдбар (десктоп) -->
 		<aside
 			aria-label="Боковое меню"
-			class="border-border/50 bg-card/55 dark:border-border/40 dark:bg-card/40 z-20 hidden overflow-y-auto border-r p-4 shadow-[inset_-1px_0_0_0_rgba(255,255,255,0.6),4px_0_24px_-12px_rgba(0,0,0,0.08)] backdrop-blur-xl backdrop-saturate-150 md:fixed md:inset-y-0 md:left-0 md:flex md:w-60 md:flex-col dark:shadow-[inset_-1px_0_0_0_rgba(255,255,255,0.06)]"
+			class="z-20 hidden overflow-y-auto border-r border-border/50 bg-card/55 p-4 shadow-[inset_-1px_0_0_0_rgba(255,255,255,0.6),4px_0_24px_-12px_rgba(0,0,0,0.08)] backdrop-blur-xl backdrop-saturate-150 md:fixed md:inset-y-0 md:left-0 md:flex md:w-60 md:flex-col dark:border-border/40 dark:bg-card/40 dark:shadow-[inset_-1px_0_0_0_rgba(255,255,255,0.06)]"
 		>
 			<a
 				href={resolve('/(protected)/dashboard')}
-				class="text-primary mb-6 flex items-center gap-2 px-3 text-xl font-semibold"
+				class="mb-6 flex items-center gap-2 px-3 text-xl font-semibold text-primary"
 			>
 				<Logo class="size-6" />
 				Spendlog
@@ -72,7 +72,7 @@
 			{@render navLinks()}
 			<div class="mt-auto grid gap-1">
 				<ThemeToggle labeled />
-				<Button variant="ghost" class="text-muted-foreground justify-start gap-3" onclick={logout}>
+				<Button variant="ghost" class="justify-start gap-3 text-muted-foreground" onclick={logout}>
 					<LogOut class="size-5" />
 					Выйти
 				</Button>
@@ -107,12 +107,12 @@
 		<!-- Шапка (мобильная: логотип + тема + выход) -->
 		{#if showAppChrome}
 			<header
-				class="bg-card/80 sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden"
+				class="sticky top-0 z-20 border-b bg-card/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden"
 			>
 				<div class="flex h-14 items-center justify-between px-4">
 					<a
 						href={resolve('/(protected)/dashboard')}
-						class="text-primary flex items-center gap-2 text-lg font-semibold"
+						class="flex items-center gap-2 text-lg font-semibold text-primary"
 					>
 						<Logo class="size-5" />
 						Spendlog

@@ -52,14 +52,14 @@
 		Фильтры
 		{#if activeCount > 0}
 			<span
-				class="bg-primary text-primary-foreground inline-flex size-5 items-center justify-center rounded-full text-xs font-semibold"
+				class="inline-flex size-5 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
 			>
 				{activeCount}
 			</span>
 		{/if}
 	</Button>
 
-	<span class="text-muted-foreground truncate text-xs tabular-nums">
+	<span class="truncate text-xs text-muted-foreground tabular-nums">
 		{typeLabels[type]}{selectedGroup ? ` · ${selectedGroup.label}` : ''}
 	</span>
 </div>

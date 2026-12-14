@@ -83,10 +83,10 @@
 					</Button>
 				</form>
 			{:else}
-				<p class="text-muted-foreground text-sm">Регистрация отключена</p>
+				<p class="text-sm text-muted-foreground">Регистрация отключена</p>
 			{/if}
 		</Card.Content>
-		<Card.Footer class="text-muted-foreground text-sm">
+		<Card.Footer class="text-sm text-muted-foreground">
 			Уже есть аккаунт?&nbsp;<a
 				href={resolve('/(guest)/login')}
 				class="text-primary hover:underline"

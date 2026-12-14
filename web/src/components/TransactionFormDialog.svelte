@@ -88,7 +88,7 @@
 			ontouchend={handleTouchEnd}
 			class="-mx-6 -mt-6 mb-1 flex cursor-grab touch-none justify-center pt-3 pb-2 active:cursor-grabbing sm:hidden"
 		>
-			<div class="bg-muted-foreground/30 h-1.5 w-10 rounded-full"></div>
+			<div class="h-1.5 w-10 rounded-full bg-muted-foreground/30"></div>
 		</div>
 
 		<Dialog.Header class="text-left">
@@ -113,7 +113,7 @@
 					type="button"
 					variant="ghost"
 					size="sm"
-					class="text-destructive hover:text-destructive hover:bg-destructive/10 w-full justify-start gap-2"
+					class="w-full justify-start gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
 					onclick={handleDeleteClick}
 				>
 					<Trash class="size-4" />

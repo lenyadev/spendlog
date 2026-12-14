@@ -103,7 +103,7 @@
 				type="submit"
 				variant="ghost"
 				size="icon"
-				class="text-success hover:text-success size-9 shrink-0"
+				class="size-9 shrink-0 text-success hover:text-success"
 				aria-label="Сохранить"
 				disabled={saving}
 			>
@@ -113,7 +113,7 @@
 				type="button"
 				variant="ghost"
 				size="icon"
-				class="text-muted-foreground size-9 shrink-0"
+				class="size-9 shrink-0 text-muted-foreground"
 				aria-label="Отмена"
 				onclick={cancelEdit}
 			>
@@ -122,7 +122,7 @@
 		</div>
 	</form>
 	{#if renameError}
-		<p role="alert" class="text-destructive mt-1 text-sm">{renameError}</p>
+		<p role="alert" class="mt-1 text-sm text-destructive">{renameError}</p>
 	{/if}
 {:else}
 	<div class="flex items-center justify-between gap-2">
@@ -132,7 +132,7 @@
 				{@const meta = CATEGORY_GROUP_MAP[category.group]}
 				<Badge
 					variant="outline"
-					class="bg-muted/50 text-muted-foreground shrink-0 gap-1.5 font-normal"
+					class="shrink-0 gap-1.5 bg-muted/50 font-normal text-muted-foreground"
 				>
 					<GroupDot group={category.group} />
 					{meta.label}
@@ -143,7 +143,7 @@
 			<Button
 				variant="ghost"
 				size="icon"
-				class="text-muted-foreground hover:text-foreground size-8"
+				class="size-8 text-muted-foreground hover:text-foreground"
 				aria-label="Редактировать"
 				onclick={startEdit}
 			>
@@ -152,7 +152,7 @@
 			<Button
 				variant="ghost"
 				size="icon"
-				class="text-destructive hover:text-destructive hover:bg-destructive/10 size-8"
+				class="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
 				aria-label="Удалить"
 				onclick={askDelete}
 			>

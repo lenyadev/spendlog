@@ -29,7 +29,7 @@
 
 <!-- Мобильный вид -->
 <div class="md:hidden">
-	<div class="divide-border divide-y">
+	<div class="divide-y divide-border">
 		{#each items as item (item.category_id)}
 			<div class="grid gap-1.5 py-3">
 				<div class="flex items-baseline justify-between gap-2">
@@ -38,14 +38,14 @@
 						<span class="truncate">{item.category_name}</span>
 					</span>
 					<div class="flex shrink-0 items-baseline gap-2 tabular-nums">
-						<span class="text-muted-foreground text-xs">{item.shareLabel}</span>
+						<span class="text-xs text-muted-foreground">{item.shareLabel}</span>
 						<span class="text-sm font-semibold">{item.amountLabel}</span>
 					</div>
 				</div>
 
-				<div class="bg-muted h-1.5 w-full overflow-hidden rounded-full">
+				<div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
 					<div
-						class="bg-primary h-full rounded-full transition-all"
+						class="h-full rounded-full bg-primary transition-all"
 						style="width: {item.sharePercent}%"
 					></div>
 				</div>
@@ -80,13 +80,13 @@
 					</Table.Cell>
 					<Table.Cell>
 						<div class="flex items-center gap-2">
-							<div class="bg-muted h-1.5 w-24 overflow-hidden rounded-full">
+							<div class="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
 								<div
-									class="bg-primary h-full rounded-full"
+									class="h-full rounded-full bg-primary"
 									style="width: {item.sharePercent}%"
 								></div>
 							</div>
-							<span class="text-muted-foreground text-sm tabular-nums">{item.shareLabel}</span>
+							<span class="text-sm text-muted-foreground tabular-nums">{item.shareLabel}</span>
 						</div>
 					</Table.Cell>
 					<Table.Cell class="text-right font-semibold whitespace-nowrap tabular-nums">

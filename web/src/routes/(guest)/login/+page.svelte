@@ -76,7 +76,7 @@
 			</form>
 		</Card.Content>
 		{#if data.registrationEnabled}
-			<Card.Footer class="text-muted-foreground text-sm">
+			<Card.Footer class="text-sm text-muted-foreground">
 				Нет аккаунта?&nbsp;<a
 					href={resolve('/(guest)/register')}
 					class="text-primary hover:underline"

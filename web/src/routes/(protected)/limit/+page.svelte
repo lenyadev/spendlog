@@ -83,7 +83,7 @@
 				{#if limitState.hasLimit}
 					<LimitMeter usage={limitState.usage} />
 				{:else}
-					<p class="text-muted-foreground text-sm">
+					<p class="text-sm text-muted-foreground">
 						Лимит на {formatMonth(limitState.usage.month).toLowerCase()} пока не задан — укажите сумму,
 						чтобы отслеживать остаток бюджета.
 					</p>
@@ -91,7 +91,7 @@
 
 				{#if !limitState.hasLimit || editing}
 					<div
-						class={limitState.hasLimit ? 'border-border/60 grid gap-4 border-t pt-4' : 'grid gap-4'}
+						class={limitState.hasLimit ? 'grid gap-4 border-t border-border/60 pt-4' : 'grid gap-4'}
 						transition:slide={{ duration: 250, easing: cubicOut }}
 					>
 						<LimitForm
@@ -101,12 +101,12 @@
 						/>
 
 						{#if limitState.hasLimit}
-							<div class="border-border/60 border-t pt-3">
+							<div class="border-t border-border/60 pt-3">
 								<Button
 									type="button"
 									variant="ghost"
 									size="sm"
-									class="text-destructive hover:text-destructive hover:bg-destructive/10 gap-2"
+									class="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
 									onclick={askDelete}
 								>
 									<Trash class="size-4" />

@@ -32,7 +32,7 @@
 			{/if}
 		</AlertDialog.Header>
 		{#if error}
-			<p role="alert" class="text-destructive text-sm">{error}</p>
+			<p role="alert" class="text-sm text-destructive">{error}</p>
 		{/if}
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel disabled={busy}>Отмена</AlertDialog.Cancel>

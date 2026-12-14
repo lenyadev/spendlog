@@ -14,7 +14,7 @@
 	<div class="min-w-0">
 		<h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
 		{#if subtitle}
-			<p class="text-muted-foreground mt-1 text-sm sm:text-base">{subtitle}</p>
+			<p class="mt-1 text-sm text-muted-foreground sm:text-base">{subtitle}</p>
 		{/if}
 	</div>
 	{#if actions}
