@@ -10,10 +10,12 @@
 
 	let {
 		report,
-		embedded = false
+		embedded = false,
+		href
 	}: {
 		report: AllocationReport;
 		embedded?: boolean;
+		href?: string;
 	} = $props();
 
 	let helpOpen = $state(false);
@@ -41,13 +43,20 @@
 			<div class="flex items-center gap-2">
 				<span class="flex items-center gap-2 text-base font-semibold">
 					<Scale class="size-5 text-primary" aria-hidden="true" />
-					Бюджет 50 / 30 / 20
+					{#if href}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<a {href} class="after:absolute after:inset-0 focus-visible:outline-none">
+							Бюджет 50 / 30 / 20
+						</a>
+					{:else}
+						<span>Бюджет 50 / 30 / 20</span>
+					{/if}
 				</span>
 				<button
 					type="button"
 					onclick={() => (helpOpen = !helpOpen)}
 					aria-expanded={helpOpen}
-					class="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+					class="relative z-10 inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 				>
 					<Info class="size-3.5" aria-hidden="true" />
 					<span>Что это?</span>
@@ -136,7 +145,9 @@
 		</div>
 
 		<div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-			<p class="text-muted-foreground">Правило 50 / 30 / 20 — просто ориентир.</p>
+			<p class="text-muted-foreground">
+				Правило 50 / 30 / 20 — просто ориентир. Подстраивайте пропорции под себя.
+			</p>
 			{#if hasUnallocated}
 				<p class="text-muted-foreground">
 					Не распределено:
@@ -155,7 +166,11 @@
 		{@render body()}
 	</div>
 {:else}
-	<Card.Root>
+	<Card.Root
+		class={href
+			? 'relative transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md'
+			: ''}
+	>
 		<Card.Content>
 			{@render body()}
 		</Card.Content>

@@ -124,7 +124,7 @@
 		{/if}
 		{#if dash.allocation}
 			<div class="rise [animation-delay:260ms]">
-				<AllocationCard report={dash.allocation} />
+				<AllocationCard report={dash.allocation} href={resolve('/(protected)/analytics')} />
 			</div>
 		{/if}
 
