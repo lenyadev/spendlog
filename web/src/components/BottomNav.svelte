@@ -19,7 +19,7 @@
 
 <nav
 	aria-label="Нижнее меню"
-	class="bg-card fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] select-none md:hidden"
+	class="fixed inset-x-0 bottom-0 z-20 flex border-t bg-card pb-[env(safe-area-inset-bottom)] select-none md:hidden"
 >
 	{#each items as item (item.href)}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->

@@ -79,7 +79,7 @@
 		Фильтры
 		{#if activeCount > 0}
 			<span
-				class="bg-primary text-primary-foreground inline-flex size-5 items-center justify-center rounded-full text-xs font-semibold"
+				class="inline-flex size-5 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
 			>
 				{activeCount}
 			</span>
@@ -87,7 +87,7 @@
 	</Button>
 
 	{#if hasFilters}
-		<Button variant="ghost" size="sm" class="text-muted-foreground gap-1" onclick={onreset}>
+		<Button variant="ghost" size="sm" class="gap-1 text-muted-foreground" onclick={onreset}>
 			<X class="size-3.5" />
 			Сбросить
 		</Button>

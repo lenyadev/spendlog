@@ -4,13 +4,13 @@
 	import AnalyticsBreakdown from '#components/AnalyticsBreakdown.svelte';
 	import AnalyticsFiltersBar from '#components/AnalyticsFiltersBar.svelte';
 	import EmptyState from '#components/EmptyState.svelte';
-	import GroupsSummaryCard from '#components/GroupsSummaryCard.svelte';
 	import ListSkeleton from '#components/ListSkeleton.svelte';
 	import PageHeader from '#components/PageHeader.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import type { TransactionType } from '#lib/api/transactions.js';
 	import { AnalyticsState } from '#lib/state/analytics.svelte.js';
 	import { monthStartDate, todayDate } from '#lib/dates.js';
+	import AllocationCard from '#components/AllocationCard.svelte';
 
 	const stateAnalytics = new AnalyticsState();
 
@@ -19,9 +19,6 @@
 	let type = $state<TransactionType>('expense');
 
 	const invalidPeriod = $derived(!dateFrom || !dateTo || dateFrom > dateTo);
-	const showGroupsCard = $derived(
-		type === 'expense' && !stateAnalytics.groupFilter && stateAnalytics.groupTotals.hasExpenses
-	);
 
 	$effect(() => {
 		if (!invalidPeriod) {
@@ -63,8 +60,8 @@
 						description="Измените даты, группу или тип операций"
 					/>
 				{:else if stateAnalytics.report}
-					{#if showGroupsCard}
-						<GroupsSummaryCard embedded totals={stateAnalytics.groupTotals} {dateFrom} {dateTo} />
+					{#if type === 'expense' && !stateAnalytics.groupFilter && stateAnalytics.allocation}
+						<AllocationCard embedded report={stateAnalytics.allocation} />
 					{/if}
 
 					<AnalyticsBreakdown rows={stateAnalytics.rows} total={stateAnalytics.filteredTotal} />

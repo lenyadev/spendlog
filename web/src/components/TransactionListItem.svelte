@@ -41,7 +41,7 @@
 				{categoryName}
 			</div>
 
-			<div class="text-muted-foreground mt-0.5 flex h-4 items-center gap-1.5 text-xs">
+			<div class="mt-0.5 flex h-4 items-center gap-1.5 text-xs text-muted-foreground">
 				{#if transaction.comment}
 					<span class="truncate">{transaction.comment}</span>
 					<span class="shrink-0">•</span>
@@ -65,7 +65,7 @@
 	<button
 		type="button"
 		onclick={() => onclick(transaction)}
-		class="hover:bg-muted/50 active:bg-muted -mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-3 text-left transition-colors"
+		class="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-3 text-left transition-colors hover:bg-muted/50 active:bg-muted"
 	>
 		{@render content()}
 	</button>

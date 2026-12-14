@@ -100,7 +100,7 @@
 	<Alert message={formError} />
 
 	{#if categories.length === 0}
-		<p class="text-muted-foreground text-sm">
+		<p class="text-sm text-muted-foreground">
 			Сначала создайте категорию на странице
 			<a href={resolve('/(protected)/categories')} class="text-primary hover:underline">
 				Категории
@@ -110,14 +110,14 @@
 
 	<!-- Единый сегментный переключатель Расход / Доход -->
 	<div
-		class="bg-muted border-border/80 relative grid grid-cols-2 rounded-lg border p-1 select-none"
+		class="relative grid grid-cols-2 rounded-lg border border-border/80 bg-muted p-1 select-none"
 		role="group"
 		aria-label="Тип операции"
 	>
 		<!-- Плавающий ползунок -->
 		<div
 			aria-hidden="true"
-			class="bg-background border-border pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg border shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] {type ===
+			class="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg border border-border bg-background shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] {type ===
 			'income'
 				? 'translate-x-full'
 				: 'translate-x-0'}"

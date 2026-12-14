@@ -1,8 +1,11 @@
+import tomllib
 from datetime import timedelta
 from enum import StrEnum
 from functools import lru_cache
 from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 from typing import Literal, Self
+from zoneinfo import ZoneInfo
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -13,7 +16,10 @@ def _get_package_version() -> str:
     try:
         return version("spendlog")
     except PackageNotFoundError:
-        return "0.0.0-dev"
+        path = Path(__file__).resolve().parents[2] / "pyproject.toml"
+        if not path.is_file():
+            return "0.0.0-dev"
+        return tomllib.loads(path.read_text(encoding="utf-8"))["project"]["version"]
 
 
 class LogLevel(StrEnum):
@@ -37,7 +43,7 @@ class Settings(BaseSettings):
     secret_key: str
 
     app_name: str = "Spendlog API"
-    app_env: str = "development"
+    app_env: Literal["dev", "prod"] = "dev"
     app_version: str = Field(default_factory=_get_package_version)
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 14
@@ -46,6 +52,7 @@ class Settings(BaseSettings):
     allow_registration: bool = True
     log_level: LogLevel = LogLevel.INFO
     cors_origins: str = ""
+    default_timezone: ZoneInfo = ZoneInfo("Europe/Moscow")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

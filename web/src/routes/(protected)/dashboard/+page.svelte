@@ -13,7 +13,7 @@
 	import { DashboardState } from '#lib/state/dashboard.svelte.js';
 	import { formatMonth, monthStartDate } from '#lib/dates.js';
 	import { resolve } from '$app/paths';
-	import GroupsSummaryCard from '#components/GroupsSummaryCard.svelte';
+	import AllocationCard from '#components/AllocationCard.svelte';
 
 	const dash = new DashboardState();
 	let createOpen = $state(false);
@@ -36,7 +36,7 @@
 				<Icon class="size-4" aria-hidden="true" />
 			</div>
 			<div class="min-w-0">
-				<p class="text-muted-foreground text-xs">{label}</p>
+				<p class="text-xs text-muted-foreground">{label}</p>
 				<p class="truncate text-lg font-semibold tabular-nums sm:text-xl {tone}">
 					{#if value === null}—{:else}<CountUp {value} />{/if}
 				</p>
@@ -64,12 +64,12 @@
 	{#if dash.loading}
 		<div role="status" aria-label="Загрузка" class="grid gap-4">
 			<div class="grid gap-3 sm:grid-cols-3">
-				<Skeleton class="h-[74px] rounded-xl" />
-				<Skeleton class="h-[74px] rounded-xl" />
-				<Skeleton class="h-[74px] rounded-xl" />
+				<Skeleton class="h-[74px] rounded-lg" />
+				<Skeleton class="h-[74px] rounded-lg" />
+				<Skeleton class="h-[74px] rounded-lg" />
 			</div>
-			<Skeleton class="h-48 rounded-xl" />
-			<Skeleton class="h-64 rounded-xl" />
+			<Skeleton class="h-48 rounded-lg" />
+			<Skeleton class="h-64 rounded-lg" />
 		</div>
 	{:else}
 		<div class="grid gap-3 sm:grid-cols-3">
@@ -108,39 +108,32 @@
 				class="rise group block rounded-xl transition-transform duration-200 [animation-delay:210ms] hover:-translate-y-0.5 focus-visible:outline-none"
 			>
 				<Card.Root
-					class="group-hover:border-primary/40 group-focus-visible:ring-ring transition-colors group-hover:shadow-md group-focus-visible:ring-2"
+					class="transition-colors group-hover:border-primary/40 group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-ring"
 				>
 					<Card.Header>
 						<Card.Title class="flex items-center gap-2">
-							<Gauge class="text-primary size-5" aria-hidden="true" />
+							<Gauge class="size-5 text-primary" aria-hidden="true" />
 							Лимит на месяц
 						</Card.Title>
 					</Card.Header>
 					<Card.Content class="grid gap-4">
 						<LimitMeter usage={dash.usage} />
-						{#if dash.usage.limit === null}
-							<div>
-								<span
-									class="bg-primary text-primary-foreground inline-flex h-8 items-center justify-center rounded-xl px-3 text-xs font-medium shadow-xs"
-								>
-									Задать лимит
-								</span>
-							</div>
-						{/if}
 					</Card.Content>
 				</Card.Root>
 			</a>
 		{/if}
-		<div class="rise [animation-delay:240ms]">
-			<GroupsSummaryCard totals={dash.groupTotals} />
-		</div>
+		{#if dash.allocation}
+			<div class="rise [animation-delay:260ms]">
+				<AllocationCard report={dash.allocation} />
+			</div>
+		{/if}
 
 		<Card.Root
-			class="rise hover:border-primary/40 relative transition-all duration-200 [animation-delay:280ms] hover:-translate-y-0.5 hover:shadow-md"
+			class="rise relative transition-all duration-200 [animation-delay:280ms] hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
 		>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2">
-					<Clock class="text-primary size-5" aria-hidden="true" />
+					<Clock class="size-5 text-primary" aria-hidden="true" />
 					<a
 						href={resolve('/(protected)/transactions')}
 						class="after:absolute after:inset-0 focus-visible:outline-none"
@@ -150,7 +143,7 @@
 				</Card.Title>
 				<Card.Action>
 					<span
-						class="text-muted-foreground group-hover:text-foreground px-2.5 py-1 text-xs font-medium"
+						class="px-2.5 py-1 text-xs font-medium text-muted-foreground group-hover:text-foreground"
 					>
 						Все
 					</span>
@@ -165,7 +158,7 @@
 						</Button>
 					</div>
 				{:else}
-					<div class="divide-border divide-y">
+					<div class="divide-y divide-border">
 						{#each dash.recent as t (t.id)}
 							<TransactionListItem
 								transaction={t}

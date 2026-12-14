@@ -2,10 +2,18 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
+from httpx import Response
+
+from spendlog.models.category import CategoryGroup
+from spendlog.models.transaction import TransactionType
 
 
-async def _get_report(client, headers, **params):
+async def _get_report(client, headers, **params) -> Response:
     return await client.get("/reports/categories", params=params, headers=headers)
+
+
+async def _get_allocation_report(client, headers, **params) -> Response:
+    return await client.get("/reports/allocation", params=params, headers=headers)
 
 
 async def test_empty_period(client, auth_headers):
@@ -317,3 +325,187 @@ async def test_unauthorized(client):
         params={"date_from": "2024-11-01", "date_to": "2024-11-30"},
     )
     assert response.status_code == 401
+
+
+async def test_allocation_report_calculates_shares_and_rounding(
+    client, auth_headers, create_category, create_transaction
+):
+    salary = await create_category(auth_headers, "Salary", None)
+    food = await create_category(auth_headers, "Food", CategoryGroup.NEEDS)
+    gifts = await create_category(auth_headers, "Gifts", CategoryGroup.WANTS)
+    savings = await create_category(auth_headers, "Savings", CategoryGroup.FUTURE)
+
+    await create_transaction(
+        headers=auth_headers,
+        category_id=salary["id"],
+        amount="10000.00",
+        date="2026-05-10T12:00:00+00:00",
+        type=TransactionType.INCOME,
+    )
+    await create_transaction(
+        headers=auth_headers,
+        category_id=food["id"],
+        amount="333.33",
+        date="2026-05-10T12:00:00+00:00",
+    )
+    await create_transaction(
+        headers=auth_headers,
+        category_id=gifts["id"],
+        amount="255.55",
+        date="2026-05-10T12:00:00+00:00",
+    )
+    await create_transaction(
+        headers=auth_headers,
+        category_id=savings["id"],
+        amount="100.00",
+        date="2026-05-10T12:00:00+00:00",
+    )
+
+    allocation_report_response = await _get_allocation_report(
+        client, auth_headers, month="2026-05"
+    )
+    assert allocation_report_response.status_code == 200
+    data = allocation_report_response.json()
+    assert data["month"] == "2026-05"
+    assert data["income"] == "10000.00"
+    assert data["unallocated_amount"] == "0.00"
+    assert data["unallocated_share"] == "0.0"
+
+    groups = {g["group"]: g for g in data["groups"]}
+    assert groups[CategoryGroup.NEEDS] == {
+        "group": "needs",
+        "amount": "333.33",
+        "share": "3.3",
+        "target_share": "50.0",
+    }
+    assert groups[CategoryGroup.WANTS] == {
+        "group": "wants",
+        "amount": "255.55",
+        "share": "2.6",
+        "target_share": "30.0",
+    }
+    assert groups[CategoryGroup.FUTURE] == {
+        "group": "future",
+        "amount": "100.00",
+        "share": "1.0",
+        "target_share": "20.0",
+    }
+
+
+async def test_allocation_report_without_income_returns_null_shares(
+    client, auth_headers, create_category, create_transaction
+):
+    food = await create_category(auth_headers, "Food", CategoryGroup.NEEDS)
+
+    await create_transaction(
+        headers=auth_headers,
+        category_id=food["id"],
+        amount="2000.00",
+        date="2026-05-10T12:00:00+00:00",
+    )
+    allocation_report = await _get_allocation_report(
+        client, auth_headers, month="2026-05"
+    )
+    assert allocation_report.status_code == 200
+    data = allocation_report.json()
+    assert data["income"] == "0.00"
+    assert data["unallocated_share"] is None
+    for group in data["groups"]:
+        assert group["share"] is None
+
+
+async def test_allocation_report_includes_unallocated_expenses(
+    client, auth_headers, create_category, create_transaction
+):
+    food = await create_category(auth_headers, "Food", None)
+    await create_transaction(
+        auth_headers,
+        food["id"],
+        "1000.00",
+        type=TransactionType.INCOME,
+        date="2026-05-10T12:00:00+00:00",
+    )
+    await create_transaction(
+        auth_headers, food["id"], "250.00", date="2026-05-10T12:00:00+00:00"
+    )
+
+    allocation_report = await _get_allocation_report(
+        client, auth_headers, month="2026-05"
+    )
+    assert allocation_report.status_code == 200
+    data = allocation_report.json()
+    assert data["unallocated_amount"] == "250.00"
+    assert data["unallocated_share"] == "25.0"
+
+
+async def test_allocation_report_month_boundaries_respect_timezone(
+    client, auth_headers, create_category, create_transaction
+):
+    life = await create_category(auth_headers, "Life", CategoryGroup.NEEDS)
+    await create_transaction(
+        auth_headers,
+        life["id"],
+        "1000.00",
+        date="2026-06-15T12:00:00+00:00",
+        type=TransactionType.INCOME,
+    )
+
+    await create_transaction(
+        auth_headers, life["id"], "100.00", date="2026-05-31T23:30:00+03:00"
+    )
+    await create_transaction(
+        auth_headers, life["id"], "250.00", date="2026-06-01T00:30:00+03:00"
+    )
+
+    allocation_report_june = await _get_allocation_report(
+        client, auth_headers, month="2026-06"
+    )
+    allocation_report_may = await _get_allocation_report(
+        client, auth_headers, month="2026-05"
+    )
+    assert allocation_report_june.status_code == 200
+    assert allocation_report_may.status_code == 200
+    data_june = allocation_report_june.json()
+    data_may = allocation_report_may.json()
+    groups_june = {g["group"]: g for g in data_june["groups"]}
+    groups_may = {g["group"]: g for g in data_may["groups"]}
+    assert groups_june[CategoryGroup.NEEDS]["amount"] == "250.00"
+    assert groups_june[CategoryGroup.NEEDS]["share"] == "25.0"
+    assert groups_may[CategoryGroup.NEEDS]["amount"] == "100.00"
+
+
+async def test_allocation_report_isolates_other_user_transactions(
+    client, auth_headers, other_auth_headers, create_category, create_transaction
+):
+    food = await create_category(auth_headers, "Food", CategoryGroup.NEEDS)
+    await create_transaction(
+        auth_headers, food["id"], "100.00", date="2026-05-10T12:00:00+00:00"
+    )
+    await create_transaction(
+        auth_headers,
+        food["id"],
+        "100.00",
+        date="2026-05-10T12:00:00+00:00",
+        type=TransactionType.INCOME,
+    )
+
+    user_allocation_report = await _get_allocation_report(
+        client, auth_headers, month="2026-05"
+    )
+    other_user_allocation_report = await _get_allocation_report(
+        client, other_auth_headers, month="2026-05"
+    )
+    assert user_allocation_report.status_code == 200
+    assert other_user_allocation_report.status_code == 200
+
+    other_user_report = other_user_allocation_report.json()
+    groups_other_user = {g["group"]: g for g in other_user_report["groups"]}
+    assert other_user_report["income"] == "0.00"
+    assert groups_other_user[CategoryGroup.NEEDS]["amount"] == "0.00"
+
+
+async def test_allocation_report_invalid_month_returns_422(client, auth_headers):
+    allocation_report = await _get_allocation_report(
+        client, auth_headers, month="2026-13"
+    )
+    assert allocation_report.status_code == 422

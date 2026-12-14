@@ -38,19 +38,19 @@
 <div class="grid gap-6">
 	<div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
 		<div>
-			<p class="text-muted-foreground text-xs sm:text-sm">Потрачено</p>
+			<p class="text-xs text-muted-foreground sm:text-sm">Потрачено</p>
 			<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl">
 				{formatMoney(usage.spent)}
 			</p>
 		</div>
 		<div>
-			<p class="text-muted-foreground text-xs sm:text-sm">Остаток</p>
+			<p class="text-xs text-muted-foreground sm:text-sm">Остаток</p>
 			<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl {remainingColor[status]}">
 				{usage.remaining === null ? '—' : formatMoney(usage.remaining)}
 			</p>
 		</div>
 		<div class="col-span-2 sm:col-span-1">
-			<p class="text-muted-foreground text-xs sm:text-sm">Лимит</p>
+			<p class="text-xs text-muted-foreground sm:text-sm">Лимит</p>
 			<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl">
 				{usage.limit === null ? '—' : formatMoney(usage.limit)}
 			</p>
@@ -60,7 +60,7 @@
 	{#if hasLimit}
 		<div class="grid gap-2">
 			<div
-				class="bg-muted h-3 w-full overflow-hidden rounded-full"
+				class="h-3 w-full overflow-hidden rounded-full bg-muted"
 				role="progressbar"
 				aria-valuemin="0"
 				aria-valuemax="100"
@@ -72,7 +72,7 @@
 					style="width: {barWidth}%"
 				></div>
 			</div>
-			<p class="text-muted-foreground text-sm">
+			<p class="text-sm text-muted-foreground">
 				Использовано {usage.percent_used?.replace('.', ',')}%
 			</p>
 		</div>

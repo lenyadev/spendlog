@@ -36,7 +36,7 @@
 						onedit(t);
 					}
 				}}
-				class="motion-safe:animate-in motion-safe:fade-in cursor-pointer"
+				class="cursor-pointer motion-safe:animate-in motion-safe:fade-in"
 			>
 				<Table.Cell class="whitespace-nowrap">
 					{formatDate(t.date)}
@@ -44,7 +44,7 @@
 				<Table.Cell class="font-medium">
 					{categoryNames.get(t.category_id) ?? '—'}
 				</Table.Cell>
-				<Table.Cell class="text-muted-foreground max-w-xs truncate">
+				<Table.Cell class="max-w-xs truncate text-muted-foreground">
 					{t.comment ?? ''}
 				</Table.Cell>
 				<Table.Cell class="text-right font-semibold whitespace-nowrap tabular-nums">

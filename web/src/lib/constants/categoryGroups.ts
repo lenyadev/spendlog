@@ -38,5 +38,9 @@ export const CATEGORY_GROUP_MAP: Record<CategoryGroup, CategoryGroupMeta> = {
 
 export const CATEGORY_GROUP_OPTIONS: readonly CategoryGroupOption[] = [
 	{ value: '', label: 'Без группы' },
-	...CATEGORY_GROUPS.map(({ value, label, dotClass }) => ({ value, label, dotClass }))
+	...CATEGORY_GROUPS.map(({ value, label, dotClass }) => ({
+		value,
+		label,
+		dotClass
+	}))
 ];

@@ -1,6 +1,6 @@
 [project]
 name = "spendlog"
-version = "1.0.1"
+version = "1.0.2"
 description = "Personal finance tracker"
 readme = "README.md"
 authors = [
@@ -17,6 +17,7 @@ dependencies = [
     "pydantic-settings>=2.16.2",
     "pyjwt>=2.15.1",
     "python-multipart>=0.0.32",
+    "scalar-fastapi>=1.14.0",
     "sqlalchemy[asyncio]>=2.1.6",
     "uvicorn[standard]>=0.34.0",
 ]
@@ -50,7 +51,9 @@ ignore = ["UP037"]
 [tool.pytest.ini_options]
 filterwarnings = [
     "ignore:.*httpx2.*:Warning",
+    "ignore::DeprecationWarning"
 ]
+log_level = "WARNING"
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"

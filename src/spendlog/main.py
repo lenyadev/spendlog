@@ -5,14 +5,22 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from scalar_fastapi import get_scalar_api_reference
 
 from spendlog.logging_config import setup_logging
 from spendlog.routers import all_routers
 from spendlog.settings import get_settings
 
 settings = get_settings()
+is_dev = settings.app_env == "dev"
 logger = setup_logging(settings.log_level)
-app = FastAPI(title=settings.app_name, version=settings.app_version)
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    openapi_url="/openapi.json" if is_dev else None,
+    docs_url=None,
+    redoc_url=None,
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -24,6 +32,13 @@ app.add_middleware(
 
 for router in all_routers:
     app.include_router(router)
+
+
+if app.openapi_url is not None:
+
+    @app.get("/scalar", include_in_schema=False)
+    async def scalar_docs():
+        return get_scalar_api_reference(openapi_url=app.openapi_url, title=app.title)
 
 
 @app.middleware("http")

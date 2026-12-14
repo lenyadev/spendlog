@@ -79,13 +79,13 @@
 		aria-invalid={ariaInvalid}
 		aria-describedby={ariaDescribedby}
 		class={cn(
-			'border-input bg-background ring-offset-background focus-visible:ring-ring dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm shadow-xs transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
+			'flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-xs ring-offset-background transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50',
 			!datePart && 'text-muted-foreground',
 			className
 		)}
 	>
 		<span class="truncate tabular-nums">{displayText}</span>
-		<CalendarIcon class="text-muted-foreground size-4 shrink-0 opacity-60" />
+		<CalendarIcon class="size-4 shrink-0 text-muted-foreground opacity-60" />
 	</Popover.Trigger>
 	<Popover.Content
 		class="max-h-[var(--bits-popover-content-available-height)] w-auto overflow-y-auto p-0"
@@ -100,13 +100,13 @@
 			onValueChange={handleDateSelect}
 		/>
 		{#if withTime}
-			<div class="border-border/60 flex items-center justify-between border-t px-3 py-2.5">
-				<span class="text-muted-foreground text-xs font-medium">Время</span>
+			<div class="flex items-center justify-between border-t border-border/60 px-3 py-2.5">
+				<span class="text-xs font-medium text-muted-foreground">Время</span>
 				<input
 					type="time"
 					value={timePart}
 					onchange={(e) => handleTimeChange(e.currentTarget.value)}
-					class="border-input bg-background/60 rounded-lg border px-2 py-1 text-sm tabular-nums outline-none"
+					class="rounded-lg border border-input bg-background/60 px-2 py-1 text-sm tabular-nums outline-none"
 				/>
 			</div>
 		{/if}

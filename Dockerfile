@@ -28,6 +28,7 @@ RUN groupadd -g 10001 appgroup && \
 COPY --from=builder --chown=appuser:appgroup /app/.venv /app/.venv
 
 COPY --chown=appuser:appgroup src/ ./src/
+COPY --chown=appuser:appgroup pyproject.toml ./
 COPY --chown=appuser:appgroup alembic.ini ./
 COPY --chown=appuser:appgroup migrations/ ./migrations/
 

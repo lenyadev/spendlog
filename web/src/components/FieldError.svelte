@@ -6,5 +6,5 @@
 </script>
 
 {#if message}
-	<p transition:slide={{ duration: 180 }} {id} class="text-destructive text-sm">{message}</p>
+	<p transition:slide={{ duration: 180 }} {id} class="text-sm text-destructive">{message}</p>
 {/if}

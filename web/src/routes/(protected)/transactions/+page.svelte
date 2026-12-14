@@ -128,7 +128,7 @@
 					</EmptyState>
 				{/if}
 			{:else if tx.items.length > 0}
-				<div class="divide-border divide-y md:hidden">
+				<div class="divide-y divide-border md:hidden">
 					{#each tx.items as t (t.id)}
 						<TransactionListItem
 							transaction={t}
@@ -145,7 +145,7 @@
 
 			{#if tx.total > 0 && !tx.error}
 				<div class="flex items-center justify-between pt-1">
-					<span class="text-muted-foreground text-sm">{from}–{to} из {tx.total}</span>
+					<span class="text-sm text-muted-foreground">{from}–{to} из {tx.total}</span>
 					<div class="flex gap-2">
 						<Button variant="outline" size="sm" onclick={prev} disabled={!hasPrev || tx.loading}>
 							<ChevronLeft class="size-4" />

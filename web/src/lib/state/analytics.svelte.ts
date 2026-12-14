@@ -1,11 +1,16 @@
-import { getCategoriesReport, type CategoryReport } from '#lib/api/reports.js';
+import {
+	getAllocationReport,
+	getCategoriesReport,
+	type AllocationReport,
+	type CategoryReport
+} from '#lib/api/reports.js';
 import type { CategoryGroup } from '#lib/api/categories.js';
 import type { TransactionType } from '#lib/api/transactions.js';
 import { fromCents, toCents } from '#lib/money.js';
-import { calculateGroupTotals } from '#lib/groupTotals.js';
 
 export class AnalyticsState {
 	#report = $state<CategoryReport | null>(null);
+	#allocation = $state<AllocationReport | null>(null);
 	#loading = $state(true);
 	#error = $state('');
 	#lastRequest = 0;
@@ -15,14 +20,15 @@ export class AnalyticsState {
 	get report() {
 		return this.#report;
 	}
+	get allocation() {
+		return this.#allocation;
+	}
 	get loading() {
 		return this.#loading;
 	}
 	get error() {
 		return this.#error;
 	}
-
-	readonly groupTotals = $derived(calculateGroupTotals(this.#report?.items ?? []));
 
 	readonly rows = $derived.by(() => {
 		if (!this.#report) return [];
@@ -51,14 +57,20 @@ export class AnalyticsState {
 		this.#loading = true;
 		this.#error = '';
 
+		const month = from.slice(0, 7);
+
 		try {
-			const result = await getCategoriesReport({
-				date_from: from,
-				date_to: to,
-				type
-			});
+			const [categoryResult, allocationResult] = await Promise.all([
+				getCategoriesReport({
+					date_from: from,
+					date_to: to,
+					type
+				}),
+				getAllocationReport(month)
+			]);
 			if (id !== this.#lastRequest) return;
-			this.#report = result;
+			this.#report = categoryResult;
+			this.#allocation = allocationResult;
 		} catch {
 			if (id !== this.#lastRequest) return;
 			this.#error = 'Не удалось загрузить отчёт';

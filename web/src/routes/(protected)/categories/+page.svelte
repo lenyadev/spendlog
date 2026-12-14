@@ -54,7 +54,7 @@
 				<ul class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
 					{#each catState.sorted as category (category.id)}
 						<li
-							class="bg-card hover:border-primary/40 hover:bg-muted/40 rounded-xl border px-3.5 py-2.5 transition-colors select-none"
+							class="rounded-xl border bg-card px-3.5 py-2.5 transition-colors select-none hover:border-primary/40 hover:bg-muted/40"
 							animate:flip={{ duration: dur(250), easing: cubicOut }}
 							transition:scale={{ duration: dur(200), start: 0.94, easing: cubicOut }}
 						>
