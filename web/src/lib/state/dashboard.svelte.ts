@@ -1,7 +1,11 @@
 import { toast } from 'svelte-sonner';
 import { SvelteMap } from 'svelte/reactivity';
 import { getCurrentUsage, type LimitUsage } from '#lib/api/limits.js';
-import { getCategoriesReport, type CategoryReport } from '#lib/api/reports.js';
+import {
+	getAllocationReport,
+	getCategoriesReport,
+	type AllocationReport
+} from '#lib/api/reports.js';
 import {
 	listTransactions,
 	createTransaction,
@@ -11,13 +15,12 @@ import {
 import { listCategories, type Category } from '#lib/api/categories.js';
 import { fromCents, toCents } from '#lib/money.js';
 import { monthStartDate, todayDate } from '#lib/dates.js';
-import { calculateGroupTotals } from '#lib/groupTotals.ts';
 
 export class DashboardState {
 	#usage = $state<LimitUsage | null>(null);
 	#expense = $state<string | null>(null);
-	#expenseItems = $state<CategoryReport['items']>([]);
 	#income = $state<string | null>(null);
+	#allocation = $state<AllocationReport | null>(null);
 	#recent = $state<Transaction[]>([]);
 	#categories = $state<Category[]>([]);
 	#loading = $state(true);
@@ -30,13 +33,11 @@ export class DashboardState {
 	get expense() {
 		return this.#expense;
 	}
-
-	get expenseItems() {
-		return this.#expenseItems;
-	}
-
 	get income() {
 		return this.#income;
+	}
+	get allocation() {
+		return this.#allocation;
 	}
 	get recent() {
 		return this.#recent;
@@ -61,8 +62,6 @@ export class DashboardState {
 
 	readonly balanceNegative = $derived(!!this.balance?.startsWith('-'));
 
-	readonly groupTotals = $derived(calculateGroupTotals(this.#expenseItems));
-
 	async load(silent = false) {
 		const id = ++this.#lastRequest;
 		if (!silent) this.#loading = true;
@@ -78,21 +77,20 @@ export class DashboardState {
 			getCategoriesReport({ ...period, type: 'expense' }),
 			getCategoriesReport({ ...period, type: 'income' }),
 			listTransactions({ limit: 5 }),
-			listCategories()
+			listCategories(),
+			getAllocationReport()
 		]);
 
 		if (id !== this.#lastRequest) return;
 
 		if (results[0].status === 'fulfilled') this.#usage = results[0].value;
-
-		if (results[0].status === 'fulfilled') this.#usage = results[0].value;
 		if (results[1].status === 'fulfilled') {
 			this.#expense = results[1].value.total;
-			this.#expenseItems = results[1].value.items;
 		}
 		if (results[2].status === 'fulfilled') this.#income = results[2].value.total;
 		if (results[3].status === 'fulfilled') this.#recent = results[3].value.items;
 		if (results[4].status === 'fulfilled') this.#categories = results[4].value;
+		if (results[5].status === 'fulfilled') this.#allocation = results[5].value;
 
 		if (results.some((r) => r.status === 'rejected')) {
 			this.#error = 'Часть данных не удалось загрузить';
