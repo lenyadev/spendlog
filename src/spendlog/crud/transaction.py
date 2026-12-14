@@ -39,7 +39,7 @@ async def sum_expenses(
 ) -> Decimal:
     stmt = select(func.coalesce(func.sum(Transaction.amount), 0)).where(
         Transaction.user_id == user_id,
-        Transaction.type == TransactionType.expense,
+        Transaction.type == TransactionType.EXPENSE,
         Transaction.date >= start,
         Transaction.date < end,
     )

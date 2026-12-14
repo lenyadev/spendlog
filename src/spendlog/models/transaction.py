@@ -2,17 +2,19 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from enum import Enum as EnumType
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
-    Enum,
     ForeignKey,
     Index,
     Numeric,
     String,
+)
+from sqlalchemy import (
+    Enum as SQLEnum,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -23,7 +25,7 @@ if TYPE_CHECKING:
     from spendlog.models.user import User
 
 
-class TransactionType(EnumType):
+class TransactionType(StrEnum):
     EXPENSE = "expense"
     INCOME = "income"
 
@@ -40,7 +42,14 @@ class Transaction(Base, TimestampMixin):
     category_id: Mapped[int] = mapped_column(
         ForeignKey("categories.id", ondelete="RESTRICT")
     )
-    type: Mapped[TransactionType] = mapped_column(Enum(TransactionType))
+    type: Mapped[TransactionType] = mapped_column(
+        SQLEnum(
+            TransactionType,
+            name="transactiontype",
+            native_enum=True,
+            values_callable=lambda obj: [e.value for e in obj],
+        )
+    )
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     date: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     comment: Mapped[str | None] = mapped_column(String(255), nullable=True)

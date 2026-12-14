@@ -149,7 +149,7 @@ async def test_delete_category_with_transactions(
         Transaction(
             user_id=user.id,
             category_id=category["id"],
-            type=TransactionType.expense,
+            type=TransactionType.EXPENSE,
             amount=Decimal("10.00"),
             date=datetime.now(UTC),
         )

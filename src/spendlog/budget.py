@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
@@ -7,7 +7,6 @@ from sqlalchemy import Row
 from spendlog.models.category import CategoryGroup
 from spendlog.schemas.report import AllocationGroupItem, AllocationReportResponse
 from spendlog.schemas.transaction import TransactionType
-from spendlog.settings import get_settings
 
 TARGET_SHARES: dict[CategoryGroup, Decimal] = {
     CategoryGroup.NEEDS: Decimal("50.0"),
@@ -17,11 +16,15 @@ TARGET_SHARES: dict[CategoryGroup, Decimal] = {
 
 
 def month_bounds(
-    month: str | None = None, tz: ZoneInfo | None = None
+    month: str | date | None = None, tz: ZoneInfo | timezone = UTC
 ) -> tuple[datetime, datetime]:
-    tz = tz or get_settings().default_timezone
-    if month is not None:
+    if isinstance(month, date):
+        year = month.year
+        month_num = month.month
+
+    elif isinstance(month, str):
         year, month_num = map(int, month.split("-"))
+
     else:
         now = datetime.now(tz)
         year = now.year
@@ -60,8 +63,8 @@ def calc_share(amount: Decimal, income: Decimal) -> Decimal | None:
 
 
 def build_allocation_report(month: str, rows: list[Row]) -> AllocationReportResponse:
-    income = Decimal("0")
-    unallocated = Decimal("0")
+    income = Decimal("0.00")
+    unallocated = Decimal("0.00")
     by_group: dict[CategoryGroup, Decimal] = {}
     groups: list[AllocationGroupItem] = []
     for row in rows:
@@ -74,7 +77,7 @@ def build_allocation_report(month: str, rows: list[Row]) -> AllocationReportResp
                 by_group[row.group] = by_group.get(row.group, Decimal("0")) + row.total
 
     for group, target_share in TARGET_SHARES.items():
-        amount = by_group.get(group, Decimal("0"))
+        amount = by_group.get(group, Decimal("0.00"))
         item = AllocationGroupItem(
             group=group,
             amount=amount,

@@ -1,11 +1,19 @@
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Query
 
+from spendlog.budget import build_allocation_report, month_bounds
 from spendlog.crud import report as report_crud
 from spendlog.dependencies import CurrentUserDep, SessionDep
-from spendlog.schemas.report import CategoryReport, CategoryTotal, ReportFilters
+from spendlog.schemas.report import (
+    AllocationReportResponse,
+    CategoryReport,
+    CategoryTotal,
+    ReportFilters,
+)
+from spendlog.settings import get_settings
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -28,3 +36,16 @@ async def get_categories_report(
     ]
     total = sum((item.total for item in items), Decimal("0.00"))
     return CategoryReport(items=items, total=total)
+
+
+@router.get("/allocation", response_model=AllocationReportResponse)
+async def get_allocation_report(
+    session: SessionDep,
+    user: CurrentUserDep,
+    month: str | None = Query(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
+) -> AllocationReportResponse:
+    settings = get_settings()
+    resolved_month = month or datetime.now(settings.default_timezone).strftime("%Y-%m")
+    start, end = month_bounds(resolved_month, tz=settings.default_timezone)
+    rows = await report_crud.totals_by_group(session, user.id, start, end)
+    return build_allocation_report(resolved_month, rows)
