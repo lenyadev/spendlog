@@ -31,7 +31,7 @@ target_metadata = Base.metadata
 # ... etc.
 
 
-def get_database_url() -> str:
+def get_database_url() -> str | None:
     return get_settings().database_url
 
 
