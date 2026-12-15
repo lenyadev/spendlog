@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ChartColumn } from '@lucide/svelte';
 	import Alert from '#components/Alert.svelte';
+	import AllocationCard from '#components/AllocationCard.svelte';
 	import AnalyticsBreakdown from '#components/AnalyticsBreakdown.svelte';
 	import AnalyticsFiltersBar from '#components/AnalyticsFiltersBar.svelte';
 	import EmptyState from '#components/EmptyState.svelte';
@@ -10,7 +11,6 @@
 	import type { TransactionType } from '#lib/api/transactions.js';
 	import { AnalyticsState } from '#lib/state/analytics.svelte.js';
 	import { monthStartDate, todayDate } from '#lib/dates.js';
-	import AllocationCard from '#components/AllocationCard.svelte';
 
 	const stateAnalytics = new AnalyticsState();
 
@@ -19,6 +19,9 @@
 	let type = $state<TransactionType>('expense');
 
 	const invalidPeriod = $derived(!dateFrom || !dateTo || dateFrom > dateTo);
+	const isMonthPeriod = $derived(
+		dateFrom.endsWith('-01') && dateFrom.slice(0, 7) === dateTo.slice(0, 7)
+	);
 
 	$effect(() => {
 		if (!invalidPeriod) {
@@ -33,6 +36,10 @@
 
 <div class="grid gap-4 md:gap-6">
 	<PageHeader title="Аналитика" subtitle="Куда уходят деньги за выбранный период" />
+
+	{#if !invalidPeriod && !stateAnalytics.loading && type === 'expense' && !stateAnalytics.groupFilter && isMonthPeriod && stateAnalytics.allocation}
+		<AllocationCard report={stateAnalytics.allocation} />
+	{/if}
 
 	<Card.Root>
 		<Card.Content class="grid gap-4">
@@ -60,10 +67,6 @@
 						description="Измените даты, группу или тип операций"
 					/>
 				{:else if stateAnalytics.report}
-					{#if type === 'expense' && !stateAnalytics.groupFilter && stateAnalytics.allocation}
-						<AllocationCard embedded report={stateAnalytics.allocation} />
-					{/if}
-
 					<AnalyticsBreakdown rows={stateAnalytics.rows} total={stateAnalytics.filteredTotal} />
 				{/if}
 			{/if}

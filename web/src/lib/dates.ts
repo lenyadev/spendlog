@@ -85,3 +85,8 @@ export function presetRange(
 			};
 	}
 }
+
+/** Последний день месяца: "2026-11-30" (учитывает 28/29/30/31 и високосные годы) */
+export function monthEndDate(now: Date = new Date()): string {
+	return toDateInput(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+}
