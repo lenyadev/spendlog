@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Alert from './Alert.svelte';
-	import type { LimitUsage } from '#lib/api/limits.js';
 	import { formatMoney } from '#lib/money.js';
 	import { monthEndDate, monthStartDate, todayDate } from '#lib/dates.js';
 	import {
@@ -11,7 +10,14 @@
 		type PaceKind
 	} from '#lib/pace.js';
 
-	type Props = { usage: LimitUsage };
+	export type MeterUsage = {
+		limit: string | null;
+		spent: string;
+		remaining: string | null;
+		percent_used: string | null;
+	};
+
+	type Props = { usage: MeterUsage };
 	let { usage }: Props = $props();
 
 	const hasLimit = $derived(usage.limit !== null);

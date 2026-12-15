@@ -40,3 +40,17 @@ export function fromCents(cents: bigint): string {
 	const fraction = (abs % 100n).toString().padStart(2, '0');
 	return `${negative ? '-' : ''}${whole}.${fraction}`;
 }
+
+/** Форматирует числовую строку при вводе: "15000.5" -> "15 000,5" */
+export function formatAmountInput(raw: string): string {
+	const cleaned = raw.replace(/[\s\u00A0]/g, '').replace('.', ',');
+	if (!cleaned) return '';
+	if (!/^\d*(,\d*)?$/.test(cleaned)) return raw;
+
+	const commaIndex = cleaned.indexOf(',');
+	const intPart = commaIndex >= 0 ? cleaned.slice(0, commaIndex) : cleaned;
+	const fracPart = commaIndex >= 0 ? cleaned.slice(commaIndex + 1) : '';
+	const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+
+	return commaIndex >= 0 ? `${grouped},${fracPart}` : grouped;
+}

@@ -84,6 +84,26 @@ async def count_for_user(
     return result or 0
 
 
+async def expense_by_category(
+    session: AsyncSession, user_id: int, start: datetime, end: datetime
+) -> dict[int, Decimal]:
+    stmt = (
+        select(
+            Transaction.category_id,
+            func.coalesce(func.sum(Transaction.amount), 0).label("total"),
+        )
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.type == TransactionType.EXPENSE,
+            Transaction.date >= start,
+            Transaction.date < end,
+        )
+        .group_by(Transaction.category_id)
+    )
+    result = await session.execute(stmt)
+    return {row.category_id: Decimal(row.total) for row in result.all()}
+
+
 async def create(
     session: AsyncSession, user_id: int, data: TransactionCreate
 ) -> Transaction:
