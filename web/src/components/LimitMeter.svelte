@@ -2,6 +2,14 @@
 	import Alert from './Alert.svelte';
 	import type { LimitUsage } from '#lib/api/limits.js';
 	import { formatMoney } from '#lib/money.js';
+	import { monthEndDate, monthStartDate, todayDate } from '#lib/dates.js';
+	import {
+		calcMonthShare,
+		dailyAllowance,
+		formatWholeRubles,
+		paceStatus,
+		type PaceKind
+	} from '#lib/pace.js';
 
 	type Props = { usage: LimitUsage };
 	let { usage }: Props = $props();
@@ -13,6 +21,19 @@
 	const status = $derived<'ok' | 'warn' | 'over'>(
 		overspent ? 'over' : percent >= 80 ? 'warn' : 'ok'
 	);
+
+	const today = $derived(todayDate());
+	const monthStart = $derived(monthStartDate());
+	const monthEnd = $derived(monthEndDate());
+
+	const allowance = $derived(dailyAllowance(usage.remaining, today, monthEnd));
+	const pace = $derived(paceStatus(percent / 100, calcMonthShare(monthStart, today, monthEnd)));
+
+	const paceBadgeClass: Record<PaceKind, string> = {
+		'on-track': 'bg-primary/10 text-primary',
+		ahead: 'bg-warning/15 text-warning',
+		'far-ahead': 'bg-destructive/10 text-destructive'
+	};
 
 	const barColor = {
 		ok: 'bg-primary',
@@ -72,10 +93,32 @@
 					style="width: {barWidth}%"
 				></div>
 			</div>
-			<p class="text-sm text-muted-foreground">
-				Использовано {usage.percent_used?.replace('.', ',')}%
-			</p>
+			<div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+				<span class="text-muted-foreground">
+					Использовано {usage.percent_used?.replace('.', ',')}%
+				</span>
+				<span
+					class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium {paceBadgeClass[
+						pace.kind
+					]}"
+				>
+					{pace.label}
+				</span>
+			</div>
 		</div>
+
+		{#if allowance !== null}
+			<div class="rounded-lg border bg-muted/35 px-3.5 py-2.5 text-sm">
+				{#if overspent || allowance === '0.00'}
+					<span class="text-muted-foreground">Свободный остаток на день исчерпан.</span>
+				{:else}
+					<span class="text-muted-foreground">Можно тратить около </span>
+					<span class="font-semibold tabular-nums">{formatWholeRubles(allowance)}</span>
+					<span class="text-muted-foreground"> в день</span>
+				{/if}
+			</div>
+		{/if}
+
 		<Alert {message} kind={messageKind} />
 	{:else}
 		<p class="text-muted-foreground">На этот месяц лимит не задан.</p>
