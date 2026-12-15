@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Pencil, Trash } from '@lucide/svelte';
+	import { fade, slide } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import Alert from '#components/Alert.svelte';
+	import CategoryLimitsSection from '#components/CategoryLimitsSection.svelte';
 	import ConfirmDialog from '#components/ConfirmDialog.svelte';
 	import LimitForm from '#components/LimitForm.svelte';
 	import LimitMeter from '#components/LimitMeter.svelte';
@@ -9,41 +12,65 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { LimitState } from '#lib/state/limit.svelte.js';
+	import type { BudgetLimitItem } from '#lib/api/budgets.js';
+	import { BudgetsState } from '#lib/state/budgets.svelte.js';
 	import { formatMonth } from '#lib/dates.js';
-	import { fade, slide } from 'svelte/transition';
-	import { cubicOut } from 'svelte/easing';
 
-	const limitState = new LimitState();
+	const budgetsState = new BudgetsState();
 
-	let editing = $state(false);
+	let editingOverall = $state(false);
 	let deleteOpen = $state(false);
+	let deleteTarget = $state<'overall' | BudgetLimitItem | null>(null);
 	let removing = $state(false);
 	let deleteError = $state('');
 
 	onMount(() => {
-		void limitState.load();
+		void budgetsState.load();
 	});
 
-	async function handleSave(amount: string) {
-		await limitState.save(amount);
-		editing = false;
+	async function handleSaveOverall(amount: string) {
+		await budgetsState.saveOverall(amount);
+		editingOverall = false;
 	}
 
-	function askDelete() {
+	function askDeleteOverall() {
 		deleteError = '';
+		deleteTarget = 'overall';
 		deleteOpen = true;
 	}
 
+	function askDeleteCategory(item: BudgetLimitItem) {
+		deleteError = '';
+		deleteTarget = item;
+		deleteOpen = true;
+	}
+
+	const deleteTitle = $derived(
+		deleteTarget === 'overall'
+			? 'Удалить лимит на месяц?'
+			: `Удалить ограничение для «${deleteTarget?.category_name ?? ''}»?`
+	);
+	const deleteDescription = $derived(
+		deleteTarget === 'overall'
+			? 'Контроль общего остатка отключится, пока вы не зададите новую сумму.'
+			: 'Отслеживание расхода по этой категории отключится, но операции сохранятся.'
+	);
+
 	async function confirmDelete() {
+		if (!deleteTarget) return;
 		deleteError = '';
 		removing = true;
 		try {
-			await limitState.remove();
+			if (deleteTarget === 'overall') {
+				await budgetsState.removeOverall();
+				editingOverall = false;
+			} else if (deleteTarget.category_id !== null) {
+				await budgetsState.removeCategory(deleteTarget.category_id);
+			}
 			deleteOpen = false;
-			editing = false;
+			deleteTarget = null;
 		} catch {
-			deleteError = 'Не удалось удалить лимит';
+			deleteError = 'Не удалось удалить';
 		} finally {
 			removing = false;
 		}
@@ -58,73 +85,84 @@
 	<div class="flex flex-wrap items-start justify-between gap-4 sm:items-center">
 		<PageHeader
 			title="Лимит"
-			subtitle={limitState.usage
-				? `${formatMonth(limitState.usage.month)}: контролируйте расходы`
-				: 'Контролируйте расходы в текущем месяце'}
+			subtitle={budgetsState.month
+				? `${formatMonth(budgetsState.month)}: контроль расходов`
+				: 'Контроль расходов за месяц'}
 		/>
 
-		{#if limitState.hasLimit && !editing}
+		{#if budgetsState.hasOverallLimit && !editingOverall}
 			<div in:fade={{ duration: 150 }}>
-				<Button class="gap-2" variant="secondary" onclick={() => (editing = true)}>
+				<Button class="gap-2" variant="secondary" onclick={() => (editingOverall = true)}>
 					<Pencil class="size-4" />
-					Изменить лимит
+					Изменить лимит на месяц
 				</Button>
 			</div>
 		{/if}
 	</div>
 
-	<Card.Root>
-		<Card.Content class="grid gap-5">
-			<Alert message={limitState.error} />
+	<Alert message={budgetsState.error} />
 
-			{#if limitState.loading}
-				<Skeleton class="h-32 w-full rounded-xl" />
-			{:else if limitState.usage}
-				{#if limitState.hasLimit}
-					<LimitMeter usage={limitState.usage} />
+	{#if budgetsState.loading}
+		<Skeleton class="h-36 w-full rounded-xl" />
+		<Skeleton class="h-48 w-full rounded-xl" />
+	{:else if budgetsState.overview}
+		<Card.Root>
+			<Card.Content class="grid gap-5">
+				{#if budgetsState.overall}
+					<LimitMeter usage={budgetsState.overall} />
 				{:else}
 					<p class="text-sm text-muted-foreground">
-						Лимит на {formatMonth(limitState.usage.month).toLowerCase()} пока не задан — укажите сумму,
-						чтобы отслеживать остаток бюджета.
+						Бюджет на {formatMonth(budgetsState.overview.month).toLowerCase()} пока не задан — укажите
+						сумму, чтобы следить за остатком.
 					</p>
 				{/if}
 
-				{#if !limitState.hasLimit || editing}
+				{#if !budgetsState.hasOverallLimit || editingOverall}
 					<div
-						class={limitState.hasLimit ? 'grid gap-4 border-t border-border/60 pt-4' : 'grid gap-4'}
+						class={budgetsState.hasOverallLimit
+							? 'grid gap-4 border-t border-border/60 pt-4'
+							: 'grid gap-4'}
 						transition:slide={{ duration: 250, easing: cubicOut }}
 					>
 						<LimitForm
-							current={limitState.usage.limit}
-							onsubmit={handleSave}
-							oncancel={limitState.hasLimit ? () => (editing = false) : undefined}
+							current={budgetsState.overall?.limit ?? null}
+							onsubmit={handleSaveOverall}
+							oncancel={budgetsState.hasOverallLimit ? () => (editingOverall = false) : undefined}
 						/>
 
-						{#if limitState.hasLimit}
+						{#if budgetsState.hasOverallLimit}
 							<div class="border-t border-border/60 pt-3">
 								<Button
 									type="button"
 									variant="ghost"
 									size="sm"
 									class="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
-									onclick={askDelete}
+									onclick={askDeleteOverall}
 								>
 									<Trash class="size-4" />
-									Удалить лимит
+									Удалить
 								</Button>
 							</div>
 						{/if}
 					</div>
 				{/if}
-			{/if}
-		</Card.Content>
-	</Card.Root>
+			</Card.Content>
+		</Card.Root>
+
+		<CategoryLimitsSection
+			items={budgetsState.categoryLimits}
+			categories={budgetsState.categories}
+			availableCategories={budgetsState.availableCategories}
+			onsave={(categoryId, amount) => budgetsState.saveCategory(categoryId, amount)}
+			onaskdelete={askDeleteCategory}
+		/>
+	{/if}
 </div>
 
 <ConfirmDialog
 	bind:open={deleteOpen}
-	title="Удалить лимит на текущий месяц?"
-	description="Прогресс-бар и контроль остатка бюджета отключатся, пока вы не зададите новый лимит."
+	title={deleteTitle}
+	description={deleteDescription}
 	busy={removing}
 	error={deleteError}
 	onconfirm={confirmDelete}

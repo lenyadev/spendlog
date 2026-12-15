@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { cn, type WithElementRef } from '#lib/utils.js';
+	import { formatAmountInput } from '#lib/money.js';
 	import type { HTMLInputAttributes, HTMLInputTypeAttribute } from 'svelte/elements';
 
 	type InputType = Exclude<HTMLInputTypeAttribute, 'file'>;
@@ -16,8 +18,52 @@
 		files = $bindable(),
 		class: className,
 		'data-slot': dataSlot = 'input',
+		oninput,
 		...restProps
 	}: Props = $props();
+
+	const isDecimal = $derived(restProps.inputmode === 'decimal');
+
+	// Форматируем начальное/программно переданное значение (например, при редактировании)
+	$effect(() => {
+		if (!isDecimal || typeof value !== 'string' || !value) return;
+		const formatted = formatAmountInput(value);
+		if (formatted !== value) {
+			value = formatted;
+		}
+	});
+
+	async function handleInput(event: Event & { currentTarget: HTMLInputElement }) {
+		if (isDecimal) {
+			const input = event.currentTarget;
+			const raw = input.value;
+			const cursor = input.selectionStart ?? raw.length;
+			const meaningfulBefore = raw.slice(0, cursor).replace(/[\s\u00A0]/g, '').length;
+
+			const formatted = formatAmountInput(raw);
+			if (formatted !== raw) {
+				value = formatted;
+				input.value = formatted;
+
+				await tick();
+				let count = 0;
+				let nextPos = formatted.length;
+				for (let i = 0; i < formatted.length; i++) {
+					if (!/[\s\u00A0]/.test(formatted[i])) {
+						count++;
+					}
+					if (count >= meaningfulBefore) {
+						nextPos = i + 1;
+						break;
+					}
+				}
+				if (meaningfulBefore === 0) nextPos = 0;
+				input.setSelectionRange(nextPos, nextPos);
+			}
+		}
+
+		oninput?.(event);
+	}
 </script>
 
 {#if type === 'file'}
@@ -43,6 +89,7 @@
 		)}
 		{type}
 		bind:value
+		oninput={handleInput}
 		{...restProps}
 	/>
 {/if}
