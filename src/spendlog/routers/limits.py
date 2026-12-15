@@ -7,7 +7,7 @@ from spendlog.budget import calc_usage, month_bounds
 from spendlog.crud import limit as limit_crud
 from spendlog.crud import transaction as transaction_crud
 from spendlog.dependencies import CurrentUserDep, SessionDep
-from spendlog.models import MonthlyLimit
+from spendlog.models import BudgetLimit
 from spendlog.schemas.limit import LimitCreate, LimitRead, LimitUpdate, LimitUsage
 
 router = APIRouter(prefix="/limits", tags=["limits"])
@@ -47,7 +47,7 @@ async def delete_current_limit(user: CurrentUserDep, session: SessionDep) -> Non
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=LimitRead)
 async def create_limit(
     data: LimitCreate, user: CurrentUserDep, session: SessionDep
-) -> MonthlyLimit:
+) -> BudgetLimit:
     try:
         return await limit_crud.create(session, user.id, data.month, data.amount)
     except IntegrityError:
@@ -60,7 +60,7 @@ async def create_limit(
 @router.put("", response_model=LimitRead)
 async def update_limit(
     data: LimitUpdate, user: CurrentUserDep, session: SessionDep
-) -> MonthlyLimit:
+) -> BudgetLimit:
     limit = await limit_crud.get_by_month(session, user.id, data.month)
     if limit is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Limit not found")
