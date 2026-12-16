@@ -17,7 +17,7 @@ from spendlog.db import get_session
 from spendlog.main import app
 from spendlog.models import RefreshToken
 from spendlog.models.base import Base
-from spendlog.models.category import CategoryGroup
+from spendlog.models.category import CategoryGroup, CategoryIcon
 from spendlog.security import create_refresh_token
 from spendlog.settings import get_settings
 
@@ -293,11 +293,17 @@ def make_transaction_payload() -> TransactionPayloadFactory:
 @pytest.fixture
 def create_category(client: AsyncClient):
     async def _create_category(
-        headers: dict[str, str], name: str = "Food", group: CategoryGroup | None = None
+        headers: dict[str, str],
+        name: str = "Food",
+        group: CategoryGroup | None = None,
+        icon: CategoryIcon | None = None,
     ) -> dict:
-        response = await client.post(
-            "/categories", json={"name": name, "group": group}, headers=headers
-        )
+        payload = {"name": name}
+        if group is not None:
+            payload["group"] = group
+        if icon is not None:
+            payload["icon"] = icon
+        response = await client.post("/categories", json=payload, headers=headers)
         assert response.status_code == 201
         return response.json()
 

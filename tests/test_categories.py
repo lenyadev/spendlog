@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy import select
 
 from spendlog.models import Transaction, User
+from spendlog.models.category import CategoryGroup, CategoryIcon
 from spendlog.models.transaction import TransactionType
 
 # --- CRUD ---
@@ -236,3 +237,60 @@ async def test_update_foreign_category_group_returns_404(
     get_response = await client.get(f"/categories/{category_id}", headers=auth_headers)
     assert get_response.json()["name"] == "Food"
     assert get_response.json()["group"] == "needs"
+
+
+async def test_create_category_with_valid_icon(auth_headers, create_category):
+    food = await create_category(
+        auth_headers, "Food", CategoryGroup.NEEDS, CategoryIcon.FOOD
+    )
+    assert food["icon"] == CategoryIcon.FOOD
+
+
+async def test_create_category_without_icon_defaults_to_none(
+    auth_headers, create_category
+):
+    food = await create_category(auth_headers, "Food", CategoryGroup.NEEDS, None)
+    assert food["icon"] is None
+
+
+async def test_update_and_clear_category_icon(client, auth_headers, create_category):
+    food = await create_category(
+        auth_headers, "Food", CategoryGroup.NEEDS, CategoryIcon.FOOD
+    )
+    assert food["icon"] == CategoryIcon.FOOD
+    res = await client.put(
+        f"/categories/{food['id']}",
+        json={"name": "UniqueCat", "icon": None},
+        headers=auth_headers,
+    )
+    assert res.json()["icon"] is None
+
+    food = await create_category(
+        auth_headers, "Something", CategoryGroup.NEEDS, CategoryIcon.FOOD
+    )
+    assert food["icon"] == CategoryIcon.FOOD
+    res = await client.put(
+        f"/categories/{food['id']}",
+        json={"name": "Food", "icon": None},
+        headers=auth_headers,
+    )
+    assert res.json()["icon"] is None
+
+
+async def test_category_with_unknown_icon_returns_422(
+    client, auth_headers, create_category
+):
+    res = await client.post(
+        "/categories",
+        json={"name": "Test", "icon": "unknown_icon"},
+        headers=auth_headers,
+    )
+    assert res.status_code == 422
+
+    food = await create_category(auth_headers, "Food", None, None)
+    res = await client.put(
+        f"/categories/{food['id']}",
+        json={"name": "Test", "icon": "unknown_icon"},
+        headers=auth_headers,
+    )
+    assert res.status_code == 422
