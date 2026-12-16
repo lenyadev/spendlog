@@ -428,12 +428,18 @@ export interface components {
             /** Name */
             name: string;
             group?: components["schemas"]["CategoryGroup"] | null;
+            icon?: components["schemas"]["CategoryIcon"] | null;
         };
         /**
          * CategoryGroup
          * @enum {string}
          */
         CategoryGroup: "needs" | "wants" | "future";
+        /**
+         * CategoryIcon
+         * @enum {string}
+         */
+        CategoryIcon: "food" | "transport" | "housing" | "health" | "shopping" | "entertainment" | "telecom" | "education" | "clothes" | "gifts" | "sport" | "travel" | "pets" | "salary" | "savings" | "other";
         /** CategoryRead */
         CategoryRead: {
             /** Id */
@@ -441,6 +447,7 @@ export interface components {
             /** Name */
             name: string;
             group?: components["schemas"]["CategoryGroup"] | null;
+            icon?: components["schemas"]["CategoryIcon"] | null;
         };
         /** CategoryReport */
         CategoryReport: {
@@ -464,6 +471,7 @@ export interface components {
             /** Name */
             name: string;
             group?: components["schemas"]["CategoryGroup"] | null;
+            icon?: components["schemas"]["CategoryIcon"] | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

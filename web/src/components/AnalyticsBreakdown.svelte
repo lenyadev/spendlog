@@ -1,15 +1,19 @@
 <script lang="ts">
+	import CategoryIconBadge from './CategoryIconBadge.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import GroupDot from './GroupDot.svelte';
+	import type { CategoryIcon } from '#lib/api/categories.js';
 	import type { CategoryReport } from '#lib/api/reports.js';
 	import { formatMoney, formatShare } from '#lib/money.js';
 
 	let {
 		rows,
-		total
+		total,
+		categoryIcons
 	}: {
 		rows: CategoryReport['items'];
 		total: string;
+		categoryIcons?: Map<number, CategoryIcon | null>;
 	} = $props();
 
 	const items = $derived(
@@ -17,6 +21,7 @@
 			const rawShare = formatShare(row.total, total);
 			return {
 				...row,
+				icon: categoryIcons?.get(row.category_id) ?? null,
 				sharePercent: Number(rawShare),
 				shareLabel: `${rawShare.replace('.', ',')}%`,
 				amountLabel: formatMoney(row.total)
@@ -32,10 +37,13 @@
 	<div class="divide-y divide-border">
 		{#each items as item (item.category_id)}
 			<div class="grid gap-1.5 py-3">
-				<div class="flex items-baseline justify-between gap-2">
+				<div class="flex items-center justify-between gap-2">
 					<span class="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
-						<GroupDot group={item.group} />
+						<CategoryIconBadge icon={item.icon} size="sm" />
 						<span class="truncate">{item.category_name}</span>
+						{#if item.group}
+							<GroupDot group={item.group} />
+						{/if}
 					</span>
 					<div class="flex shrink-0 items-baseline gap-2 tabular-nums">
 						<span class="text-xs text-muted-foreground">{item.shareLabel}</span>
@@ -74,8 +82,11 @@
 				<Table.Row>
 					<Table.Cell class="font-medium">
 						<span class="flex items-center gap-2">
-							<GroupDot group={item.group} />
+							<CategoryIconBadge icon={item.icon} size="sm" />
 							<span>{item.category_name}</span>
+							{#if item.group}
+								<GroupDot group={item.group} />
+							{/if}
 						</span>
 					</Table.Cell>
 					<Table.Cell>

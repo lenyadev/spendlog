@@ -1,16 +1,24 @@
+import { SvelteMap } from 'svelte/reactivity';
 import {
 	getAllocationReport,
 	getCategoriesReport,
 	type AllocationReport,
 	type CategoryReport
 } from '#lib/api/reports.js';
-import type { CategoryGroup } from '#lib/api/categories.js';
+import {
+	listCategories,
+	type Category,
+	type CategoryGroup,
+	type CategoryIcon
+} from '#lib/api/categories.js';
 import type { TransactionType } from '#lib/api/transactions.js';
 import { fromCents, toCents } from '#lib/money.js';
 
 export class AnalyticsState {
 	#report = $state<CategoryReport | null>(null);
 	#allocation = $state<AllocationReport | null>(null);
+	#categories = $state<Category[]>([]);
+	#categoriesLoaded = false;
 	#loading = $state(true);
 	#error = $state('');
 	#lastRequest = 0;
@@ -29,6 +37,10 @@ export class AnalyticsState {
 	get error() {
 		return this.#error;
 	}
+
+	readonly categoryIcons = $derived(
+		new SvelteMap<number, CategoryIcon | null>(this.#categories.map((c) => [c.id, c.icon ?? null]))
+	);
 
 	readonly rows = $derived.by(() => {
 		if (!this.#report) return [];
@@ -60,17 +72,26 @@ export class AnalyticsState {
 		const month = from.slice(0, 7);
 
 		try {
-			const [categoryResult, allocationResult] = await Promise.all([
+			const categoriesPromise = this.#categoriesLoaded
+				? Promise.resolve(this.#categories)
+				: listCategories().catch(() => [] as Category[]);
+
+			const [categoryResult, allocationResult, categoriesResult] = await Promise.all([
 				getCategoriesReport({
 					date_from: from,
 					date_to: to,
 					type
 				}),
-				getAllocationReport(month)
+				getAllocationReport(month),
+				categoriesPromise
 			]);
 			if (id !== this.#lastRequest) return;
 			this.#report = categoryResult;
 			this.#allocation = allocationResult;
+			if (!this.#categoriesLoaded) {
+				this.#categories = categoriesResult;
+				this.#categoriesLoaded = true;
+			}
 		} catch {
 			if (id !== this.#lastRequest) return;
 			this.#error = 'Не удалось загрузить отчёт';

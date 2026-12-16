@@ -67,7 +67,11 @@
 						description="Измените даты, группу или тип операций"
 					/>
 				{:else if stateAnalytics.report}
-					<AnalyticsBreakdown rows={stateAnalytics.rows} total={stateAnalytics.filteredTotal} />
+					<AnalyticsBreakdown
+						rows={stateAnalytics.rows}
+						total={stateAnalytics.filteredTotal}
+						categoryIcons={stateAnalytics.categoryIcons}
+					/>
 				{/if}
 			{/if}
 		</Card.Content>

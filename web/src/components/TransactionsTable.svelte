@@ -1,5 +1,7 @@
 <script lang="ts">
+	import CategoryIconBadge from './CategoryIconBadge.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
+	import type { CategoryIcon } from '#lib/api/categories.js';
 	import type { Transaction } from '#lib/api/transactions.js';
 	import { formatMoney } from '#lib/money.js';
 	import { formatDate } from '#lib/dates.js';
@@ -7,10 +9,12 @@
 	let {
 		items,
 		categoryNames,
+		categoryIcons,
 		onedit
 	}: {
 		items: Transaction[];
 		categoryNames: Map<number, string>;
+		categoryIcons?: Map<number, CategoryIcon | null>;
 		onedit: (transaction: Transaction) => void;
 	} = $props();
 </script>
@@ -42,7 +46,10 @@
 					{formatDate(t.date)}
 				</Table.Cell>
 				<Table.Cell class="font-medium">
-					{categoryNames.get(t.category_id) ?? '—'}
+					<div class="flex items-center gap-2">
+						<CategoryIconBadge icon={categoryIcons?.get(t.category_id) ?? null} size="sm" />
+						<span class="truncate">{categoryNames.get(t.category_id) ?? '—'}</span>
+					</div>
 				</Table.Cell>
 				<Table.Cell class="max-w-xs truncate text-muted-foreground">
 					{t.comment ?? ''}

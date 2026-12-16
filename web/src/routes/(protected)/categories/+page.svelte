@@ -5,7 +5,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import { LayoutGrid } from '@lucide/svelte';
 	import Alert from '#components/Alert.svelte';
-	import CategoryForm from '#components/CategoryForm.svelte';
+	import CategoryForm from '#components/CategoryCreateForm.svelte';
 	import CategoryRow from '#components/CategoryRow.svelte';
 	import EmptyState from '#components/EmptyState.svelte';
 	import ListSkeleton from '#components/ListSkeleton.svelte';
@@ -32,7 +32,7 @@
 	<Card.Root>
 		<Card.Content class="grid gap-4">
 			<Alert message={catState.error} />
-			<CategoryForm oncreate={(name, group) => catState.create(name, group)} />
+			<CategoryForm oncreate={(name, group, icon) => catState.create(name, group, icon)} />
 
 			{#if catState.loading}
 				<ListSkeleton rows={4} />
@@ -51,7 +51,7 @@
 					</Button>
 				</EmptyState>
 			{:else}
-				<ul class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+				<ul class="grid gap-2.5 sm:grid-cols-2">
 					{#each catState.sorted as category (category.id)}
 						<li
 							class="rounded-xl border bg-card px-3.5 py-2.5 transition-colors select-none hover:border-primary/40 hover:bg-muted/40"
@@ -60,7 +60,7 @@
 						>
 							<CategoryRow
 								{category}
-								onupdate={(name, group) => catState.update(category.id, name, group)}
+								onupdate={(name, group, icon) => catState.update(category.id, name, group, icon)}
 								ondelete={() => catState.remove(category.id)}
 							/>
 						</li>

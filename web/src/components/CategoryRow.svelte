@@ -1,24 +1,30 @@
 <script lang="ts">
 	import { Check, Pencil, Trash, X } from '@lucide/svelte';
+	import CategoryIconBadge from './CategoryIconBadge.svelte';
+	import CategoryIconPicker from './CategoryIconPicker.svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { ApiError, ValidationError } from '#lib/api/errors.js';
-	import type { Category, CategoryGroup } from '#lib/api/categories.js';
+	import type { Category, CategoryGroup, CategoryIcon } from '#lib/api/categories.js';
 	import { CATEGORY_GROUP_MAP } from '#lib/constants/categoryGroups.js';
 	import GroupDot from './GroupDot.svelte';
 	import GroupSelect from './GroupSelect.svelte';
 
 	type Props = {
 		category: Category;
-		onupdate: (name: string, group: CategoryGroup | null) => Promise<void>;
+		onupdate: (
+			name: string,
+			group: CategoryGroup | null,
+			icon: CategoryIcon | null
+		) => Promise<void>;
 		ondelete: () => Promise<void>;
 	};
 	let { category, onupdate, ondelete }: Props = $props();
 
 	let editing = $state(false);
 	let editGroup = $state<CategoryGroup | ''>('');
+	let editIcon = $state<CategoryIcon | null>(null);
 	let editName = $state('');
 	let renameError = $state('');
 	let saving = $state(false);
@@ -34,6 +40,7 @@
 	function startEdit() {
 		editName = category.name;
 		editGroup = category.group ?? '';
+		editIcon = category.icon ?? null;
 		renameError = '';
 		editing = true;
 	}
@@ -48,11 +55,11 @@
 		renameError = '';
 		saving = true;
 		try {
-			await onupdate(editName.trim(), editGroup || null);
+			await onupdate(editName.trim(), editGroup || null, editIcon);
 			editing = false;
 		} catch (e) {
 			if (e instanceof ValidationError) {
-				renameError = e.fields.name ?? e.fields.group ?? 'Некорректные данные';
+				renameError = e.fields.name ?? e.fields.group ?? e.fields.icon ?? 'Некорректные данные';
 			} else if (e instanceof ApiError && e.status === 409) {
 				renameError = 'Категория с таким названием уже есть';
 			} else {
@@ -88,22 +95,28 @@
 </script>
 
 {#if editing}
-	<form class="grid gap-2" onsubmit={handleUpdate}>
-		<Input
-			class="min-w-0"
-			name="name"
-			aria-label="Название категории"
-			bind:value={editName}
-			bind:ref={editInput}
-			onkeydown={(e) => e.key === 'Escape' && cancelEdit()}
-		/>
+	<form class="flex flex-col gap-2 sm:flex-row sm:items-center" onsubmit={handleUpdate}>
+		<div class="flex min-w-0 flex-1 items-center gap-1.5">
+			<CategoryIconPicker bind:value={editIcon} disabled={saving} />
+			<Input
+				class="h-9 min-w-0 flex-1"
+				name="name"
+				aria-label="Название категории"
+				bind:value={editName}
+				bind:ref={editInput}
+				onkeydown={(e) => e.key === 'Escape' && cancelEdit()}
+			/>
+		</div>
 		<div class="flex items-center gap-1.5">
-			<GroupSelect bind:value={editGroup} triggerClass="min-w-0 flex-1" />
+			<GroupSelect
+				bind:value={editGroup}
+				triggerClass="h-9 min-w-0 flex-1 sm:w-[136px] sm:flex-none"
+			/>
 			<Button
 				type="submit"
 				variant="ghost"
 				size="icon"
-				class="size-9 shrink-0 text-success hover:text-success"
+				class="size-8 shrink-0 text-success hover:bg-success/10 hover:text-success"
 				aria-label="Сохранить"
 				disabled={saving}
 			>
@@ -113,7 +126,7 @@
 				type="button"
 				variant="ghost"
 				size="icon"
-				class="size-9 shrink-0 text-muted-foreground"
+				class="size-8 shrink-0 text-muted-foreground hover:text-foreground"
 				aria-label="Отмена"
 				onclick={cancelEdit}
 			>
@@ -125,19 +138,19 @@
 		<p role="alert" class="mt-1 text-sm text-destructive">{renameError}</p>
 	{/if}
 {:else}
-	<div class="flex items-center justify-between gap-2">
-		<div class="flex min-w-0 flex-1 items-center gap-2">
-			<span class="truncate text-sm font-medium">{category.name}</span>
-			{#if category.group}
-				{@const meta = CATEGORY_GROUP_MAP[category.group]}
-				<Badge
-					variant="outline"
-					class="shrink-0 gap-1.5 bg-muted/50 font-normal text-muted-foreground"
-				>
-					<GroupDot group={category.group} />
-					{meta.label}
-				</Badge>
-			{/if}
+	<div class="flex items-center justify-between gap-3">
+		<div class="flex min-w-0 flex-1 items-center gap-3">
+			<CategoryIconBadge icon={category.icon} size="md" />
+			<div class="min-w-0 flex-1">
+				<div class="truncate text-sm font-medium">{category.name}</div>
+				{#if category.group}
+					{@const meta = CATEGORY_GROUP_MAP[category.group]}
+					<div class="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+						<GroupDot group={category.group} />
+						<span class="truncate">{meta.label}</span>
+					</div>
+				{/if}
+			</div>
 		</div>
 		<div class="flex shrink-0 items-center gap-1">
 			<Button

@@ -133,13 +133,19 @@
 						<TransactionListItem
 							transaction={t}
 							categoryName={tx.categoryNames.get(t.category_id)}
+							categoryIcon={tx.categoryIcons.get(t.category_id) ?? null}
 							onclick={startEdit}
 						/>
 					{/each}
 				</div>
 
 				<div class="hidden md:block">
-					<TransactionsTable items={tx.items} categoryNames={tx.categoryNames} onedit={startEdit} />
+					<TransactionsTable
+						items={tx.items}
+						categoryNames={tx.categoryNames}
+						categoryIcons={tx.categoryIcons}
+						onedit={startEdit}
+					/>
 				</div>
 			{/if}
 

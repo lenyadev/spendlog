@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Gauge, Clock, Plus, TrendingDown, TrendingUp, Wallet } from '@lucide/svelte';
+	import { SvelteMap } from 'svelte/reactivity';
 	import Alert from '#components/Alert.svelte';
 	import LimitMeter from '#components/LimitMeter.svelte';
 	import TransactionListItem from '#components/TransactionListItem.svelte';
@@ -10,6 +11,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import type { CategoryIcon } from '#lib/api/categories.js';
 	import { DashboardState } from '#lib/state/dashboard.svelte.js';
 	import { formatMonth, monthStartDate } from '#lib/dates.js';
 	import { resolve } from '$app/paths';
@@ -17,6 +19,10 @@
 
 	const dash = new DashboardState();
 	let createOpen = $state(false);
+
+	const categoryIcons = $derived(
+		new SvelteMap<number, CategoryIcon | null>(dash.categories.map((c) => [c.id, c.icon ?? null]))
+	);
 
 	onMount(() => {
 		void dash.load();
@@ -163,6 +169,7 @@
 							<TransactionListItem
 								transaction={t}
 								categoryName={dash.categoryNames.get(t.category_id)}
+								categoryIcon={categoryIcons.get(t.category_id) ?? null}
 							/>
 						{/each}
 					</div>
