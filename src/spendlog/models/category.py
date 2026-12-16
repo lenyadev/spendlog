@@ -20,6 +20,25 @@ class CategoryGroup(StrEnum):
     FUTURE = "future"
 
 
+class CategoryIcon(StrEnum):
+    FOOD = "food"
+    TRANSPORT = "transport"
+    HOUSING = "housing"
+    HEALTH = "health"
+    SHOPPING = "shopping"
+    ENTERTAINMENT = "entertainment"
+    TELECOM = "telecom"
+    EDUCATION = "education"
+    CLOTHES = "clothes"
+    GIFTS = "gifts"
+    SPORT = "sport"
+    TRAVEL = "travel"
+    PETS = "pets"
+    SALARY = "salary"
+    SAVINGS = "savings"
+    OTHER = "other"
+
+
 class Category(Base, TimestampMixin):
     __tablename__ = "categories"
     __table_args__ = (
@@ -40,3 +59,4 @@ class Category(Base, TimestampMixin):
         ),
         nullable=True,
     )
+    icon: Mapped[str | None] = mapped_column(String(32), default=None)
