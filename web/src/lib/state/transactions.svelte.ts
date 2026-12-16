@@ -8,7 +8,7 @@ import {
 	type TransactionFilters,
 	type TransactionInput
 } from '#lib/api/transactions.js';
-import { listCategories, type Category } from '#lib/api/categories.js';
+import { listCategories, type Category, type CategoryIcon } from '#lib/api/categories.js';
 import { ApiError } from '#lib/api/errors.js';
 import { SvelteMap } from 'svelte/reactivity';
 
@@ -37,6 +37,9 @@ export class TransactionsState {
 	}
 
 	readonly categoryNames = $derived(new SvelteMap(this.#categories.map((c) => [c.id, c.name])));
+	readonly categoryIcons = $derived(
+		new SvelteMap<number, CategoryIcon | null>(this.#categories.map((c) => [c.id, c.icon ?? null]))
+	);
 
 	async loadCategories() {
 		try {

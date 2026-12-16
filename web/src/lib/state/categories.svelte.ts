@@ -7,7 +7,8 @@ import {
 	deleteCategory,
 	createDefaultCategories,
 	type Category,
-	type CategoryGroup
+	type CategoryGroup,
+	type CategoryIcon
 } from '#lib/api/categories.js';
 import { ApiError } from '#lib/api/errors.js';
 import { defaultCategories } from '#lib/constants/starterCategories.js';
@@ -58,14 +59,19 @@ export class CategoriesState {
 		}
 	}
 
-	async create(name: string, group: CategoryGroup | null) {
-		const created = await createCategory(name, group);
+	async create(name: string, group: CategoryGroup | null, icon: CategoryIcon | null = null) {
+		const created = await createCategory(name, group, icon);
 		this.#items = [...this.#items, created];
 		toast.success('Категория добавлена');
 	}
 
-	async update(id: number, name: string, group: CategoryGroup | null) {
-		const updated = await updateCategory(id, name, group);
+	async update(
+		id: number,
+		name: string,
+		group: CategoryGroup | null,
+		icon: CategoryIcon | null = null
+	) {
+		const updated = await updateCategory(id, name, group, icon);
 		this.#items = this.#items.map((c) => (c.id === updated.id ? updated : c));
 		toast.success('Категория обновлена');
 	}

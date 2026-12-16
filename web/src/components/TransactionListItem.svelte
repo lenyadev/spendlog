@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ArrowDownLeft, ArrowUpRight } from '@lucide/svelte';
+	import CategoryIconBadge from './CategoryIconBadge.svelte';
+	import type { CategoryIcon } from '#lib/api/categories.js';
 	import type { Transaction } from '#lib/api/transactions.js';
 	import { formatMoney } from '#lib/money.js';
 	import { formatDate } from '#lib/dates.js';
@@ -7,11 +8,13 @@
 	let {
 		transaction,
 		categoryName = '—',
+		categoryIcon = null,
 		showIcon = true,
 		onclick
 	}: {
 		transaction: Transaction;
 		categoryName?: string;
+		categoryIcon?: CategoryIcon | null;
 		showIcon?: boolean;
 		onclick?: (transaction: Transaction) => void;
 	} = $props();
@@ -22,17 +25,7 @@
 {#snippet content()}
 	<div class="flex min-w-0 flex-1 items-center gap-3">
 		{#if showIcon}
-			<div
-				class="flex size-9 shrink-0 items-center justify-center rounded-full {isExpense
-					? 'bg-destructive/10 text-destructive'
-					: 'bg-success/10 text-success'}"
-			>
-				{#if isExpense}
-					<ArrowUpRight class="size-4" aria-hidden="true" />
-				{:else}
-					<ArrowDownLeft class="size-4" aria-hidden="true" />
-				{/if}
-			</div>
+			<CategoryIconBadge icon={categoryIcon} size="md" />
 		{/if}
 
 		<!-- Левая текстовая часть -->
