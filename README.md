@@ -5,8 +5,8 @@
 Простой и быстрый инструмент для ежедневного учёта трат, контроля месячного бюджета с помощью цветовой индикации и анализа расходов по категориям и финансовым группам на любом устройстве.
 
 <p align="center">
-  <img src="web/static/screenshots/dashboard-dark.jpg" alt="Spendlog — Десктоп (тёмная тема)" width="49%" />
-  <img src="web/static/screenshots/dashboard-light.jpg" alt="Spendlog — Десктоп (светлая тема)" width="49%" />
+  <img src="web/static/screenshots/dashboard-dark.png" alt="Spendlog — Десктоп (тёмная тема)" width="49%" />
+  <img src="web/static/screenshots/dashboard-light.png" alt="Spendlog — Десктоп (светлая тема)" width="49%" />
 </p>
 
 ---
