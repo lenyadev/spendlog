@@ -38,7 +38,10 @@
 	<PageHeader title="Аналитика" subtitle="Куда уходят деньги за выбранный период" />
 
 	{#if !invalidPeriod && !stateAnalytics.loading && type === 'expense' && !stateAnalytics.groupFilter && isMonthPeriod && stateAnalytics.allocation}
-		<AllocationCard report={stateAnalytics.allocation} />
+		<AllocationCard
+			report={stateAnalytics.allocation}
+			onupdated={() => stateAnalytics.load(dateFrom, dateTo, type)}
+		/>
 	{/if}
 
 	<Card.Root>

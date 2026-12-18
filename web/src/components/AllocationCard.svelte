@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { Info, Scale } from '@lucide/svelte';
+	import { Info, Scale, Settings2 } from '@lucide/svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import AllocationSettingsDialog from './AllocationSettingsDialog.svelte';
 	import GroupDot from './GroupDot.svelte';
 	import type { AllocationReport } from '#lib/api/reports.js';
+	import type { UserSettings } from '#lib/api/users.js';
 	import { CATEGORY_GROUP_MAP } from '#lib/constants/categoryGroups.js';
 	import { buildGroupAllocationView, type GroupAllocationView } from '#lib/allocation.js';
 	import { formatMonth } from '#lib/dates.js';
@@ -11,19 +13,37 @@
 	let {
 		report,
 		embedded = false,
-		href
+		href,
+		onupdated
 	}: {
 		report: AllocationReport;
 		embedded?: boolean;
 		href?: string;
+		onupdated?: (settings: UserSettings) => void | Promise<void>;
 	} = $props();
 
 	let helpOpen = $state(false);
+	let settingsOpen = $state(false);
 
 	const hasIncome = $derived(Number(report.income) > 0);
 	const hasUnallocated = $derived(Number(report.unallocated_amount) > 0);
 	const monthLabel = $derived(formatMonth(`${report.month}-01`));
 	const views = $derived(report.groups.map(buildGroupAllocationView));
+
+	const currentTargets = $derived.by(() => {
+		const map = { needs: 50, wants: 30, future: 20 };
+		for (const g of report.groups) {
+			const val = Math.round(Number(g.target_share));
+			if (g.group === 'needs') map.needs = val;
+			else if (g.group === 'wants') map.wants = val;
+			else if (g.group === 'future') map.future = val;
+		}
+		return map;
+	});
+
+	const ratioTitle = $derived(
+		`${currentTargets.needs} / ${currentTargets.wants} / ${currentTargets.future}`
+	);
 
 	function bulletMetrics(item: GroupAllocationView) {
 		const fact = Math.max(item.factShare ?? 0, 0);
@@ -39,17 +59,17 @@
 
 {#snippet body()}
 	<div class="grid gap-4">
-		<div class="flex items-center justify-between gap-2">
-			<div class="flex items-center gap-2">
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class="flex flex-wrap items-center gap-2">
 				<span class="flex items-center gap-2 text-base font-semibold">
 					<Scale class="size-5 text-primary" aria-hidden="true" />
 					{#if href}
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 						<a {href} class="after:absolute after:inset-0 focus-visible:outline-none">
-							Бюджет 50 / 30 / 20
+							Бюджет {ratioTitle}
 						</a>
 					{:else}
-						<span>Бюджет 50 / 30 / 20</span>
+						<span>Бюджет {ratioTitle}</span>
 					{/if}
 				</span>
 				<button
@@ -63,22 +83,34 @@
 				</button>
 			</div>
 
-			<span class="text-xs text-muted-foreground capitalize sm:text-sm">
-				{monthLabel}
-			</span>
+			<div class="flex items-center gap-2">
+				<span class="text-xs text-muted-foreground capitalize sm:text-sm">
+					{monthLabel}
+				</span>
+				<button
+					type="button"
+					onclick={() => (settingsOpen = true)}
+					aria-label="Настроить пропорции бюджета"
+					class="relative z-10 inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+				>
+					<Settings2 class="size-3.5" aria-hidden="true" />
+					<span>Настроить</span>
+				</button>
+			</div>
 		</div>
 
 		{#if helpOpen}
 			<div
 				class="grid gap-1.5 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground sm:text-sm"
 			>
-				<p class="font-medium text-foreground">Как работает правило 50 / 30 / 20:</p>
+				<p class="font-medium text-foreground">Как работает распределение {ratioTitle}:</p>
 				<p>
-					Доход за месяц условно делят на три части: <span class="font-medium text-foreground"
-						>50% на нужды</span
-					>
-					(жильё, еда, транспорт), <span class="font-medium text-foreground">30% на желания</span>
-					(кафе, покупки, отдых) и <span class="font-medium text-foreground">20% на будущее</span>
+					Доход за месяц делится на три части по вашим ориентирам:
+					<span class="font-medium text-foreground">{currentTargets.needs}% на нужды</span>
+					(жильё, еда, транспорт),
+					<span class="font-medium text-foreground">{currentTargets.wants}% на желания</span>
+					(кафе, покупки, отдых) и
+					<span class="font-medium text-foreground">{currentTargets.future}% на будущее</span>
 					(накопления и подушка).
 				</p>
 			</div>
@@ -146,7 +178,7 @@
 
 		<div class="flex flex-wrap items-center justify-between gap-2 text-xs">
 			<p class="text-muted-foreground">
-				Правило 50 / 30 / 20 — просто ориентир. Подстраивайте пропорции под себя.
+				Пропорции — ваш личный ориентир. Нажмите «Настроить», чтобы изменить их.
 			</p>
 			{#if hasUnallocated}
 				<p class="text-muted-foreground">
@@ -176,3 +208,5 @@
 		</Card.Content>
 	</Card.Root>
 {/if}
+
+<AllocationSettingsDialog bind:open={settingsOpen} initial={currentTargets} onsaved={onupdated} />
