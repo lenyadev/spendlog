@@ -1,11 +1,22 @@
 <script lang="ts">
 	import '#lib/stores/theme.js';
 	import '../app.css';
-	import { ArrowLeftRight, LayoutGrid, LogOut, Gauge, ChartColumn, House } from '@lucide/svelte';
+	import {
+		ArrowLeftRight,
+		ChartColumn,
+		ChevronsLeft,
+		ChevronsRight,
+		Gauge,
+		House,
+		LayoutGrid,
+		LogOut
+	} from '@lucide/svelte';
+
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { accessToken } from '#lib/stores/auth.js';
 	import { logout } from '#lib/api/auth.js';
+	import { SidebarState } from '#lib/state/sidebar.svelte.js';
 	import Logo from '#components/Logo.svelte';
 	import ThemeToggle from '#components/ThemeToggle.svelte';
 	import BottomNav from '#components/BottomNav.svelte';
@@ -13,6 +24,8 @@
 	import { resolve } from '$app/paths';
 
 	let { children } = $props();
+
+	const sidebar = new SidebarState();
 
 	const nav = [
 		{ href: resolve('/(protected)/dashboard'), label: 'Главная', icon: House },
@@ -34,7 +47,24 @@
 	const showAppChrome = $derived(
 		Boolean($accessToken) && !guestRoutes.some((route) => page.url.pathname.startsWith(route))
 	);
+
+	function handleWindowKeydown(event: KeyboardEvent) {
+		if (!showAppChrome) return;
+		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
+			const target = event.target as HTMLElement | null;
+			if (
+				target &&
+				(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+			) {
+				return;
+			}
+			event.preventDefault();
+			sidebar.toggle();
+		}
+	}
 </script>
+
+<svelte:window onkeydown={handleWindowKeydown} />
 
 {#snippet navLinks()}
 	<nav class="grid gap-1" aria-label="Основное меню">
@@ -42,14 +72,18 @@
 			<a
 				href={item.href}
 				aria-current={isActive(item.href) ? 'page' : undefined}
-				class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors {isActive(
-					item.href
-				)
+				aria-label={sidebar.collapsed ? item.label : undefined}
+				title={sidebar.collapsed ? item.label : undefined}
+				class="flex items-center rounded-lg py-2 text-sm font-medium transition-colors {sidebar.collapsed
+					? 'justify-center px-0'
+					: 'gap-3 px-3'} {isActive(item.href)
 					? 'bg-primary/10 text-primary'
 					: 'text-muted-foreground hover:bg-muted hover:text-foreground'}"
 			>
-				<item.icon class="size-5" />
-				{item.label}
+				<item.icon class="size-5 shrink-0" />
+				{#if !sidebar.collapsed}
+					<span class="truncate">{item.label}</span>
+				{/if}
 			</a>
 		{/each}
 	</nav>
@@ -60,32 +94,100 @@
 		<!-- Сайдбар (десктоп) -->
 		<aside
 			aria-label="Боковое меню"
-			class="z-20 hidden overflow-y-auto border-r border-border/50 bg-card/55 p-4 shadow-[inset_-1px_0_0_0_rgba(255,255,255,0.6),4px_0_24px_-12px_rgba(0,0,0,0.08)] backdrop-blur-xl backdrop-saturate-150 md:fixed md:inset-y-0 md:left-0 md:flex md:w-60 md:flex-col dark:border-border/40 dark:bg-card/40 dark:shadow-[inset_-1px_0_0_0_rgba(255,255,255,0.06)]"
+			class="z-20 hidden overflow-x-hidden overflow-y-auto border-r border-border/50 bg-card/55 shadow-[inset_-1px_0_0_0_rgba(255,255,255,0.6),4px_0_24px_-12px_rgba(0,0,0,0.08)] backdrop-blur-xl backdrop-saturate-150 transition-[width,padding] duration-200 ease-out md:fixed md:inset-y-0 md:left-0 md:flex md:flex-col dark:border-border/40 dark:bg-card/40 dark:shadow-[inset_-1px_0_0_0_rgba(255,255,255,0.06)] {sidebar.collapsed
+				? 'md:w-[68px] md:px-2.5 md:py-4'
+				: 'md:w-60 md:p-4'}"
 		>
-			<a
-				href={resolve('/(protected)/dashboard')}
-				class="mb-6 flex items-center gap-2 px-3 text-xl font-semibold text-primary"
+			<!-- Шапка сайдбара -->
+			<div
+				class="mb-6 flex items-center {sidebar.collapsed
+					? 'justify-center'
+					: 'justify-between gap-2 pl-3'}"
 			>
-				<Logo class="size-6" />
-				Spendlog
-			</a>
+				<a
+					href={resolve('/(protected)/dashboard')}
+					aria-label="Spendlog — на главную"
+					title={sidebar.collapsed ? 'Spendlog' : undefined}
+					class="flex min-w-0 items-center gap-2 text-xl font-semibold text-primary"
+				>
+					<Logo class="size-6 shrink-0" />
+					{#if !sidebar.collapsed}
+						<span class="truncate">Spendlog</span>
+					{/if}
+				</a>
+
+				{#if !sidebar.collapsed}
+					<Button
+						variant="ghost"
+						size="icon"
+						aria-label="Свернуть боковое меню"
+						title="Свернуть меню (⌘B)"
+						class="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+						onclick={sidebar.toggle}
+					>
+						<ChevronsLeft class="size-4" />
+					</Button>
+				{/if}
+			</div>
+
 			{@render navLinks()}
-			<div class="mt-auto grid gap-1">
-				<ThemeToggle labeled />
-				<Button variant="ghost" class="justify-start gap-3 text-muted-foreground" onclick={logout}>
-					<LogOut class="size-5" />
-					Выйти
-				</Button>
+
+			<!-- Нижний блок управления -->
+			<div class="mt-auto grid gap-1 {sidebar.collapsed ? 'justify-items-center' : ''}">
+				{#if sidebar.collapsed}
+					<Button
+						variant="ghost"
+						size="icon"
+						aria-label="Развернуть боковое меню"
+						title="Развернуть меню (⌘B)"
+						class="size-9 text-muted-foreground hover:text-foreground"
+						onclick={sidebar.toggle}
+					>
+						<ChevronsRight class="size-5" />
+					</Button>
+				{/if}
+
+				<ThemeToggle labeled={!sidebar.collapsed} />
+
+				{#if sidebar.collapsed}
+					<Button
+						variant="ghost"
+						size="icon"
+						aria-label="Выйти"
+						title="Выйти"
+						class="size-9 text-muted-foreground hover:text-foreground"
+						onclick={logout}
+					>
+						<LogOut class="size-5" />
+					</Button>
+				{:else}
+					<Button
+						variant="ghost"
+						class="justify-start gap-3 text-muted-foreground"
+						onclick={logout}
+					>
+						<LogOut class="size-5 shrink-0" />
+						<span class="truncate">Выйти</span>
+					</Button>
+				{/if}
 			</div>
 		</aside>
 	{/if}
 
 	<!-- Основной контейнер контента -->
-	<div class="relative flex min-w-0 flex-1 flex-col {showAppChrome ? 'md:pl-60' : ''}">
+	<div
+		class="relative flex min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out {showAppChrome
+			? sidebar.collapsed
+				? 'md:pl-[68px]'
+				: 'md:pl-60'
+			: ''}"
+	>
 		<!-- ГЛОБАЛЬНЫЙ ФОН -->
 		<div
-			class="pointer-events-none fixed inset-0 z-0 overflow-hidden {showAppChrome
-				? 'md:left-60'
+			class="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-[left] duration-200 ease-out {showAppChrome
+				? sidebar.collapsed
+					? 'md:left-[68px]'
+					: 'md:left-60'
 				: ''}"
 		>
 			<!-- Точечная сетка -->
