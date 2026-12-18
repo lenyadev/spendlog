@@ -18,3 +18,19 @@ async def create(session: AsyncSession, email: str, password_hash: str) -> User:
     await session.commit()
     await session.refresh(user)
     return user
+
+
+async def update_settings(
+    session: AsyncSession,
+    user: User,
+    *,
+    needs_percent: int,
+    wants_percent: int,
+    future_percent: int,
+) -> User:
+    user.needs_percent = needs_percent
+    user.wants_percent = wants_percent
+    user.future_percent = future_percent
+    await session.commit()
+    await session.refresh(user)
+    return user
