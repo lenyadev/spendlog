@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query
 from spendlog.budget import build_allocation_report, month_bounds
 from spendlog.crud import report as report_crud
 from spendlog.dependencies import CurrentUserDep, SessionDep
+from spendlog.models.category import CategoryGroup
 from spendlog.schemas.report import (
     AllocationReportResponse,
     CategoryReport,
@@ -48,4 +49,9 @@ async def get_allocation_report(
     resolved_month = month or datetime.now(settings.default_timezone).strftime("%Y-%m")
     start, end = month_bounds(resolved_month, tz=settings.default_timezone)
     rows = await report_crud.totals_by_group(session, user.id, start, end)
-    return build_allocation_report(resolved_month, rows)
+    targets = {
+        CategoryGroup.NEEDS: user.needs_percent,
+        CategoryGroup.WANTS: user.wants_percent,
+        CategoryGroup.FUTURE: user.future_percent,
+    }
+    return build_allocation_report(resolved_month, rows, targets)

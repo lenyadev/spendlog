@@ -10,6 +10,7 @@ class UserSettingsRead(BaseModel):
     wants_percent: int
     future_percent: int
 
+
 class UserSettingsUpdate(BaseModel):
     needs_percent: int = Field(ge=0, le=100)
     wants_percent: int = Field(ge=0, le=100)
