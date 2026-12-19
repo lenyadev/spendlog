@@ -26,14 +26,14 @@
 		<a
 			href={item.href}
 			aria-current={isActive(item.href) ? 'page' : undefined}
-			class="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors {isActive(
+			class="flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] leading-tight font-medium transition-colors {isActive(
 				item.href
 			)
 				? 'text-primary'
 				: 'text-muted-foreground hover:text-foreground'}"
 		>
-			<item.icon class="size-5" />
-			{item.label}
+			<item.icon class="size-5 shrink-0" />
+			<span class="max-w-full truncate">{item.label}</span>
 		</a>
 	{/each}
 </nav>
