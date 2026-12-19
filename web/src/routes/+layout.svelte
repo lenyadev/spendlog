@@ -33,8 +33,7 @@
 		{ href: resolve('/(protected)/transactions'), label: 'Операции', icon: ArrowLeftRight },
 		{ href: resolve('/(protected)/categories'), label: 'Категории', icon: LayoutGrid },
 		{ href: resolve('/(protected)/limit'), label: 'Лимит', icon: Gauge },
-		{ href: resolve('/(protected)/analytics'), label: 'Аналитика', icon: ChartColumn },
-		{ href: resolve('/(protected)/settings'), label: 'Настройки', icon: Settings }
+		{ href: resolve('/(protected)/analytics'), label: 'Аналитика', icon: ChartColumn }
 	];
 
 	const isActive = (href: string) =>
@@ -223,6 +222,13 @@
 					</a>
 					<div class="flex items-center gap-1">
 						<ThemeToggle />
+						<a
+							href={resolve('/(protected)/settings')}
+							aria-label="Настройки"
+							class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+						>
+							<Settings class="size-5" />
+						</a>
 						<Button
 							variant="ghost"
 							size="icon"
