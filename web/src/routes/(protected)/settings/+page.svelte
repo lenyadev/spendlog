@@ -8,8 +8,9 @@
 	import PageHeader from '#components/PageHeader.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { getMe, getUserSettings, type UserProfile, type UserSettings } from '#lib/api/users.js';
+	import { getMe, type UserProfile, type UserSettings } from '#lib/api/users.js';
 	import { CATEGORY_GROUP_MAP } from '#lib/constants/categoryGroups.js';
+	import { ensureUserSettings, userSettings } from '#lib/stores/userSettings.js';
 
 	let profile = $state<UserProfile | null>(null);
 	let settings = $state<UserSettings | null>(null);
@@ -19,9 +20,9 @@
 
 	onMount(async () => {
 		try {
-			const [me, userSettings] = await Promise.all([getMe(), getUserSettings()]);
+			const [me, userSettingsValue] = await Promise.all([getMe(), ensureUserSettings()]);
 			profile = me;
-			settings = userSettings;
+			userSettings.subscribe((value) => (settings = value))();
 		} catch {
 			error = 'Не удалось загрузить настройки профиля';
 		} finally {
@@ -98,7 +99,8 @@
 			initial={{
 				needs: settings.needs_percent,
 				wants: settings.wants_percent,
-				future: settings.future_percent
+				future: settings.future_percent,
+				periodStartDay: settings.period_start_day
 			}}
 			onsaved={(updated) => {
 				settings = updated;

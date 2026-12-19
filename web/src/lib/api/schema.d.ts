@@ -650,6 +650,8 @@ export interface components {
             wants_percent: number;
             /** Future Percent */
             future_percent: number;
+            /** Period Start Day */
+            period_start_day: number;
         };
         /** UserSettingsUpdate */
         UserSettingsUpdate: {
@@ -659,6 +661,8 @@ export interface components {
             wants_percent: number;
             /** Future Percent */
             future_percent: number;
+            /** Period Start Day */
+            period_start_day: number;
         };
         /** ValidationError */
         ValidationError: {

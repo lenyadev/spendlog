@@ -36,6 +36,10 @@
 		{ href: resolve('/(protected)/analytics'), label: 'Аналитика', icon: ChartColumn }
 	];
 
+	const secondaryNav = [
+		{ href: resolve('/(protected)/settings'), label: 'Настройки', icon: Settings }
+	];
+
 	const isActive = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 
@@ -70,6 +74,29 @@
 {#snippet navLinks()}
 	<nav class="grid gap-1" aria-label="Основное меню">
 		{#each nav as item (item.href)}
+			<a
+				href={item.href}
+				aria-current={isActive(item.href) ? 'page' : undefined}
+				aria-label={sidebar.collapsed ? item.label : undefined}
+				title={sidebar.collapsed ? item.label : undefined}
+				class="flex items-center rounded-lg py-2 text-sm font-medium transition-colors {sidebar.collapsed
+					? 'justify-center px-0'
+					: 'gap-3 px-3'} {isActive(item.href)
+					? 'bg-primary/10 text-primary'
+					: 'text-muted-foreground hover:bg-muted hover:text-foreground'}"
+			>
+				<item.icon class="size-5 shrink-0" />
+				{#if !sidebar.collapsed}
+					<span class="truncate">{item.label}</span>
+				{/if}
+			</a>
+		{/each}
+	</nav>
+{/snippet}
+
+{#snippet navSecondaryLinks()}
+	<nav class="grid gap-1" aria-label="Дополнительное меню">
+		{#each secondaryNav as item (item.href)}
 			<a
 				href={item.href}
 				aria-current={isActive(item.href) ? 'page' : undefined}
@@ -135,6 +162,11 @@
 
 			<!-- Нижний блок управления -->
 			<div class="mt-auto grid gap-1 {sidebar.collapsed ? 'justify-items-center' : ''}">
+				<!-- Второстепенная навигация (настройки) -->
+				<div class="w-full border-t border-border/50 pt-3 {sidebar.collapsed ? 'mt-1' : 'mb-1'}">
+					{@render navSecondaryLinks()}
+				</div>
+
 				{#if sidebar.collapsed}
 					<Button
 						variant="ghost"
@@ -207,7 +239,7 @@
 			></div>
 		</div>
 
-		<!-- Шапка (мобильная: логотип + тема + выход) -->
+		<!-- Шапка (мобильная: логотип + настройки + тема + выход) -->
 		{#if showAppChrome}
 			<header
 				class="sticky top-0 z-20 border-b bg-card/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden"
@@ -221,14 +253,14 @@
 						Spendlog
 					</a>
 					<div class="flex items-center gap-1">
-						<ThemeToggle />
 						<a
 							href={resolve('/(protected)/settings')}
 							aria-label="Настройки"
-							class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+							class="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 						>
 							<Settings class="size-5" />
 						</a>
+						<ThemeToggle />
 						<Button
 							variant="ghost"
 							size="icon"

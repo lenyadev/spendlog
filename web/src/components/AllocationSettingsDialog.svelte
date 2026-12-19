@@ -1,17 +1,25 @@
 <script lang="ts">
+	import { toast } from 'svelte-sonner';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import Alert from './Alert.svelte';
 	import GroupDot from './GroupDot.svelte';
 	import { ValidationError } from '#lib/api/errors.js';
-	import { updateUserSettings, type UserSettings } from '#lib/api/users.js';
+	import type { UserSettings } from '#lib/api/users.js';
 	import { CATEGORY_GROUP_MAP } from '#lib/constants/categoryGroups.js';
+	import { saveUserSettings } from '#lib/stores/userSettings.js';
 
 	type Props = {
 		open: boolean;
-		initial: { needs: number; wants: number; future: number };
+		initial: {
+			needs: number;
+			wants: number;
+			future: number;
+			periodStartDay: number;
+		};
 		onsaved?: (settings: UserSettings) => void | Promise<void>;
 	};
 
@@ -20,6 +28,7 @@
 	const GROUPS = ['needs', 'wants', 'future'] as const;
 	type GroupKey = (typeof GROUPS)[number];
 	let ratios = $state<Record<GroupKey, number>>({ needs: 50, wants: 30, future: 20 });
+	let periodStartDayStr = $state('1');
 
 	let busy = $state(false);
 	let error = $state('');
@@ -36,9 +45,13 @@
 		{ label: '70 / 20 / 10', values: [70, 20, 10] as const }
 	];
 
+	const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
+	const periodStartDay = $derived(Number(periodStartDayStr));
+
 	$effect(() => {
 		if (open) {
-			ratios = { ...initial };
+			ratios = { needs: initial.needs, wants: initial.wants, future: initial.future };
+			periodStartDayStr = String(initial.periodStartDay);
 			error = '';
 			dragY = 0;
 			dragging = false;
@@ -103,11 +116,13 @@
 		busy = true;
 		error = '';
 		try {
-			const updated = await updateUserSettings({
+			const updated = await saveUserSettings({
 				needs_percent: ratios.needs,
 				wants_percent: ratios.wants,
-				future_percent: ratios.future
+				future_percent: ratios.future,
+				period_start_day: periodStartDay
 			});
+			toast.success('Настройки бюджета обновлены');
 			open = false;
 			await onsaved?.(updated);
 		} catch (e) {
@@ -143,9 +158,9 @@
 		</div>
 
 		<Dialog.Header class="text-left">
-			<Dialog.Title class="text-xl font-semibold tracking-tight">Пропорции бюджета</Dialog.Title>
+			<Dialog.Title class="text-xl font-semibold tracking-tight">Настройки бюджета</Dialog.Title>
 			<Dialog.Description class="text-sm text-muted-foreground">
-				Задайте целевое распределение дохода по группам. В сумме должно получиться 100%.
+				Как делить доход и с какого дня считать период. Доли в сумме должны давать 100%.
 			</Dialog.Description>
 		</Dialog.Header>
 
@@ -184,7 +199,7 @@
 				{/each}
 			</div>
 
-			<!-- Поля групп -->
+			<!-- Пропорции -->
 			<div class="grid gap-3">
 				{#each GROUPS as group (group)}
 					<div class="flex items-center justify-between gap-3">
@@ -211,24 +226,33 @@
 						</div>
 					</div>
 				{/each}
+
+				{#if total !== 100}
+					<p class="text-xs text-warning tabular-nums">
+						Сумма — {total}%.
+						{remaining > 0 ? `Не распределено ${remaining}%` : `Уберите ${Math.abs(remaining)}%`}
+					</p>
+				{/if}
 			</div>
 
-			<!-- Индикатор суммы -->
-			<div
-				class="flex items-center justify-between rounded-lg border px-3 py-2 text-sm tabular-nums {total ===
-				100
-					? 'border-success/30 bg-success/10 text-success'
-					: 'border-warning/40 bg-warning/10 text-warning'}"
-			>
-				<span>Сумма долей</span>
-				<span class="font-semibold">
-					{total}%
-					{#if remaining !== 0}
-						<span class="font-normal">
-							({remaining > 0 ? `осталось ${remaining}%` : `лишние ${Math.abs(remaining)}%`})
-						</span>
-					{/if}
-				</span>
+			<!-- День старта периода -->
+			<div class="grid gap-2">
+				<Label for="period-start-day">День начала периода</Label>
+				<Select.Root type="single" bind:value={periodStartDayStr}>
+					<Select.Trigger id="period-start-day" class="w-full">
+						<Select.Value />
+					</Select.Trigger>
+					<Select.Content>
+						{#each DAYS as day (day)}
+							<Select.Item value={String(day)} label="{day}-е число">
+								{day}-е число
+							</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+				<p class="text-xs text-muted-foreground">
+					Период идёт с {periodStartDay}-го числа до этого же дня в следующем месяце.
+				</p>
 			</div>
 
 			<Alert message={error} />

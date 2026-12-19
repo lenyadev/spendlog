@@ -2,9 +2,10 @@
 	import type { CategoryGroup } from '#lib/api/categories.js';
 	import { CATEGORY_GROUP_MAP } from '#lib/constants/categoryGroups.js';
 
-	let { group }: { group: CategoryGroup | null | undefined } = $props();
+	let { group, class: cls = '' }: { group: CategoryGroup | null | undefined; class?: string } =
+		$props();
+
+	const dotClass = $derived(group ? CATEGORY_GROUP_MAP[group].dotClass : 'bg-muted-foreground/40');
 </script>
 
-{#if group}
-	<span class="size-1.5 shrink-0 rounded-full {CATEGORY_GROUP_MAP[group].dotClass}"></span>
-{/if}
+<span class="size-2 shrink-0 rounded-full {dotClass} {cls}" aria-hidden="true"></span>
