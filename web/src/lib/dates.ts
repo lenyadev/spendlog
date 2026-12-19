@@ -90,3 +90,15 @@ export function presetRange(
 export function monthEndDate(now: Date = new Date()): string {
 	return toDateInput(new Date(now.getFullYear(), now.getMonth() + 1, 0));
 }
+
+/** Начало персонализированного периода: "YYYY-MM-DD" (день 1..28) */
+export function periodStartDate(periodStartDay: number, now: Date = new Date()): string {
+	const y = now.getFullYear();
+	const m = now.getMonth();
+	if (now.getDate() < periodStartDay) {
+		const prevMonth = m === 0 ? 11 : m - 1;
+		const prevYear = m === 0 ? y - 1 : y;
+		return toDateInput(new Date(prevYear, prevMonth, periodStartDay));
+	}
+	return toDateInput(new Date(y, m, periodStartDay));
+}
