@@ -66,27 +66,23 @@
 
 <div class="grid gap-6">
 	{#if hasLimit}
-		<!-- Цифры: слева потрачено/остаток, справа лимит — бар между ними станет осью -->
-		<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-			<div class="flex items-end gap-8 sm:gap-12">
-				<div>
-					<p class="text-xs text-muted-foreground sm:text-sm">Потрачено</p>
-					<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl">
-						{formatMoney(usage.spent)}
-					</p>
-				</div>
-				<div>
-					<p class="text-xs text-muted-foreground sm:text-sm">Остаток</p>
-					<p
-						class="truncate text-xl font-semibold tabular-nums sm:text-2xl {remainingColor[status]}"
-					>
-						{usage.remaining === null ? '—' : formatMoney(usage.remaining)}
-					</p>
-				</div>
+		<!-- Цифры: потрачено / остаток / лимит — три колонки без переноса -->
+		<div class="grid grid-cols-3 items-end gap-x-4 sm:gap-x-6">
+			<div class="min-w-0">
+				<p class="text-xs text-muted-foreground sm:text-sm">Потрачено</p>
+				<p class="truncate text-lg font-semibold tabular-nums sm:text-2xl">
+					{formatMoney(usage.spent)}
+				</p>
 			</div>
-			<div class="text-right">
+			<div class="min-w-0">
+				<p class="text-xs text-muted-foreground sm:text-sm">Остаток</p>
+				<p class="truncate text-lg font-semibold tabular-nums sm:text-2xl {remainingColor[status]}">
+					{usage.remaining === null ? '—' : formatMoney(usage.remaining)}
+				</p>
+			</div>
+			<div class="min-w-0 text-right">
 				<p class="text-xs text-muted-foreground sm:text-sm">Лимит</p>
-				<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl">
+				<p class="truncate text-lg font-semibold tabular-nums sm:text-2xl">
 					{usage.limit === null ? '—' : formatMoney(usage.limit)}
 				</p>
 			</div>
