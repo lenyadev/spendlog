@@ -99,3 +99,34 @@ def build_allocation_report(
         unallocated_amount=unallocated,
         unallocated_share=calc_share(unallocated, income),
     )
+
+
+def period_bounds(
+    period_start_day: int,
+    now: datetime | None = None,
+    tz: ZoneInfo | timezone = UTC,
+) -> tuple[datetime, datetime]:
+    """Границы расчётного периода [start, end) с началом в period_start_day.
+
+    Период содержит момент `now`: старт — ближайшее прошедшее
+    period_start_day-число, конец — следующее.
+    """
+    if not 1 <= period_start_day <= 28:
+        raise ValueError("period_start_day must be between 1 and 28")
+
+    local_now = (now or datetime.now(tz)).astimezone(tz)
+    year, month = local_now.year, local_now.month
+
+    def anchor(year: int, month: int) -> date:
+        return date(year, month, period_start_day)
+
+    if local_now.date() < anchor(year, month):
+        year, month = (year - 1, 12) if month == 1 else (year, month - 1)
+
+    next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
+
+    start = datetime.combine(anchor(year, month), time.min, tzinfo=tz).astimezone(UTC)
+    end = datetime.combine(
+        anchor(next_year, next_month), time.min, tzinfo=tz
+    ).astimezone(UTC)
+    return start, end
