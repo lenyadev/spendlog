@@ -261,6 +261,13 @@
 							<Settings class="size-5" />
 						</a>
 						<ThemeToggle />
+						<a
+							href={resolve('/(protected)/settings')}
+							aria-label="Настройки"
+							class="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+						>
+							<Settings class="size-5" />
+						</a>
 						<Button
 							variant="ghost"
 							size="icon"
