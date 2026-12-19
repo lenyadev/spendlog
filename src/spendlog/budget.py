@@ -19,6 +19,7 @@ DEFAULT_TARGET_SHARES: dict[CategoryGroup, Decimal] = {
 def month_bounds(
     month: str | date | None = None, tz: ZoneInfo | timezone = UTC
 ) -> tuple[datetime, datetime]:
+    """Границы календарного месяца [start, end) — для навигации по месяцам."""
     if isinstance(month, date):
         year = month.year
         month_num = month.month
@@ -130,3 +131,9 @@ def period_bounds(
         anchor(next_year, next_month), time.min, tzinfo=tz
     ).astimezone(UTC)
     return start, end
+
+
+def period_month(period_start_day: int) -> date:
+    """Месяц старта текущего периода."""
+    start, _ = period_bounds(period_start_day)
+    return start.date().replace(day=1)

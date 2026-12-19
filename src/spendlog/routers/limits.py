@@ -1,9 +1,7 @@
-from datetime import UTC, datetime
-
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
-from spendlog.budget import calc_usage, month_bounds
+from spendlog.budget import calc_usage, period_bounds, period_month
 from spendlog.crud import limit as limit_crud
 from spendlog.crud import transaction as transaction_crud
 from spendlog.dependencies import CurrentUserDep, SessionDep
@@ -15,11 +13,9 @@ router = APIRouter(prefix="/limits", tags=["limits"])
 
 @router.get("/current", response_model=LimitUsage)
 async def get_current_usage(user: CurrentUserDep, session: SessionDep) -> LimitUsage:
-    today = datetime.now(
-        UTC
-    ).date()  # границы месяца в UTC, часовой пояс пользователя не учитывается
-    month = today.replace(day=1)
-    start, end = month_bounds(today)
+    # month — месяц, в котором начался текущий расчётный период юзера
+    start, end = period_bounds(user.period_start_day)
+    month = period_month(user.period_start_day)
 
     limit = await limit_crud.get_by_month(session, user.id, month)
     spent = await transaction_crud.sum_expenses(session, user.id, start, end)
@@ -37,7 +33,7 @@ async def get_current_usage(user: CurrentUserDep, session: SessionDep) -> LimitU
 
 @router.delete("/current", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_current_limit(user: CurrentUserDep, session: SessionDep) -> None:
-    month = datetime.now(UTC).date().replace(day=1)
+    month = period_month(user.period_start_day)
     limit = await limit_crud.get_by_month(session, user.id, month)
     if limit is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Limit not found")
