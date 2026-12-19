@@ -23,4 +23,5 @@ async def update_user_settings(
         needs_percent=data.needs_percent,
         wants_percent=data.wants_percent,
         future_percent=data.future_percent,
+        period_start_day=data.period_start_day,
     )

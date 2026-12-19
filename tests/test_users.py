@@ -13,7 +13,12 @@ async def test_get_default_user_settings(client, auth_headers):
 async def test_update_user_settings(client, auth_headers):
     res = await client.put(
         "/users/me/settings",
-        json={"needs_percent": 60, "wants_percent": 20, "future_percent": 20},
+        json={
+            "needs_percent": 60,
+            "wants_percent": 20,
+            "future_percent": 20,
+            "period_start_day": 1,
+        },
         headers=auth_headers,
     )
     assert res.status_code == 200
@@ -24,7 +29,12 @@ async def test_update_user_settings(client, auth_headers):
 
     edge_case = await client.put(
         "/users/me/settings",
-        json={"needs_percent": 50, "wants_percent": 50, "future_percent": 0},
+        json={
+            "needs_percent": 50,
+            "wants_percent": 50,
+            "future_percent": 0,
+            "period_start_day": 1,
+        },
         headers=auth_headers,
     )
     assert edge_case.status_code == 200
@@ -51,7 +61,12 @@ async def test_update_user_settings_invalid_sum_returns_422(
     res = await client.put(
         "/users/me/settings",
         headers=auth_headers,
-        json={"needs_percent": needs, "wants_percent": wants, "future_percent": future},
+        json={
+            "needs_percent": needs,
+            "wants_percent": wants,
+            "future_percent": future,
+            "period_start_day": 1,
+        },
     )
     assert res.status_code == 422
 
@@ -59,7 +74,12 @@ async def test_update_user_settings_invalid_sum_returns_422(
 async def test_allocation_report_uses_custom_user_settings(client, auth_headers):
     res = await client.put(
         "/users/me/settings",
-        json={"needs_percent": 60, "wants_percent": 20, "future_percent": 20},
+        json={
+            "needs_percent": 60,
+            "wants_percent": 20,
+            "future_percent": 20,
+            "period_start_day": 1,
+        },
         headers=auth_headers,
     )
     assert res.status_code == 200

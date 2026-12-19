@@ -27,10 +27,12 @@ async def update_settings(
     needs_percent: int,
     wants_percent: int,
     future_percent: int,
+    period_start_day: int,
 ) -> User:
     user.needs_percent = needs_percent
     user.wants_percent = wants_percent
     user.future_percent = future_percent
+    user.period_start_day = period_start_day
     await session.commit()
     await session.refresh(user)
     return user
