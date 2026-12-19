@@ -14,7 +14,8 @@ import {
 } from '#lib/api/transactions.js';
 import { listCategories, type Category } from '#lib/api/categories.js';
 import { fromCents, toCents } from '#lib/money.js';
-import { monthStartDate, todayDate } from '#lib/dates.js';
+import { periodStartDate, todayDate } from '#lib/dates.js';
+import { ensureUserSettings } from '#lib/stores/userSettings.ts';
 
 export class DashboardState {
 	#usage = $state<LimitUsage | null>(null);
@@ -63,12 +64,13 @@ export class DashboardState {
 	readonly balanceNegative = $derived(!!this.balance?.startsWith('-'));
 
 	async load(silent = false) {
+		const { period_start_day } = await ensureUserSettings();
 		const id = ++this.#lastRequest;
 		if (!silent) this.#loading = true;
 		this.#error = '';
 
 		const period = {
-			date_from: monthStartDate(),
+			date_from: periodStartDate(period_start_day),
 			date_to: todayDate()
 		};
 

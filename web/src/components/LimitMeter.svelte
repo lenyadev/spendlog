@@ -33,7 +33,9 @@
 	const monthEnd = $derived(monthEndDate());
 
 	const allowance = $derived(dailyAllowance(usage.remaining, today, monthEnd));
-	const pace = $derived(paceStatus(percent / 100, calcMonthShare(monthStart, today, monthEnd)));
+	const elapsedShare = $derived(calcMonthShare(monthStart, today, monthEnd));
+	const pace = $derived(paceStatus(percent / 100, elapsedShare));
+	const elapsedPercent = $derived(Math.min(100, Math.max(0, elapsedShare * 100)));
 
 	const paceBadgeClass: Record<PaceKind, string> = {
 		'on-track': 'bg-primary/10 text-primary',
@@ -63,31 +65,37 @@
 </script>
 
 <div class="grid gap-6">
-	<div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
-		<div>
-			<p class="text-xs text-muted-foreground sm:text-sm">Потрачено</p>
-			<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl">
-				{formatMoney(usage.spent)}
-			</p>
-		</div>
-		<div>
-			<p class="text-xs text-muted-foreground sm:text-sm">Остаток</p>
-			<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl {remainingColor[status]}">
-				{usage.remaining === null ? '—' : formatMoney(usage.remaining)}
-			</p>
-		</div>
-		<div class="col-span-2 sm:col-span-1">
-			<p class="text-xs text-muted-foreground sm:text-sm">Лимит</p>
-			<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl">
-				{usage.limit === null ? '—' : formatMoney(usage.limit)}
-			</p>
-		</div>
-	</div>
-
 	{#if hasLimit}
+		<!-- Цифры: слева потрачено/остаток, справа лимит — бар между ними станет осью -->
+		<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+			<div class="flex items-end gap-8 sm:gap-12">
+				<div>
+					<p class="text-xs text-muted-foreground sm:text-sm">Потрачено</p>
+					<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl">
+						{formatMoney(usage.spent)}
+					</p>
+				</div>
+				<div>
+					<p class="text-xs text-muted-foreground sm:text-sm">Остаток</p>
+					<p
+						class="truncate text-xl font-semibold tabular-nums sm:text-2xl {remainingColor[status]}"
+					>
+						{usage.remaining === null ? '—' : formatMoney(usage.remaining)}
+					</p>
+				</div>
+			</div>
+			<div class="text-right">
+				<p class="text-xs text-muted-foreground sm:text-sm">Лимит</p>
+				<p class="truncate text-xl font-semibold tabular-nums sm:text-2xl">
+					{usage.limit === null ? '—' : formatMoney(usage.limit)}
+				</p>
+			</div>
+		</div>
+
+		<!-- Бар-ось: полная ширина, засечка «сегодня» -->
 		<div class="grid gap-2">
 			<div
-				class="h-3 w-full overflow-hidden rounded-full bg-muted"
+				class="relative h-2.5 w-full rounded-full bg-muted"
 				role="progressbar"
 				aria-valuemin="0"
 				aria-valuemax="100"
@@ -98,10 +106,16 @@
 					class="bar-grow h-full rounded-full transition-all {barColor[status]}"
 					style="width: {barWidth}%"
 				></div>
+				<div
+					class="absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/60"
+					style="left: {elapsedPercent}%"
+					title="Позиция на сегодня"
+				></div>
 			</div>
-			<div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-				<span class="text-muted-foreground">
-					Использовано {usage.percent_used?.replace('.', ',')}%
+
+			<div class="flex items-center justify-between gap-2 text-sm">
+				<span class="font-medium tabular-nums">
+					{usage.percent_used?.replace('.', ',')}%
 				</span>
 				<span
 					class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium {paceBadgeClass[
