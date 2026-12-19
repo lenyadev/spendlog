@@ -117,10 +117,10 @@
 		<!-- Плавающий ползунок -->
 		<div
 			aria-hidden="true"
-			class="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg border border-border bg-background shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] {type ===
+			class="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg border shadow-sm transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] {type ===
 			'income'
-				? 'translate-x-full'
-				: 'translate-x-0'}"
+				? 'translate-x-full border-success/25 bg-success/10'
+				: 'translate-x-0 border-destructive/25 bg-destructive/10'}"
 		></div>
 
 		<button
