@@ -1,19 +1,25 @@
 <script lang="ts">
-	import { RotateCcw } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import Alert from './Alert.svelte';
 	import GroupDot from './GroupDot.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { ValidationError } from '#lib/api/errors.js';
-	import { updateUserSettings, type UserSettings } from '#lib/api/users.js';
+	import type { UserSettings } from '#lib/api/users.js';
 	import { CATEGORY_GROUP_MAP } from '#lib/constants/categoryGroups.js';
+	import { saveUserSettings } from '#lib/stores/userSettings.js';
 
 	type Props = {
 		open: boolean;
-		initial: { needs: number; wants: number; future: number };
+		initial: {
+			needs: number;
+			wants: number;
+			future: number;
+			periodStartDay: number;
+		};
 		onsaved?: (settings: UserSettings) => void | Promise<void>;
 	};
 
@@ -22,6 +28,7 @@
 	let needs = $state(50);
 	let wants = $state(30);
 	let future = $state(20);
+	let periodStartDayStr = $state('1');
 	let busy = $state(false);
 	let error = $state('');
 
@@ -31,11 +38,15 @@
 		{ label: '70 / 20 / 10', values: [70, 20, 10] as const }
 	];
 
+	const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
+	const periodStartDay = $derived(Number(periodStartDayStr));
+
 	$effect(() => {
 		if (open) {
 			needs = initial.needs;
 			wants = initial.wants;
 			future = initial.future;
+			periodStartDayStr = String(initial.periodStartDay);
 			error = '';
 		}
 	});
@@ -43,13 +54,7 @@
 	const total = $derived((Number(needs) || 0) + (Number(wants) || 0) + (Number(future) || 0));
 	const remaining = $derived(100 - total);
 	const isValid = $derived(
-		Number.isInteger(needs) &&
-			Number.isInteger(wants) &&
-			Number.isInteger(future) &&
-			needs >= 0 &&
-			wants >= 0 &&
-			future >= 0 &&
-			total === 100
+		Number.isInteger(needs) && Number.isInteger(wants) && Number.isInteger(future) && total === 100
 	);
 
 	function applyPreset(n: number, w: number, f: number) {
@@ -66,12 +71,13 @@
 		busy = true;
 		error = '';
 		try {
-			const updated = await updateUserSettings({
+			const updated = await saveUserSettings({
 				needs_percent: needs,
 				wants_percent: wants,
-				future_percent: future
+				future_percent: future,
+				period_start_day: periodStartDay
 			});
-			toast.success('Пропорции бюджета обновлены');
+			toast.success('Настройки бюджета обновлены');
 			open = false;
 			await onsaved?.(updated);
 		} catch (e) {
@@ -87,36 +93,58 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="sm:max-w-sm">
 		<Dialog.Header>
-			<Dialog.Title>Пропорции бюджета</Dialog.Title>
-			<Dialog.Description>
-				Задайте целевое распределение дохода по группам. В сумме должно получиться 100%.
-			</Dialog.Description>
+			<Dialog.Title>Настройки бюджета</Dialog.Title>
+			<Dialog.Description>Как делить доход и с какого дня считать период.</Dialog.Description>
 		</Dialog.Header>
 
-		<form class="grid gap-4" onsubmit={handleSubmit}>
-			<!-- Быстрые пресеты -->
-			<div class="flex flex-wrap items-center gap-1.5">
-				<span class="mr-1 text-xs text-muted-foreground">Пресеты:</span>
-				{#each PRESETS as preset (preset.label)}
-					{@const active =
-						needs === preset.values[0] && wants === preset.values[1] && future === preset.values[2]}
-					<Button
-						type="button"
-						variant={active ? 'secondary' : 'outline'}
-						size="sm"
-						class="h-7 px-2.5 text-xs tabular-nums"
-						disabled={busy}
-						onclick={() => applyPreset(preset.values[0], preset.values[1], preset.values[2])}
-					>
-						{preset.label}
-					</Button>
-				{/each}
+		<form class="grid gap-5" onsubmit={handleSubmit}>
+			<!-- День старта периода -->
+			<div class="grid gap-2">
+				<Label for="period-start-day">День начала периода</Label>
+				<Select.Root type="single" bind:value={periodStartDayStr}>
+					<Select.Trigger id="period-start-day" class="w-full">
+						<Select.Value />
+					</Select.Trigger>
+					<Select.Content>
+						{#each DAYS as day (day)}
+							<Select.Item value={String(day)} label="{day}-е число">
+								{day}-е число
+							</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+				<p class="text-xs text-muted-foreground">
+					Период идёт с {periodStartDay}-го числа до этого же дня в следующем месяце.
+				</p>
 			</div>
 
-			<!-- Поля групп -->
+			<!-- Пропорции -->
 			<div class="grid gap-3">
+				<Label>Распределение дохода</Label>
+
+				<div class="flex gap-1">
+					{#each PRESETS as preset (preset.label)}
+						{@const active =
+							needs === preset.values[0] &&
+							wants === preset.values[1] &&
+							future === preset.values[2]}
+						<Button
+							type="button"
+							variant={active ? 'secondary' : 'ghost'}
+							size="sm"
+							class="h-8 flex-1 rounded-md border border-border/60 px-2 text-xs tabular-nums {active
+								? ''
+								: 'text-muted-foreground'}"
+							disabled={busy}
+							onclick={() => applyPreset(preset.values[0], preset.values[1], preset.values[2])}
+						>
+							{preset.label}
+						</Button>
+					{/each}
+				</div>
+
 				<div class="flex items-center justify-between gap-3">
 					<Label for="ratio-needs" class="flex items-center gap-2">
 						<GroupDot group="needs" />
@@ -188,48 +216,24 @@
 						</span>
 					</div>
 				</div>
-			</div>
 
-			<!-- Индикатор суммы -->
-			<div
-				class="flex items-center justify-between rounded-lg border px-3 py-2 text-sm tabular-nums {total ===
-				100
-					? 'border-success/30 bg-success/10 text-success'
-					: 'border-warning/40 bg-warning/10 text-warning'}"
-			>
-				<span>Сумма долей</span>
-				<span class="font-semibold">
-					{total}%
-					{#if remaining !== 0}
-						<span class="font-normal">
-							({remaining > 0 ? `осталось ${remaining}%` : `лишние ${Math.abs(remaining)}%`})
-						</span>
-					{/if}
-				</span>
+				{#if total !== 100}
+					<p class="text-xs text-warning tabular-nums">
+						Сумма — {total}%.
+						{remaining > 0 ? `Не распределено ${remaining}%` : `Уберите ${Math.abs(remaining)}%`}
+					</p>
+				{/if}
 			</div>
 
 			<Alert message={error} />
 
-			<Dialog.Footer class="flex-row justify-between gap-2 sm:justify-between">
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					class="gap-1.5 text-muted-foreground"
-					disabled={busy || (needs === 50 && wants === 30 && future === 20)}
-					onclick={() => applyPreset(50, 30, 20)}
-				>
-					<RotateCcw class="size-3.5" />
-					<span>50 / 30 / 20</span>
+			<Dialog.Footer class="flex-row justify-end gap-2">
+				<Button type="button" variant="outline" disabled={busy} onclick={() => (open = false)}>
+					Отмена
 				</Button>
-				<div class="flex gap-2">
-					<Button type="button" variant="outline" disabled={busy} onclick={() => (open = false)}>
-						Отмена
-					</Button>
-					<Button type="submit" disabled={busy || !isValid}>
-						{busy ? 'Сохранение...' : 'Сохранить'}
-					</Button>
-				</div>
+				<Button type="submit" disabled={busy || !isValid}>
+					{busy ? 'Сохранение...' : 'Сохранить'}
+				</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

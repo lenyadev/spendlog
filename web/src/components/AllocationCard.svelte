@@ -1,14 +1,16 @@
 <script lang="ts">
 	import { Info, Scale, Settings2 } from '@lucide/svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import AllocationSettingsDialog from './AllocationSettingsDialog.svelte';
-	import GroupDot from './GroupDot.svelte';
+	import AllocationSettingsDialog from '#components/AllocationSettingsDialog.svelte';
+	import GroupDot from '#components/GroupDot.svelte';
 	import type { AllocationReport } from '#lib/api/reports.js';
 	import type { UserSettings } from '#lib/api/users.js';
 	import { CATEGORY_GROUP_MAP } from '#lib/constants/categoryGroups.js';
 	import { buildGroupAllocationView, type GroupAllocationView } from '#lib/allocation.js';
 	import { formatMonth } from '#lib/dates.js';
 	import { formatMoney } from '#lib/money.js';
+	import { ensureUserSettings, userSettings } from '#lib/stores/userSettings.js';
+	import { onMount } from 'svelte';
 
 	let {
 		report,
@@ -55,6 +57,10 @@
 			targetPercent: Math.min((target / scaleMax) * 100, 100)
 		};
 	}
+
+	onMount(() => {
+		void ensureUserSettings();
+	});
 </script>
 
 {#snippet body()}
@@ -66,10 +72,10 @@
 					{#if href}
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 						<a {href} class="after:absolute after:inset-0 focus-visible:outline-none">
-							Бюджет {ratioTitle}
+							Распределение дохода
 						</a>
 					{:else}
-						<span>Бюджет {ratioTitle}</span>
+						<span>Распределение дохода</span>
 					{/if}
 				</span>
 				<button
@@ -84,6 +90,10 @@
 			</div>
 
 			<div class="flex items-center gap-2">
+				<span class="text-xs text-muted-foreground tabular-nums sm:text-sm">
+					{ratioTitle}
+				</span>
+				<span class="text-xs text-muted-foreground sm:hidden">·</span>
 				<span class="text-xs text-muted-foreground capitalize sm:text-sm">
 					{monthLabel}
 				</span>
@@ -100,18 +110,43 @@
 		</div>
 
 		{#if helpOpen}
-			<div
-				class="grid gap-1.5 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground sm:text-sm"
-			>
-				<p class="font-medium text-foreground">Как работает распределение {ratioTitle}:</p>
-				<p>
-					Доход за месяц делится на три части по вашим ориентирам:
-					<span class="font-medium text-foreground">{currentTargets.needs}% на нужды</span>
-					(жильё, еда, транспорт),
-					<span class="font-medium text-foreground">{currentTargets.wants}% на желания</span>
-					(кафе, покупки, отдых) и
-					<span class="font-medium text-foreground">{currentTargets.future}% на будущее</span>
-					(накопления и подушка).
+			<div class="grid gap-2.5 rounded-lg border bg-muted/50 p-4 text-sm">
+				<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					Как распределяется доход
+				</p>
+
+				<ul class="grid gap-2.5 sm:grid-cols-3">
+					<li class="flex items-start gap-2.5">
+						<GroupDot group="needs" class="mt-1" />
+						<div class="grid gap-0.5">
+							<span class="font-semibold text-foreground">
+								{currentTargets.needs}% — {CATEGORY_GROUP_MAP.needs.label}
+							</span>
+							<span class="text-xs text-muted-foreground">Жильё, еда, транспорт</span>
+						</div>
+					</li>
+					<li class="flex items-start gap-2.5">
+						<GroupDot group="wants" class="mt-1" />
+						<div class="grid gap-0.5">
+							<span class="font-semibold text-foreground">
+								{currentTargets.wants}% — {CATEGORY_GROUP_MAP.wants.label}
+							</span>
+							<span class="text-xs text-muted-foreground">Кафе, покупки, отдых</span>
+						</div>
+					</li>
+					<li class="flex items-start gap-2.5">
+						<GroupDot group="future" class="mt-1" />
+						<div class="grid gap-0.5">
+							<span class="font-semibold text-foreground">
+								{currentTargets.future}% — {CATEGORY_GROUP_MAP.future.label}
+							</span>
+							<span class="text-xs text-muted-foreground">Накопления и подушка</span>
+						</div>
+					</li>
+				</ul>
+
+				<p class="text-xs text-muted-foreground italic">
+					Это ориентир: сравните свои траты за месяц с этими долями.
 				</p>
 			</div>
 		{/if}
@@ -178,7 +213,7 @@
 
 		<div class="flex flex-wrap items-center justify-between gap-2 text-xs">
 			<p class="text-muted-foreground">
-				Пропорции — ваш личный ориентир. Нажмите «Настроить», чтобы изменить их.
+				Пропорции — ориентир, а не запрет. Изменить их можно в «Настройках».
 			</p>
 			{#if hasUnallocated}
 				<p class="text-muted-foreground">
@@ -209,4 +244,13 @@
 	</Card.Root>
 {/if}
 
-<AllocationSettingsDialog bind:open={settingsOpen} initial={currentTargets} onsaved={onupdated} />
+<AllocationSettingsDialog
+	bind:open={settingsOpen}
+	initial={{
+		needs: currentTargets.needs,
+		wants: currentTargets.wants,
+		future: currentTargets.future,
+		periodStartDay: $userSettings.period_start_day
+	}}
+	onsaved={onupdated}
+/>
