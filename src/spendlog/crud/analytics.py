@@ -1,10 +1,10 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from spendlog.models import Category, Transaction
+from spendlog.models import BudgetLimit, Category, Transaction
 from spendlog.models.transaction import TransactionType
 
 
@@ -69,5 +69,19 @@ async def period_expenses(
     )
     if limit is not None:
         stmt = stmt.limit(limit)
+    result = await session.execute(stmt)
+    return list(result.all())
+
+
+async def period_limits(session: AsyncSession, user_id: int, month: date) -> list[Row]:
+    stmt = (
+        select(
+            BudgetLimit.category_id,
+            BudgetLimit.amount,
+            Category.name.label("category_name"),
+        )
+        .outerjoin_from(BudgetLimit, Category)
+        .where(BudgetLimit.user_id == user_id, BudgetLimit.month == month)
+    )
     result = await session.execute(stmt)
     return list(result.all())
