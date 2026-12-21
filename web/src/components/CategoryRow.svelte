@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Check, Pencil, Trash, X } from '@lucide/svelte';
+	import { Check, EllipsisVertical, Pencil, Trash, X } from '@lucide/svelte';
 	import CategoryIconBadge from './CategoryIconBadge.svelte';
 	import CategoryIconPicker from './CategoryIconPicker.svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
@@ -22,6 +22,9 @@
 	};
 	let { category, onupdate, ondelete }: Props = $props();
 
+	let menuOpen = $state(false);
+	let menuRef = $state<HTMLDivElement | null>(null);
+
 	let editing = $state(false);
 	let editGroup = $state<CategoryGroup | ''>('');
 	let editIcon = $state<CategoryIcon | null>(null);
@@ -29,8 +32,27 @@
 	let renameError = $state('');
 	let saving = $state(false);
 	let editInput = $state<HTMLInputElement | null>(null);
+
 	$effect(() => {
 		if (editing) editInput?.focus();
+	});
+
+	$effect(() => {
+		if (!menuOpen) return;
+		function onPointerDown(e: PointerEvent) {
+			if (menuRef && !menuRef.contains(e.target as Node)) {
+				menuOpen = false;
+			}
+		}
+		function onKeyDown(e: KeyboardEvent) {
+			if (e.key === 'Escape') menuOpen = false;
+		}
+		document.addEventListener('pointerdown', onPointerDown);
+		document.addEventListener('keydown', onKeyDown);
+		return () => {
+			document.removeEventListener('pointerdown', onPointerDown);
+			document.removeEventListener('keydown', onKeyDown);
+		};
 	});
 
 	let confirmOpen = $state(false);
@@ -38,6 +60,7 @@
 	let removing = $state(false);
 
 	function startEdit() {
+		menuOpen = false;
 		editName = category.name;
 		editGroup = category.group ?? '';
 		editIcon = category.icon ?? null;
@@ -71,6 +94,7 @@
 	}
 
 	function askDelete() {
+		menuOpen = false;
 		deleteError = '';
 		confirmOpen = true;
 	}
@@ -152,25 +176,46 @@
 				{/if}
 			</div>
 		</div>
-		<div class="flex shrink-0 items-center gap-1">
+
+		<div class="relative shrink-0" bind:this={menuRef}>
 			<Button
+				type="button"
 				variant="ghost"
 				size="icon"
 				class="size-8 text-muted-foreground hover:text-foreground"
-				aria-label="Редактировать"
-				onclick={startEdit}
+				aria-label="Действия с категорией"
+				aria-haspopup="menu"
+				aria-expanded={menuOpen}
+				onclick={() => (menuOpen = !menuOpen)}
 			>
-				<Pencil class="size-4" />
+				<EllipsisVertical class="size-4" />
 			</Button>
-			<Button
-				variant="ghost"
-				size="icon"
-				class="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-				aria-label="Удалить"
-				onclick={askDelete}
-			>
-				<Trash class="size-4" />
-			</Button>
+
+			{#if menuOpen}
+				<div
+					role="menu"
+					class="absolute right-0 z-20 mt-1 w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+				>
+					<button
+						type="button"
+						role="menuitem"
+						onclick={startEdit}
+						class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-muted"
+					>
+						<Pencil class="size-3.5 text-muted-foreground" />
+						<span>Изменить</span>
+					</button>
+					<button
+						type="button"
+						role="menuitem"
+						onclick={askDelete}
+						class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-destructive transition-colors hover:bg-destructive/10"
+					>
+						<Trash class="size-3.5" />
+						<span>Удалить</span>
+					</button>
+				</div>
+			{/if}
 		</div>
 	</div>
 {/if}

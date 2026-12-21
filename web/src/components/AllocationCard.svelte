@@ -162,7 +162,7 @@
 				{@const meta = CATEGORY_GROUP_MAP[item.group]}
 				{@const metrics = bulletMetrics(item)}
 				{@const isOver = item.group !== 'future' && item.diffTenths !== null && item.diffTenths > 0}
-				<div class="grid gap-3 rounded-lg border bg-muted/25 p-4">
+				<div class="grid content-start gap-3 rounded-lg border bg-muted/25 p-4">
 					<div class="flex items-baseline justify-between gap-2">
 						<span class="flex items-center gap-2 text-sm font-medium">
 							<GroupDot group={item.group} />

@@ -15,13 +15,15 @@ import {
 import { listCategories, type Category } from '#lib/api/categories.js';
 import { fromCents, toCents } from '#lib/money.js';
 import { periodStartDate, todayDate } from '#lib/dates.js';
-import { ensureUserSettings } from '#lib/stores/userSettings.ts';
+import { ensureUserSettings } from '#lib/stores/userSettings.js';
+import { getAnalyticsComparison, type InsightItem } from '#lib/api/analytics.js';
 
 export class DashboardState {
 	#usage = $state<LimitUsage | null>(null);
 	#expense = $state<string | null>(null);
 	#income = $state<string | null>(null);
 	#allocation = $state<AllocationReport | null>(null);
+	#insights = $state<InsightItem[]>([]);
 	#recent = $state<Transaction[]>([]);
 	#categories = $state<Category[]>([]);
 	#loading = $state(true);
@@ -39,6 +41,9 @@ export class DashboardState {
 	}
 	get allocation() {
 		return this.#allocation;
+	}
+	get insights() {
+		return this.#insights;
 	}
 	get recent() {
 		return this.#recent;
@@ -80,7 +85,8 @@ export class DashboardState {
 			getCategoriesReport({ ...period, type: 'income' }),
 			listTransactions({ limit: 5 }),
 			listCategories(),
-			getAllocationReport()
+			getAllocationReport(),
+			getAnalyticsComparison()
 		]);
 
 		if (id !== this.#lastRequest) return;
@@ -93,6 +99,7 @@ export class DashboardState {
 		if (results[3].status === 'fulfilled') this.#recent = results[3].value.items;
 		if (results[4].status === 'fulfilled') this.#categories = results[4].value;
 		if (results[5].status === 'fulfilled') this.#allocation = results[5].value;
+		if (results[6].status === 'fulfilled') this.#insights = results[6].value.insights;
 
 		if (results.some((r) => r.status === 'rejected')) {
 			this.#error = 'Часть данных не удалось загрузить';
