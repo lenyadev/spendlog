@@ -26,7 +26,7 @@ class GroupComparisonItem(PeriodComparisonBase):
 
 class TopExpenseItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    
+
     id: int
     amount: Decimal
     category_name: str
@@ -36,9 +36,11 @@ class TopExpenseItem(BaseModel):
 
 class InsightItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    
-    code: Literal['group_share_exceeded', 'category_spike', 'anomaly_expense', 'limit_near']
-    severity: Literal['warning', 'info']
+
+    code: Literal[
+        "group_share_exceeded", "category_spike", "anomaly_expense", "limit_near"
+    ]
+    severity: Literal["warning", "info"]
     title: str
     message: str
 
