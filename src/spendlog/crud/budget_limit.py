@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,7 +32,9 @@ async def upsert_limit(
         pg_insert(BudgetLimit)
         .values(user_id=user_id, category_id=category_id, month=month, amount=amount)
         .on_conflict_do_update(
-            index_elements=["user_id", "category_id", "month"], set_={"amount": amount}
+            index_elements=["user_id", "category_id", "month"],
+            set_={"amount": amount},
+            index_where=text("period_type = 'month'"),
         )
         .returning(BudgetLimit)
     )
