@@ -30,7 +30,7 @@ class TopExpenseItem(BaseModel):
     id: int
     amount: Decimal
     category_name: str
-    description: str
+    description: str | None
     date: datetime
 
 

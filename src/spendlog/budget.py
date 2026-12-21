@@ -19,6 +19,11 @@ DEFAULT_TARGET_SHARES: GroupShares = {
     CategoryGroup.WANTS: Decimal("30.0"),
     CategoryGroup.FUTURE: Decimal("20.0"),
 }
+GROUP_LABELS: dict[CategoryGroup, str] = {
+    CategoryGroup.NEEDS: "Нужды",
+    CategoryGroup.WANTS: "Желания",
+    CategoryGroup.FUTURE: "Накопления"
+}
 
 CATEGORY_SPIKE_THRESHOLD = Decimal("30")
 ANOMALY_SHARE_THRESHOLD = Decimal("40")
@@ -208,12 +213,13 @@ def _check_group_shares(
                 continue
             target_share = target_shares[group]
             if actual_share > target_share:
+                label = GROUP_LABELS.get(group, group.value)
                 insights.append(
                     Insight(
                         code="group_share_exceeded",
                         severity="warning",
-                        title=f"Превышена доля {group.value}",
-                        message=f"Факт {actual_share}% при цели {target_share}",
+                        title=f"Траты на {label} выше ориентира",
+                        message=f"{label}: {actual_share}% при цели {target_share}%",
                     )
                 )
         return insights
@@ -269,14 +275,14 @@ def _check_limits(limit_statuses: list[LimitStatus]) -> list[Insight]:
             limit_insight_title = (
                 "Общий лимит почти исчерпан"
                 if limit.category_name is None
-                else f"Лимит почти исчерпан: {limit.category_name}"
+                else f"Лимит {limit.category_name} на исходе"
             )
             insights.append(
                 Insight(
                     code="limit_near",
                     severity="warning",
                     title=limit_insight_title,
-                    message=f"Использовано {percent_used}% от лимита",
+                    message=f"Использовано {percent_used}% от бюджета",
                 )
             )
     return insights
