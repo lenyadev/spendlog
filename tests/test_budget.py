@@ -380,7 +380,7 @@ def test_build_insights_group_share_exceeded_and_skips_future():
     result = build_insights(income_total, current_shares, target_shares, [], [], [])
     assert len(result) == 1
     assert result[0].code == "group_share_exceeded"
-    assert "wants" in result[0].title
+    assert "Желания" in result[0].title
 
 
 def test_build_insights_category_spike():

@@ -22,7 +22,7 @@ DEFAULT_TARGET_SHARES: GroupShares = {
 GROUP_LABELS: dict[CategoryGroup, str] = {
     CategoryGroup.NEEDS: "Нужды",
     CategoryGroup.WANTS: "Желания",
-    CategoryGroup.FUTURE: "Накопления"
+    CategoryGroup.FUTURE: "Накопления",
 }
 
 CATEGORY_SPIKE_THRESHOLD = Decimal("30")
