@@ -16,6 +16,7 @@
 	import { formatMonth, monthStartDate } from '#lib/dates.js';
 	import { resolve } from '$app/paths';
 	import AllocationCard from '#components/AllocationCard.svelte';
+	import InsightList from '#components/InsightList.svelte';
 
 	const dash = new DashboardState();
 	let createOpen = $state(false);
@@ -107,6 +108,12 @@
 				)}
 			</div>
 		</div>
+
+		{#if dash.insights.length > 0}
+			<div class="rise [animation-delay:180ms]">
+				<InsightList insights={dash.insights} />
+			</div>
+		{/if}
 
 		{#if dash.usage}
 			<a
