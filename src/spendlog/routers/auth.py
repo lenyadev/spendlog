@@ -8,19 +8,12 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from spendlog import security
 from spendlog.crud import refresh_token as refresh_token_crud
 from spendlog.crud import user as user_crud
 from spendlog.dependencies import CurrentUserDep, SessionDep, SettingsDep
 from spendlog.models import RefreshToken, User
 from spendlog.schemas.auth import RegistrationStatus, Token, UserCreate, UserRead
-from spendlog.security import (
-    DUMMY_HASH,
-    create_access_token,
-    create_refresh_token,
-    hash_password_async,
-    hash_refresh_token,
-    verify_password_async,
-)
 from spendlog.settings import get_settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -37,7 +30,7 @@ class _RefreshTokenData:
 
 def _build_refresh_token_data() -> _RefreshTokenData:
     settings = get_settings()
-    raw_token, token_hash = create_refresh_token()
+    raw_token, token_hash = security.create_refresh_token()
     expires_at = datetime.now(tz=UTC) + settings.refresh_token_ttl
     return _RefreshTokenData(raw_token, token_hash, expires_at)
 
@@ -106,7 +99,7 @@ async def register(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Registration is disabled"
         )
-    hashed_password = await hash_password_async(data.password)
+    hashed_password = await security.hash_password_async(data.password)
     try:
         return await user_crud.create(
             session=session, email=data.email, password_hash=hashed_password
@@ -125,8 +118,8 @@ async def login(
     response: Response,
 ) -> Token:
     user = await user_crud.get_by_email(session=session, email=form.username)
-    hashed = user.password_hash if user else DUMMY_HASH
-    password_ok = await verify_password_async(form.password, hashed)
+    hashed = user.password_hash if user else security.DUMMY_HASH
+    password_ok = await security.verify_password_async(form.password, hashed)
 
     if user is None or not password_ok:
         raise HTTPException(
@@ -138,7 +131,7 @@ async def login(
     raw_token = await _issue_refresh_token(session, user.id, uuid4())
     await session.commit()
     _set_refresh_cookie(response, raw_token)
-    return Token(access_token=create_access_token(user.id))
+    return Token(access_token=security.create_access_token(user.id))
 
 
 @router.get("/me", response_model=UserRead)
@@ -156,7 +149,7 @@ async def refresh(
         raise _invalid_refresh_token()
 
     old_refresh_token = await refresh_token_crud.get_by_hash(
-        session, hash_refresh_token(raw_token)
+        session, security.hash_refresh_token(raw_token)
     )
     if old_refresh_token is None:
         raise _invalid_refresh_token()
@@ -172,7 +165,7 @@ async def refresh(
     new_refresh_token = await _rotate_refresh_token(session, old_refresh_token)
     await session.commit()
     _set_refresh_cookie(response, new_refresh_token)
-    return Token(access_token=create_access_token(old_refresh_token.user_id))
+    return Token(access_token=security.create_access_token(old_refresh_token.user_id))
 
 
 @router.post("/logout", response_class=Response, status_code=status.HTTP_204_NO_CONTENT)
@@ -185,7 +178,7 @@ async def logout(
         return
 
     refresh_token = await refresh_token_crud.get_by_hash(
-        session, hash_refresh_token(raw_token)
+        session, security.hash_refresh_token(raw_token)
     )
     if refresh_token is None:
         _delete_refresh_cookie(response)
