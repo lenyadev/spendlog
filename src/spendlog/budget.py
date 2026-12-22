@@ -1,7 +1,6 @@
 from collections.abc import Mapping
-from datetime import UTC, date, datetime, time, timedelta, timezone
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timezone
+from datetime import UTC, date, datetime, time, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 from zoneinfo import ZoneInfo
@@ -235,6 +234,8 @@ def calculate_rollover(
         return Decimal("0.00")
     else:
         return max(previous_limit - previous_spent, Decimal("0.00"))
+
+
 def calculate_delta(
     current: Decimal, previous: Decimal
 ) -> tuple[Decimal, Decimal | None]:

@@ -11,10 +11,7 @@ from spendlog.budget import (
     ExpenseItem,
     LimitStatus,
     build_insights,
-    calc_usage,
     calculate_delta,
-    month_bounds,
-    period_bounds,
 )
 from spendlog.models.category import CategoryGroup
 
@@ -407,6 +404,8 @@ def test_calc_usage_with_carryover(
         expected_remaining,
         expected_percent,
     )
+
+
 def test_calculate_delta_zero_previous_returns_none():
     current = Decimal("500")
     previous = Decimal("0")
