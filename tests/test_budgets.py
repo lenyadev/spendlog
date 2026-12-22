@@ -1,25 +1,41 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from httpx import AsyncClient, Response
+
+from spendlog import budget
+from spendlog.settings import get_settings
 
 
 async def _get_budgets(client: AsyncClient, headers, **params) -> Response:
     return await client.get("/budgets", params=params, headers=headers)
 
 
-async def _put_overall(client: AsyncClient, headers, amount, **params) -> Response:
+async def _put_overall(
+    client: AsyncClient, headers, amount, *, month: str | None = None, **payload
+) -> Response:
+    params = {"month": month} if month is not None else None
     return await client.put(
-        "/budgets/overall", json={"amount": amount}, params=params, headers=headers
+        "/budgets/overall",
+        json={"amount": amount, **payload},
+        params=params,
+        headers=headers,
     )
 
 
 async def _put_category(
-    client: AsyncClient, headers, category_id, amount, **params
+    client: AsyncClient,
+    headers,
+    category_id,
+    amount,
+    *,
+    month: str | None = None,
+    **payload,
 ) -> Response:
+    params = {"month": month} if month is not None else None
     return await client.put(
         f"/budgets/categories/{category_id}",
-        json={"amount": amount},
+        json={"amount": amount, **payload},
         params=params,
         headers=headers,
     )
@@ -44,6 +60,7 @@ async def test_budgets_empty(client, auth_headers):
         "month": "2024-11",
         "overall": None,
         "categories": [],
+        "flexible": [],
     }
 
 
@@ -150,7 +167,6 @@ async def test_budgets_uniqueness_upsert_no_duplicates(
 async def test_budgets_user_isolation(
     client, auth_headers, other_auth_headers, create_category
 ):
-    # Подставьте актуальное имя фикстуры второго пользователя из conftest.py
     food_user1 = await create_category(auth_headers, "Food")
     await _put_overall(client, auth_headers, "1000.00", month="2024-11")
     await _put_category(
@@ -164,6 +180,7 @@ async def test_budgets_user_isolation(
         "month": "2024-11",
         "overall": None,
         "categories": [],
+        "flexible": [],
     }
 
     # Второй пользователь не может повесить лимит на категорию первого (404)
@@ -200,3 +217,202 @@ async def test_budgets_delete_and_not_found(client, auth_headers, create_categor
     assert (
         await _delete_overall(client, auth_headers, month="2024-11")
     ).status_code == 404
+
+
+async def test_weekly_limit_upsert_and_spent(
+    client, auth_headers, create_category, create_transaction
+):
+    food = await create_category(auth_headers, "Food")
+    start, _ = budget.week_bounds(tz=get_settings().default_timezone)
+
+    await create_transaction(
+        auth_headers,
+        food["id"],
+        "200.00",
+        date=(start + timedelta(hours=2)).isoformat(),
+    )
+    await create_transaction(
+        auth_headers, food["id"], "150.00", date=(start - timedelta(days=2)).isoformat()
+    )
+
+    res1 = await _put_category(
+        client, auth_headers, food["id"], "500.00", period_type="week"
+    )
+    assert res1.status_code == 200
+
+    res_budgets = await client.get("/budgets", headers=auth_headers)
+    body = res_budgets.json()
+    assert len(body["flexible"]) == 1
+
+    item = body["flexible"][0]
+    assert Decimal(str(item["spent"])) == Decimal("200.00")
+    assert Decimal(str(item["remaining"])) == Decimal("300.00")
+
+    res2 = await _put_category(
+        client, auth_headers, food["id"], "700.00", period_type="week"
+    )
+    body2 = res2.json()
+    assert res1.json()["id"] == body2["id"]
+    res3 = await _get_budgets(client, auth_headers, month="2026-05")
+    body3 = res3.json()
+    assert body3["flexible"][0]["limit"] == "700.00"
+
+
+async def test_custom_limit_creation_validation_and_delete(
+    client, auth_headers, create_category, create_transaction
+):
+    vacation = await create_category(auth_headers, "Vacation")
+    bad = await client.post(
+        "/budgets/custom",
+        json={
+            "start_date": "2026-06-15",
+            "end_date": "2026-06-10",
+            "amount": "1000.00",
+        },
+        headers=auth_headers,
+    )
+    assert bad.status_code == 422
+
+    tz = get_settings().default_timezone
+    await create_transaction(
+        auth_headers,
+        vacation["id"],
+        "100.00",
+        date=datetime(2026, 6, 9, 12, tzinfo=tz).isoformat(),
+    )
+    await create_transaction(
+        auth_headers,
+        vacation["id"],
+        "350.00",
+        date=datetime(2026, 6, 12, 12, tzinfo=tz).isoformat(),
+    )
+    await create_transaction(
+        auth_headers,
+        vacation["id"],
+        "200.00",
+        date=datetime(2026, 6, 16, 12, tzinfo=tz).isoformat(),
+    )
+
+    created = await client.post(
+        "/budgets/custom",
+        headers=auth_headers,
+        json={
+            "category_id": vacation["id"],
+            "amount": "1000.00",
+            "start_date": "2026-06-10",
+            "end_date": "2026-06-15",
+        },
+    )
+    assert created.status_code == 201
+    limit_id = created.json()["id"]
+
+    res = await _get_budgets(client, auth_headers)
+    body = res.json()
+    assert body["flexible"][0]["spent"] == "350.00"
+    assert body["flexible"][0]["remaining"] == "650.00"
+    assert body["flexible"][0]["rollover"] is False
+
+    deleted = await client.delete(f"/budgets/{limit_id}", headers=auth_headers)
+    assert deleted.status_code == 204
+    deleted_again = await client.delete(f"/budgets/{limit_id}", headers=auth_headers)
+    assert deleted_again.status_code == 404
+
+
+async def test_monthly_rollover_positive_and_overspent(
+    client, auth_headers, create_category, create_transaction
+):
+    # Scenario 1
+    food = await create_category(auth_headers, "Food")
+    await _put_category(
+        client,
+        auth_headers,
+        food["id"],
+        amount="1000.00",
+        month="2026-04",
+        rollover=True,
+    )
+    await create_transaction(
+        auth_headers,
+        food["id"],
+        "700.00",
+        date=datetime(2026, 4, 15, 12, tzinfo=UTC).isoformat(),
+    )
+
+    await _put_category(
+        client,
+        auth_headers,
+        food["id"],
+        amount="1000.00",
+        month="2026-05",
+        rollover=True,
+    )
+    await create_transaction(
+        auth_headers,
+        food["id"],
+        "400.00",
+        date=datetime(2026, 5, 10, 12, tzinfo=UTC).isoformat(),
+    )
+
+    res = await _get_budgets(client, auth_headers, month="2026-05")
+    body = res.json()
+    cats = {item["category_name"]: item for item in body["categories"]}
+    assert cats["Food"]["carryover"] == "300.00"
+    assert cats["Food"]["effective_limit"] == "1300.00"
+    assert cats["Food"]["spent"] == "400.00"
+    assert cats["Food"]["remaining"] == "900.00"
+
+    # Scenario 2
+    fun = await create_category(auth_headers, "Fun")
+    await _put_category(
+        client,
+        auth_headers,
+        fun["id"],
+        amount="1000.00",
+        month="2026-04",
+        rollover=True,
+    )
+    await create_transaction(
+        auth_headers,
+        fun["id"],
+        "1200.00",
+        date=datetime(2026, 4, 15, 12, tzinfo=UTC).isoformat(),
+    )
+
+    await _put_category(
+        client,
+        auth_headers,
+        fun["id"],
+        amount="1000.00",
+        month="2026-05",
+        rollover=True,
+    )
+    res = await _get_budgets(client, auth_headers, month="2026-05")
+    body = res.json()
+    cats = {item["category_name"]: item for item in body["categories"]}
+    assert cats["Fun"]["carryover"] == "0.00"
+    assert cats["Fun"]["effective_limit"] == "1000.00"
+
+
+async def test_rollover_disabled_resets_balance(
+    client, auth_headers, create_category, create_transaction
+):
+    books = await create_category(auth_headers, "Books")
+    await _put_category(
+        client, auth_headers, books["id"], "1000.00", month="2026-04", rollover=True
+    )
+    await create_transaction(
+        auth_headers,
+        books["id"],
+        "400.00",
+        date=datetime(2026, 4, 15, 12, tzinfo=UTC).isoformat(),
+    )
+    await _put_category(
+        client, auth_headers, books["id"], "1000.00", month="2026-05", rollover=False
+    )
+
+    res = await _get_budgets(client, auth_headers, month="2026-05")
+    body = res.json()
+    item = body["categories"][0]
+    assert item["carryover"] == "0.00"
+    assert item["effective_limit"] == "1000.00"
+    assert item["remaining"] == "1000.00"
