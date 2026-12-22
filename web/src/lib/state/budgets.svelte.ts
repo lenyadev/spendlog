@@ -1,12 +1,16 @@
 import { SvelteSet } from 'svelte/reactivity';
 import {
+	deleteBudgetById,
 	deleteCategoryBudget,
 	deleteOverallBudget,
 	getBudgetsOverview,
+	postCustomBudget,
 	putCategoryBudget,
 	putOverallBudget,
+	type BudgetLimitInput,
 	type BudgetLimitItem,
-	type BudgetsOverview
+	type BudgetsOverview,
+	type CustomBudgetInput
 } from '#lib/api/budgets.js';
 import { listCategories, type Category } from '#lib/api/categories.js';
 import { ApiError } from '#lib/api/errors.js';
@@ -36,6 +40,10 @@ export class BudgetsState {
 
 	get categoryLimits(): BudgetLimitItem[] {
 		return this.#overview?.categories ?? [];
+	}
+
+	get flexibleLimits(): BudgetLimitItem[] {
+		return this.#overview?.flexible ?? [];
 	}
 
 	get availableCategories(): Category[] {
@@ -79,10 +87,14 @@ export class BudgetsState {
 		}
 	}
 
-	async saveOverall(amount: string) {
-		const saved = await putOverallBudget({ amount }, this.month ?? undefined);
-		if (this.#overview) {
+	async saveOverall(input: BudgetLimitInput) {
+		const saved = await putOverallBudget(input, this.month ?? undefined);
+		if (!this.#overview) return;
+
+		if (saved.period_type === 'month') {
 			this.#overview = { ...this.#overview, overall: saved };
+		} else {
+			this.#upsertFlexible(saved);
 		}
 	}
 
@@ -93,20 +105,30 @@ export class BudgetsState {
 		}
 	}
 
-	async saveCategory(categoryId: number, amount: string) {
-		const saved = await putCategoryBudget(categoryId, { amount }, this.month ?? undefined);
+	async saveCategory(categoryId: number, input: BudgetLimitInput) {
+		const saved = await putCategoryBudget(categoryId, input, this.month ?? undefined);
 		if (!this.#overview) return;
 
-		const existingIdx = this.#overview.categories.findIndex(
-			(item) => item.category_id === categoryId
-		);
-		const nextCategories = [...this.#overview.categories];
-		if (existingIdx >= 0) {
-			nextCategories[existingIdx] = saved;
+		if (saved.period_type === 'month') {
+			const existingIdx = this.#overview.categories.findIndex(
+				(item) => item.category_id === categoryId
+			);
+			const nextCategories = [...this.#overview.categories];
+			if (existingIdx >= 0) {
+				nextCategories[existingIdx] = saved;
+			} else {
+				nextCategories.push(saved);
+			}
+			this.#overview = { ...this.#overview, categories: nextCategories };
 		} else {
-			nextCategories.push(saved);
+			this.#upsertFlexible(saved);
 		}
-		this.#overview = { ...this.#overview, categories: nextCategories };
+	}
+
+	async createCustom(input: CustomBudgetInput) {
+		const saved = await postCustomBudget(input);
+		if (!this.#overview) return;
+		this.#upsertFlexible(saved);
 	}
 
 	async removeCategory(categoryId: number) {
@@ -116,5 +138,27 @@ export class BudgetsState {
 			...this.#overview,
 			categories: this.#overview.categories.filter((item) => item.category_id !== categoryId)
 		};
+	}
+
+	async removeFlexible(limitId: number) {
+		await deleteBudgetById(limitId);
+		if (!this.#overview) return;
+		this.#overview = {
+			...this.#overview,
+			flexible: (this.#overview.flexible ?? []).filter((item) => item.id !== limitId)
+		};
+	}
+
+	#upsertFlexible(saved: BudgetLimitItem) {
+		if (!this.#overview) return;
+		const current = this.#overview.flexible ?? [];
+		const idx = current.findIndex((item) => item.id === saved.id);
+		const next = [...current];
+		if (idx >= 0) {
+			next[idx] = saved;
+		} else {
+			next.push(saved);
+		}
+		this.#overview = { ...this.#overview, flexible: next };
 	}
 }

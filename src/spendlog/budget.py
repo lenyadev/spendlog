@@ -1,6 +1,6 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timezone
+from datetime import UTC, date, datetime, time, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 from zoneinfo import ZoneInfo
@@ -95,13 +95,14 @@ def month_bounds(
 
 
 def calc_usage(
-    limit: Decimal | None, spent: Decimal
+    limit: Decimal | None, spent: Decimal, carryover: Decimal = Decimal("0.00")
 ) -> tuple[Decimal | None, Decimal | None]:
     if limit is None:
         return None, None
 
-    remaining = limit - spent
-    percent_used = ((spent / limit) * 100).quantize(Decimal("0.01"))
+    effective_limit = limit + carryover
+    remaining = effective_limit - spent
+    percent_used = ((spent / effective_limit) * 100).quantize(Decimal("0.01"))
     return remaining, percent_used
 
 
@@ -188,6 +189,51 @@ def period_month(period_start_day: int) -> date:
     """Месяц старта текущего периода."""
     start, _ = period_bounds(period_start_day)
     return start.date().replace(day=1)
+
+
+def week_bounds(
+    now: datetime | None = None, tz: ZoneInfo | timezone = UTC
+) -> tuple[datetime, datetime]:
+    local_now = (now or datetime.now(tz)).astimezone(tz)
+    monday = local_now.date() - timedelta(days=local_now.weekday())
+    start_local = datetime.combine(monday, time.min, tzinfo=tz)
+    end_local = start_local + timedelta(days=7)
+    return (start_local.astimezone(UTC), end_local.astimezone(UTC))
+
+
+def custom_bounds(
+    start_date: date, end_date: date, tz: ZoneInfo | timezone = UTC
+) -> tuple[datetime, datetime]:
+    if start_date > end_date:
+        raise ValueError("start_date must be <= end_date")
+    start = datetime.combine(start_date, time.min, tzinfo=tz).astimezone(UTC)
+    end = datetime.combine(
+        end_date + timedelta(days=1), time.min, tzinfo=tz
+    ).astimezone(UTC)
+    return start, end
+
+
+def previous_period_bounds(
+    period_type: str,
+    start: datetime,
+    period_start_day: int = 1,
+    tz: ZoneInfo | timezone = UTC,
+) -> tuple[datetime, datetime] | None:
+    if period_type == "week":
+        return (start - timedelta(days=7), start)
+    elif period_type == "month":
+        return period_bounds(period_start_day, now=start - timedelta(days=1), tz=tz)
+    else:
+        return None
+
+
+def calculate_rollover(
+    previous_limit: Decimal, previous_spent: Decimal, rollover: bool
+) -> Decimal:
+    if not rollover:
+        return Decimal("0.00")
+    else:
+        return max(previous_limit - previous_spent, Decimal("0.00"))
 
 
 def calculate_delta(

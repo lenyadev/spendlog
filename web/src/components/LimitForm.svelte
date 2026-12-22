@@ -10,12 +10,14 @@
 
 	type Props = {
 		current: string | null;
-		onsubmit: (amount: string) => Promise<void>;
+		currentRollover?: boolean;
+		onsubmit: (amount: string, rollover: boolean) => Promise<void>;
 		oncancel?: () => void;
 	};
-	let { current, onsubmit, oncancel }: Props = $props();
+	let { current, currentRollover = false, onsubmit, oncancel }: Props = $props();
 
 	let amount = $state(untrack(() => current ?? ''));
+	let rollover = $state(untrack(() => currentRollover));
 	let fieldError = $state('');
 	let formError = $state('');
 	let busy = $state(false);
@@ -33,7 +35,7 @@
 
 		busy = true;
 		try {
-			await onsubmit(normalized);
+			await onsubmit(normalized, rollover);
 		} catch (e) {
 			if (e instanceof ValidationError) {
 				fieldError = e.fields.amount ?? 'Некорректная сумма';
@@ -79,4 +81,13 @@
 		</div>
 		<FieldError id="limit-amount-error" message={fieldError} />
 	</div>
+
+	<label class="flex cursor-pointer items-center gap-2.5 text-sm select-none">
+		<input
+			type="checkbox"
+			bind:checked={rollover}
+			class="size-4 rounded border-border accent-primary"
+		/>
+		<span class="text-muted-foreground">Переносить остаток на следующий месяц</span>
+	</label>
 </form>

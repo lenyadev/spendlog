@@ -28,8 +28,8 @@
 		void budgetsState.load();
 	});
 
-	async function handleSaveOverall(amount: string) {
-		await budgetsState.saveOverall(amount);
+	async function handleSaveOverall(amount: string, rollover: boolean) {
+		await budgetsState.saveOverall({ amount, period_type: 'month', rollover });
 		editingOverall = false;
 	}
 
@@ -48,12 +48,12 @@
 	const deleteTitle = $derived(
 		deleteTarget === 'overall'
 			? 'Удалить лимит на месяц?'
-			: `Удалить ограничение для «${deleteTarget?.category_name ?? ''}»?`
+			: `Удалить ограничение для «${deleteTarget?.category_name ?? 'лимита'}»?`
 	);
 	const deleteDescription = $derived(
 		deleteTarget === 'overall'
 			? 'Контроль общего остатка отключится, пока вы не зададите новую сумму.'
-			: 'Отслеживание расхода по этой категории отключится, но операции сохранятся.'
+			: 'Отслеживание расхода по этому лимиту отключится, но операции сохранятся.'
 	);
 
 	async function confirmDelete() {
@@ -64,8 +64,10 @@
 			if (deleteTarget === 'overall') {
 				await budgetsState.removeOverall();
 				editingOverall = false;
-			} else if (deleteTarget.category_id !== null) {
+			} else if (deleteTarget.period_type === 'month' && deleteTarget.category_id !== null) {
 				await budgetsState.removeCategory(deleteTarget.category_id);
+			} else {
+				await budgetsState.removeFlexible(deleteTarget.id);
 			}
 			deleteOpen = false;
 			deleteTarget = null;
@@ -126,6 +128,7 @@
 					>
 						<LimitForm
 							current={budgetsState.overall?.limit ?? null}
+							currentRollover={budgetsState.overall?.rollover ?? false}
 							onsubmit={handleSaveOverall}
 							oncancel={budgetsState.hasOverallLimit ? () => (editingOverall = false) : undefined}
 						/>
@@ -151,9 +154,11 @@
 
 		<CategoryLimitsSection
 			items={budgetsState.categoryLimits}
+			flexibleItems={budgetsState.flexibleLimits}
 			categories={budgetsState.categories}
 			availableCategories={budgetsState.availableCategories}
-			onsave={(categoryId, amount) => budgetsState.saveCategory(categoryId, amount)}
+			onsave={(categoryId, input) => budgetsState.saveCategory(categoryId, input)}
+			oncreatecustom={(input) => budgetsState.createCustom(input)}
 			onaskdelete={askDeleteCategory}
 		/>
 	{/if}
