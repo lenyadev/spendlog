@@ -10,7 +10,7 @@
 	import { ApiError, ValidationError } from '#lib/api/errors.js';
 	import type { BudgetLimitItem } from '#lib/api/budgets.js';
 	import type { CategoryGroup } from '#lib/api/categories.js';
-	import { formatMoney, normalizeAmount } from '#lib/money.js';
+	import { formatMoney, normalizeAmount, toCents } from '#lib/money.js';
 
 	type Props = {
 		item: BudgetLimitItem;
@@ -18,12 +18,13 @@
 		editing: boolean;
 		onedit: () => void;
 		oncancel: () => void;
-		onsave: (categoryId: number, amount: string) => Promise<void>;
+		onsave: (categoryId: number, amount: string, rollover: boolean) => Promise<void>;
 		ondelete: () => void;
 	};
 	let { item, group = null, editing, onedit, oncancel, onsave, ondelete }: Props = $props();
 
 	let amount = $state('');
+	let rollover = $state(false);
 	let fieldError = $state('');
 	let formError = $state('');
 	let busy = $state(false);
@@ -31,17 +32,29 @@
 	$effect(() => {
 		if (editing) {
 			amount = item.limit;
+			rollover = item.rollover;
 			fieldError = '';
 			formError = '';
 		}
 	});
 
+	const hasCarryover = $derived(toCents(item.carryover) > 0n);
 	const overspent = $derived(item.remaining.startsWith('-'));
 	const percent = $derived(Number(item.percent_used));
 	const barWidth = $derived(Math.min(100, Math.max(0, percent)));
 	const status = $derived<'ok' | 'warn' | 'over'>(
 		overspent ? 'over' : percent >= 80 ? 'warn' : 'ok'
 	);
+
+	const periodBadge = $derived.by(() => {
+		if (item.period_type === 'week') return 'Неделя';
+		if (item.period_type === 'custom' && item.start_date && item.end_date) {
+			const fmt = (iso: string) =>
+				new Date(`${iso}T00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+			return `${fmt(item.start_date)} — ${fmt(item.end_date)}`;
+		}
+		return null;
+	});
 
 	const barColor = { ok: 'bg-primary', warn: 'bg-warning', over: 'bg-destructive' };
 	const remainingColor = {
@@ -64,7 +77,7 @@
 
 		busy = true;
 		try {
-			await onsave(item.category_id, normalized);
+			await onsave(item.category_id, normalized, rollover);
 		} catch (e) {
 			if (e instanceof ValidationError) {
 				fieldError = e.fields.amount ?? 'Некорректная сумма';
@@ -82,12 +95,27 @@
 <div class="grid gap-2.5 py-3.5 first:pt-0 last:pb-0">
 	<div class="flex items-start justify-between gap-3">
 		<div class="min-w-0">
-			<p class="flex items-center gap-2 truncate font-medium">
-				<GroupDot {group} />
-				<span class="truncate">{item.category_name ?? 'Без категории'}</span>
-			</p>
-			<p class="text-xs text-muted-foreground tabular-nums sm:text-sm">
-				{formatMoney(item.spent)} из {formatMoney(item.limit)}
+			<div class="flex flex-wrap items-center gap-2">
+				<p class="flex items-center gap-2 truncate font-medium">
+					<GroupDot {group} />
+					<span class="truncate">{item.category_name ?? 'Общий лимит'}</span>
+				</p>
+				{#if periodBadge}
+					<span class="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+						{periodBadge}
+					</span>
+				{/if}
+				{#if item.rollover}
+					<span class="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+						Перенос
+					</span>
+				{/if}
+			</div>
+			<p class="mt-0.5 text-xs text-muted-foreground tabular-nums sm:text-sm">
+				{formatMoney(item.spent)} из {formatMoney(item.effective_limit)}
+				{#if hasCarryover}
+					<span class="text-success"> (+{formatMoney(item.carryover)} перенос)</span>
+				{/if}
 			</p>
 		</div>
 
@@ -100,7 +128,7 @@
 				{/if}
 			</span>
 
-			{#if !editing && item.category_id !== null}
+			{#if !editing && item.category_id !== null && item.period_type !== 'custom'}
 				<Button
 					type="button"
 					variant="ghost"
@@ -111,12 +139,15 @@
 				>
 					<Pencil class="size-3.5" />
 				</Button>
+			{/if}
+
+			{#if !editing}
 				<Button
 					type="button"
 					variant="ghost"
 					size="icon"
 					class="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-					aria-label="Удалить лимит категории"
+					aria-label="Удалить лимит"
 					onclick={ondelete}
 				>
 					<Trash class="size-3.5" />
@@ -141,7 +172,7 @@
 
 	{#if editing}
 		<form
-			class="mt-1 grid gap-2 rounded-lg border bg-muted/30 p-3"
+			class="mt-1 grid gap-2.5 rounded-lg border bg-muted/30 p-3"
 			onsubmit={handleSubmit}
 			transition:slide={{ duration: 200, easing: cubicOut }}
 		>
@@ -160,6 +191,18 @@
 				</Button>
 				<Button type="button" size="sm" variant="ghost" onclick={oncancel}>Отмена</Button>
 			</div>
+
+			{#if item.period_type !== 'custom'}
+				<label class="flex cursor-pointer items-center gap-2 text-xs select-none sm:text-sm">
+					<input
+						type="checkbox"
+						bind:checked={rollover}
+						class="size-4 rounded border-border accent-primary"
+					/>
+					<span class="text-muted-foreground">Переносить остаток на следующий период</span>
+				</label>
+			{/if}
+
 			<FieldError id={`budget-edit-error-${item.category_id}`} message={fieldError} />
 		</form>
 	{/if}

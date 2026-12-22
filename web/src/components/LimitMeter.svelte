@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Alert from './Alert.svelte';
-	import { formatMoney } from '#lib/money.js';
+	import { formatMoney, toCents } from '#lib/money.js';
 	import { monthEndDate, monthStartDate, todayDate } from '#lib/dates.js';
 	import {
 		calcMonthShare,
@@ -12,6 +12,8 @@
 
 	export type MeterUsage = {
 		limit: string | null;
+		carryover?: string;
+		effective_limit?: string;
 		spent: string;
 		remaining: string | null;
 		percent_used: string | null;
@@ -21,6 +23,9 @@
 	let { usage }: Props = $props();
 
 	const hasLimit = $derived(usage.limit !== null);
+	const displayLimit = $derived(usage.effective_limit ?? usage.limit);
+	const hasCarryover = $derived(!!usage.carryover && toCents(usage.carryover) > 0n);
+
 	const percent = $derived(usage.percent_used ? Number(usage.percent_used) : 0);
 	const barWidth = $derived(Math.min(100, Math.max(0, percent)));
 	const overspent = $derived(!!usage.remaining?.startsWith('-'));
@@ -66,7 +71,6 @@
 
 <div class="grid gap-6">
 	{#if hasLimit}
-		<!-- Цифры: потрачено / остаток / лимит — три колонки без переноса -->
 		<div class="grid grid-cols-3 items-end gap-x-4 sm:gap-x-6">
 			<div class="min-w-0">
 				<p class="text-xs text-muted-foreground sm:text-sm">Потрачено</p>
@@ -83,12 +87,16 @@
 			<div class="min-w-0 text-right">
 				<p class="text-xs text-muted-foreground sm:text-sm">Лимит</p>
 				<p class="truncate text-lg font-semibold tabular-nums sm:text-2xl">
-					{usage.limit === null ? '—' : formatMoney(usage.limit)}
+					{displayLimit === null ? '—' : formatMoney(displayLimit)}
 				</p>
+				{#if hasCarryover && usage.carryover}
+					<p class="truncate text-xs text-success tabular-nums">
+						+{formatMoney(usage.carryover)} перенос
+					</p>
+				{/if}
 			</div>
 		</div>
 
-		<!-- Бар-ось: полная ширина, засечка «сегодня» -->
 		<div class="grid gap-2">
 			<div
 				class="relative h-2.5 w-full rounded-full bg-muted"
