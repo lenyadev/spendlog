@@ -389,6 +389,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Comparison Analytics */
+        get: operations["get_comparison_analytics_analytics_comparison_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -415,6 +432,45 @@ export interface components {
             unallocated_amount: string;
             /** Unallocated Share */
             unallocated_share: string | null;
+        };
+        /** AnalyticsComparisonResponse */
+        AnalyticsComparisonResponse: {
+            /** Current Amount */
+            current_amount: string;
+            /** Previous Amount */
+            previous_amount: string;
+            /** Delta Amount */
+            delta_amount: string;
+            /** Delta Percent */
+            delta_percent: string | null;
+            /**
+             * Period Start
+             * Format: date-time
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
+            /**
+             * Previous Period Start
+             * Format: date-time
+             */
+            previous_period_start: string;
+            /**
+             * Previous Period End
+             * Format: date-time
+             */
+            previous_period_end: string;
+            /** Groups */
+            groups: components["schemas"]["GroupComparisonItem"][];
+            /** Categories */
+            categories: components["schemas"]["CategoryComparisonItem"][];
+            /** Top Expenses */
+            top_expenses: components["schemas"]["TopExpenseItem"][];
+            /** Insights */
+            insights: components["schemas"]["InsightItem"][];
         };
         /** Body_login_auth_login_post */
         Body_login_auth_login_post: {
@@ -512,6 +568,22 @@ export interface components {
              */
             flexible: components["schemas"]["BudgetLimitItem"][];
         };
+        /** CategoryComparisonItem */
+        CategoryComparisonItem: {
+            /** Current Amount */
+            current_amount: string;
+            /** Previous Amount */
+            previous_amount: string;
+            /** Delta Amount */
+            delta_amount: string;
+            /** Delta Percent */
+            delta_percent: string | null;
+            /** Category Id */
+            category_id: number;
+            /** Name */
+            name: string;
+            group: components["schemas"]["CategoryGroup"] | null;
+        };
         /** CategoryCreate */
         CategoryCreate: {
             /** Name */
@@ -579,10 +651,39 @@ export interface components {
              */
             end_date: string;
         };
+        /** GroupComparisonItem */
+        GroupComparisonItem: {
+            /** Current Amount */
+            current_amount: string;
+            /** Previous Amount */
+            previous_amount: string;
+            /** Delta Amount */
+            delta_amount: string;
+            /** Delta Percent */
+            delta_percent: string | null;
+            group: components["schemas"]["CategoryGroup"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** InsightItem */
+        InsightItem: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "group_share_exceeded" | "category_spike" | "anomaly_expense" | "limit_near";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "warning" | "info";
+            /** Title */
+            title: string;
+            /** Message */
+            message: string;
         };
         /** LimitCreate */
         LimitCreate: {
@@ -651,6 +752,22 @@ export interface components {
              * @default bearer
              */
             token_type: string;
+        };
+        /** TopExpenseItem */
+        TopExpenseItem: {
+            /** Id */
+            id: number;
+            /** Amount */
+            amount: string;
+            /** Category Name */
+            category_name: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
         };
         /** TransactionCreate */
         TransactionCreate: {
@@ -1746,6 +1863,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_comparison_analytics_analytics_comparison_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsComparisonResponse"];
                 };
             };
         };
