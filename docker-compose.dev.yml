@@ -4,11 +4,11 @@ services:
     env_file:
       - .env
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -22,9 +22,11 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
-      PYTHONPATH: "/app/src"
-    command: ["alembic", "upgrade", "head"]
+      DATABASE_URL: 'postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}'
+      PYTHONPATH: '/app/src'
+    command: ['alembic', 'upgrade', 'head']
+    volumes:
+      - ./migrations:/app/migrations
     depends_on:
       db:
         condition: service_healthy
@@ -35,25 +37,25 @@ services:
       context: .
       network: host
     ports:
-      - "8000:8000"
+      - '8000:8000'
     env_file:
       - .env
     environment:
-      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
-      PYTHONPATH: "/app/src"
+      DATABASE_URL: 'postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}'
+      PYTHONPATH: '/app/src'
     volumes:
       - ./src:/app/src:ro,cached
     command:
       [
-        "uvicorn",
-        "spendlog.main:app",
-        "--host",
-        "0.0.0.0",
-        "--port",
-        "8000",
-        "--reload",
-        "--reload-dir",
-        "/app/src/spendlog",
+        'uvicorn',
+        'spendlog.main:app',
+        '--host',
+        '0.0.0.0',
+        '--port',
+        '8000',
+        '--reload',
+        '--reload-dir',
+        '/app/src/spendlog'
       ]
     depends_on:
       db:
