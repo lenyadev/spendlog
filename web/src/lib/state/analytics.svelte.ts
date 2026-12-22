@@ -11,12 +11,14 @@ import {
 	type CategoryGroup,
 	type CategoryIcon
 } from '#lib/api/categories.js';
+import { getAnalyticsComparison, type AnalyticsComparison } from '#lib/api/analytics.js';
 import type { TransactionType } from '#lib/api/transactions.js';
 import { fromCents, toCents } from '#lib/money.js';
 
 export class AnalyticsState {
 	#report = $state<CategoryReport | null>(null);
 	#allocation = $state<AllocationReport | null>(null);
+	#comparison = $state<AnalyticsComparison | null>(null);
 	#categories = $state<Category[]>([]);
 	#categoriesLoaded = false;
 	#loading = $state(true);
@@ -30,6 +32,9 @@ export class AnalyticsState {
 	}
 	get allocation() {
 		return this.#allocation;
+	}
+	get comparison() {
+		return this.#comparison;
 	}
 	get loading() {
 		return this.#loading;
@@ -76,18 +81,21 @@ export class AnalyticsState {
 				? Promise.resolve(this.#categories)
 				: listCategories().catch(() => [] as Category[]);
 
-			const [categoryResult, allocationResult, categoriesResult] = await Promise.all([
-				getCategoriesReport({
-					date_from: from,
-					date_to: to,
-					type
-				}),
-				getAllocationReport(month),
-				categoriesPromise
-			]);
+			const [categoryResult, allocationResult, comparisonResult, categoriesResult] =
+				await Promise.all([
+					getCategoriesReport({
+						date_from: from,
+						date_to: to,
+						type
+					}),
+					getAllocationReport(month),
+					getAnalyticsComparison().catch(() => null),
+					categoriesPromise
+				]);
 			if (id !== this.#lastRequest) return;
 			this.#report = categoryResult;
 			this.#allocation = allocationResult;
+			this.#comparison = comparisonResult;
 			if (!this.#categoriesLoaded) {
 				this.#categories = categoriesResult;
 				this.#categoriesLoaded = true;
