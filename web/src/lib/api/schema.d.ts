@@ -337,6 +337,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/budgets/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Custom Limit */
+        post: operations["create_custom_limit_budgets_custom_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/budgets/{limit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Budget Limit By Id */
+        delete: operations["delete_budget_limit_by_id_budgets__limit_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/me/settings": {
         parameters: {
             query?: never;
@@ -412,6 +446,13 @@ export interface components {
             limit: string;
             /** Spent */
             spent: string;
+            /**
+             * Carryover
+             * @default 0.00
+             */
+            carryover: string;
+            /** Effective Limit */
+            effective_limit: string;
             /** Remaining */
             remaining: string;
             /** Percent Used */
@@ -422,16 +463,41 @@ export interface components {
             category_id: number | null;
             /** Category Name */
             category_name: string | null;
+            period_type: components["schemas"]["LimitPeriodType"];
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Rollover */
+            rollover: boolean;
             /**
-             * Month
-             * Format: date
+             * Period Start
+             * Format: date-time
              */
-            month: string;
+            period_start: string;
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
+            /** Month */
+            month: string | null;
         };
         /** BudgetLimitUpsert */
         BudgetLimitUpsert: {
             /** Amount */
             amount: number | string;
+            /** @default month */
+            period_type: components["schemas"]["LimitPeriodType"];
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /**
+             * Rollover
+             * @default false
+             */
+            rollover: boolean;
         };
         /** BudgetsOverview */
         BudgetsOverview: {
@@ -440,6 +506,11 @@ export interface components {
             overall: components["schemas"]["BudgetLimitItem"] | null;
             /** Categories */
             categories: components["schemas"]["BudgetLimitItem"][];
+            /**
+             * Flexible
+             * @default []
+             */
+            flexible: components["schemas"]["BudgetLimitItem"][];
         };
         /** CategoryCreate */
         CategoryCreate: {
@@ -491,6 +562,23 @@ export interface components {
             group?: components["schemas"]["CategoryGroup"] | null;
             icon?: components["schemas"]["CategoryIcon"] | null;
         };
+        /** CustomBudgetLimitCreate */
+        CustomBudgetLimitCreate: {
+            /** Category Id */
+            category_id?: number | null;
+            /** Amount */
+            amount: number | string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -506,6 +594,11 @@ export interface components {
             /** Amount */
             amount: number | string;
         };
+        /**
+         * LimitPeriodType
+         * @enum {string}
+         */
+        LimitPeriodType: "month" | "week" | "custom";
         /** LimitRead */
         LimitRead: {
             /**
@@ -1447,6 +1540,7 @@ export interface operations {
         parameters: {
             query?: {
                 month?: string | null;
+                period_type?: components["schemas"]["LimitPeriodType"];
             };
             header?: never;
             path?: never;
@@ -1513,10 +1607,73 @@ export interface operations {
         parameters: {
             query?: {
                 month?: string | null;
+                period_type?: components["schemas"]["LimitPeriodType"];
             };
             header?: never;
             path: {
                 category_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_custom_limit_budgets_custom_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomBudgetLimitCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetLimitItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_budget_limit_by_id_budgets__limit_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limit_id: number;
             };
             cookie?: never;
         };
