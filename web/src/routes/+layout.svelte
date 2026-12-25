@@ -11,7 +11,8 @@
 		Keyboard,
 		LayoutGrid,
 		LogOut,
-		Settings
+		Settings,
+		Tags
 	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -45,6 +46,7 @@
 		{ href: resolve('/(protected)/dashboard'), label: 'Главная', icon: House },
 		{ href: resolve('/(protected)/transactions'), label: 'Операции', icon: ArrowLeftRight },
 		{ href: resolve('/(protected)/categories'), label: 'Категории', icon: LayoutGrid },
+		{ href: resolve('/(protected)/tags'), label: 'Теги', icon: Tags },
 		{ href: resolve('/(protected)/limit'), label: 'Лимит', icon: Gauge },
 		{ href: resolve('/(protected)/analytics'), label: 'Аналитика', icon: ChartColumn }
 	];
