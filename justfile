@@ -53,6 +53,10 @@ logs *services:
     @printf "{{cyan}}Following dev logs (press Ctrl+C to stop)...{{nc}}\n"
     {{dc_dev}} logs -f {{services}}
 
+[group('dev')]
+exec service *args="bash":
+    {{dc_dev}} exec {{service}} {{args}}
+
 # --- Продакшн-режим (Prod) ---
 
 # Start prod stack from registry images (always pulls fresh images)
