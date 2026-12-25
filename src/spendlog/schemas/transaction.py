@@ -5,6 +5,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 
 from spendlog.models.category import CategoryGroup
 from spendlog.models.transaction import TransactionType
+from spendlog.schemas.tag import TagRead
 
 
 class TransactionBase(BaseModel):
@@ -16,16 +17,17 @@ class TransactionBase(BaseModel):
 
 
 class TransactionCreate(TransactionBase):
-    pass
+    tag_ids: list[int] = Field(default_factory=list)
 
 
 class TransactionUpdate(TransactionBase):
-    pass
+    tag_ids: list[int] | None = None
 
 
 class TransactionRead(TransactionBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    tags: list[TagRead] = Field(default_factory=list)
 
 
 class TransactionFilters(BaseModel):
@@ -34,6 +36,8 @@ class TransactionFilters(BaseModel):
     date_from: AwareDatetime | None = None
     date_to: AwareDatetime | None = None
     group: CategoryGroup | None = None
+    tag_ids: list[int] | None = None
+    search: str | None = None
 
     @model_validator(mode="after")
     def verify_date(self) -> Self:

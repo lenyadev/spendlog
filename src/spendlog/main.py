@@ -72,6 +72,13 @@ async def logging_middleware(
     return response
 
 
+@app.exception_handler(ValueError)
+async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
+    detail = str(exc)
+    status_code = 409 if "already exists" in detail else 400
+    return JSONResponse(status_code=status_code, content={"detail": detail})
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})

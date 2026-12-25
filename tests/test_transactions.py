@@ -504,3 +504,214 @@ async def test_list_requires_auth(client):
     response = await client.get("/transactions")
 
     assert response.status_code == 401
+
+
+async def test_create_transaction_with_tags(
+    auth_headers, create_category, create_tag, create_transaction
+):
+    category = await create_category(auth_headers)
+    tag = await create_tag(headers=auth_headers, name="кофе")
+
+    body = await create_transaction(auth_headers, category["id"], tag_ids=[tag["id"]])
+
+    assert len(body["tags"]) == 1
+    assert body["tags"][0]["name"] == "кофе"
+
+
+async def test_create_transaction_without_tags_returns_empty_list(
+    auth_headers, create_category, create_transaction
+):
+    category = await create_category(auth_headers)
+
+    body = await create_transaction(auth_headers, category["id"])
+
+    assert body["tags"] == []
+
+
+async def test_create_transaction_with_foreign_tag_returns_400(
+    client,
+    auth_headers,
+    other_auth_headers,
+    create_category,
+    create_tag,
+    make_transaction_payload,
+):
+    category = await create_category(auth_headers)
+    other_tag = await create_tag(headers=other_auth_headers, name="чужой")
+
+    response = await client.post(
+        "/transactions",
+        json=make_transaction_payload(category["id"], tag_ids=[other_tag["id"]]),
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 400
+
+
+async def test_create_transaction_with_more_than_five_tags_returns_400(
+    client, auth_headers, create_category, create_tag, make_transaction_payload
+):
+    category = await create_category(auth_headers)
+    tags = [await create_tag(headers=auth_headers, name=f"tag{i}") for i in range(6)]
+
+    response = await client.post(
+        "/transactions",
+        json=make_transaction_payload(category["id"], tag_ids=[t["id"] for t in tags]),
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 400
+
+
+async def test_create_transaction_deduplicates_tags(
+    auth_headers, create_category, create_tag, create_transaction
+):
+    category = await create_category(auth_headers)
+    tag = await create_tag(headers=auth_headers, name="кофе")
+
+    body = await create_transaction(
+        auth_headers, category["id"], tag_ids=[tag["id"], tag["id"]]
+    )
+
+    assert len(body["tags"]) == 1
+
+
+async def test_filter_by_tags_is_or(
+    client, auth_headers, create_category, create_tag, create_transaction
+):
+    category = await create_category(auth_headers)
+    tag_a = await create_tag(headers=auth_headers, name="a")
+    tag_b = await create_tag(headers=auth_headers, name="b")
+    with_a = await create_transaction(
+        auth_headers, category["id"], tag_ids=[tag_a["id"]]
+    )
+    with_b = await create_transaction(
+        auth_headers, category["id"], tag_ids=[tag_b["id"]]
+    )
+    with_both = await create_transaction(
+        auth_headers, category["id"], tag_ids=[tag_a["id"], tag_b["id"]]
+    )
+    await create_transaction(auth_headers, category["id"])
+
+    page = await get_page(client, auth_headers, tag_ids=[tag_a["id"], tag_b["id"]])
+
+    assert set(ids(page)) == {with_a["id"], with_b["id"], with_both["id"]}
+    assert page["total"] == 3
+
+
+async def test_filter_by_foreign_tag_returns_empty(
+    client,
+    auth_headers,
+    other_auth_headers,
+    create_category,
+    create_tag,
+    create_transaction,
+):
+    category = await create_category(auth_headers)
+    await create_transaction(auth_headers, category["id"])
+    other_tag = await create_tag(headers=other_auth_headers, name="чужой")
+
+    page = await get_page(client, auth_headers, tag_ids=[other_tag["id"]])
+
+    assert page["items"] == []
+    assert page["total"] == 0
+
+
+async def test_search_by_comment(
+    client, auth_headers, create_category, create_transaction
+):
+    category = await create_category(auth_headers)
+    coffee = await create_transaction(
+        auth_headers, category["id"], comment="кофе с молоком"
+    )
+    await create_transaction(auth_headers, category["id"], comment="обед")
+
+    page = await get_page(client, auth_headers, search="кофе")
+
+    assert ids(page) == [coffee["id"]]
+    assert page["total"] == 1
+
+
+async def test_search_by_comment_case_insensitive(
+    client, auth_headers, create_category, create_transaction
+):
+    category = await create_category(auth_headers)
+    coffee = await create_transaction(auth_headers, category["id"], comment="Кофе")
+
+    page = await get_page(client, auth_headers, search="кофе")
+
+    assert ids(page) == [coffee["id"]]
+
+
+async def test_search_skips_null_comments(
+    client, auth_headers, create_category, create_transaction
+):
+    category = await create_category(auth_headers)
+    await create_transaction(auth_headers, category["id"], comment="кофе")
+    await create_transaction(auth_headers, category["id"])
+
+    page = await get_page(client, auth_headers, search="кофе")
+
+    assert page["total"] == 1
+
+
+async def test_filter_by_tag_and_search_combined(
+    client, auth_headers, create_category, create_tag, create_transaction
+):
+    category = await create_category(auth_headers)
+    tag = await create_tag(headers=auth_headers, name="кофе")
+    target = await create_transaction(
+        auth_headers, category["id"], tag_ids=[tag["id"]], comment="кофе с молоком"
+    )
+    await create_transaction(
+        auth_headers, category["id"], tag_ids=[tag["id"]], comment="обед"
+    )
+
+    page = await get_page(client, auth_headers, tag_ids=[tag["id"]], search="кофе")
+
+    assert ids(page) == [target["id"]]
+    assert page["total"] == 1
+
+
+async def test_update_transaction_replaces_tags(
+    client,
+    auth_headers,
+    create_category,
+    create_tag,
+    create_transaction,
+    make_transaction_payload,
+):
+    category = await create_category(auth_headers)
+    tag_a = await create_tag(headers=auth_headers, name="a")
+    tag_b = await create_tag(headers=auth_headers, name="b")
+    tx = await create_transaction(auth_headers, category["id"], tag_ids=[tag_a["id"]])
+
+    response = await client.put(
+        f"/transactions/{tx['id']}",
+        json=make_transaction_payload(category["id"], tag_ids=[tag_b["id"]]),
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    assert [t["name"] for t in response.json()["tags"]] == ["b"]
+
+
+async def test_update_transaction_without_tag_ids_keeps_tags(
+    client,
+    auth_headers,
+    create_category,
+    create_tag,
+    create_transaction,
+    make_transaction_payload,
+):
+    category = await create_category(auth_headers)
+    tag = await create_tag(headers=auth_headers, name="кофе")
+    tx = await create_transaction(auth_headers, category["id"], tag_ids=[tag["id"]])
+
+    payload = make_transaction_payload(category["id"], amount="99.00")
+    response = await client.put(
+        f"/transactions/{tx['id']}", json=payload, headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert [t["name"] for t in response.json()["tags"]] == ["кофе"]

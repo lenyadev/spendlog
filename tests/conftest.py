@@ -18,6 +18,7 @@ from spendlog.main import app
 from spendlog.models import RefreshToken
 from spendlog.models.base import Base
 from spendlog.models.category import CategoryGroup, CategoryIcon
+from spendlog.models.transaction import TransactionType
 from spendlog.security import create_refresh_token
 from spendlog.settings import get_settings
 
@@ -71,6 +72,21 @@ class TransactionPayloadFactory(Protocol):
         category_id: int,
         **overrides: Any,
     ) -> dict[str, str]: ...
+
+
+class CreateTagFactory(Protocol):
+    async def __call__(self, headers: dict[str, str], name: str = "кофе") -> dict: ...
+
+
+class CreateTemplateFactory(Protocol):
+    async def __call__(
+        self,
+        headers: dict[str, str],
+        category_id: int,
+        name: str = "template",
+        type: TransactionType = TransactionType.EXPENSE,
+        **overrides: Any,
+    ) -> dict: ...
 
 
 # ------- Helper function -------
@@ -334,6 +350,39 @@ def create_transaction(
         return response.json()
 
     return _create_transaction
+
+
+@pytest.fixture
+def create_tag(client: AsyncClient) -> CreateTagFactory:
+    async def _create_tag(
+        headers: dict[str, str], name: str = "кофе"
+    ) -> dict[str, str]:
+        res = await client.post("/tags", json={"name": name}, headers=headers)
+        assert res.status_code == 201
+        return res.json()
+
+    return _create_tag
+
+
+@pytest.fixture
+def create_template(client: AsyncClient) -> CreateTemplateFactory:
+    async def _create_template(
+        headers: dict[str, str],
+        category_id: int,
+        name: str = "template",
+        type: TransactionType = TransactionType.EXPENSE,
+        **overrides: Any,
+    ) -> dict:
+        payload = {
+            "name": name,
+            "category_id": category_id,
+            "type": type,
+        } | overrides
+        res = await client.post("/templates", json=payload, headers=headers)
+        assert res.status_code == 201
+        return res.json()
+
+    return _create_template
 
 
 @pytest.fixture

@@ -1,16 +1,31 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from spendlog.models import Category, Transaction
+from spendlog.models import Category, Tag, Transaction, TransactionTag
 from spendlog.schemas.transaction import (
     TransactionCreate,
     TransactionFilters,
     TransactionType,
     TransactionUpdate,
 )
+from spendlog.tags import normalize_tag_ids
+
+
+async def _load_user_tags(
+    session: AsyncSession, user_id: int, tag_ids: list[int]
+) -> list[Tag]:
+    if not tag_ids:
+        return []
+
+    stmt = select(Tag).where(Tag.user_id == user_id, Tag.id.in_(tag_ids))
+    tags = list((await session.scalars(stmt)).all())
+    if len(tags) != len(tag_ids):
+        raise ValueError("tag not found")
+    return tags
 
 
 def build_conditions(
@@ -31,6 +46,16 @@ def build_conditions(
                 select(Category.id).where(Category.group == filters.group)
             )
         )
+    if filters.tag_ids:
+        conditions.append(
+            exists().where(
+                TransactionTag.transaction_id == Transaction.id,
+                TransactionTag.tag_id.in_(filters.tag_ids),
+            )
+        )
+    if filters.search:
+        conditions.append(Transaction.comment.ilike(f"%{filters.search}%"))
+
     return conditions
 
 
@@ -50,8 +75,10 @@ async def sum_expenses(
 async def get(
     session: AsyncSession, user_id: int, transaction_id: int
 ) -> Transaction | None:
-    stmt = select(Transaction).where(
-        Transaction.user_id == user_id, Transaction.id == transaction_id
+    stmt = (
+        select(Transaction)
+        .where(Transaction.user_id == user_id, Transaction.id == transaction_id)
+        .options(selectinload(Transaction.tags))
     )
     return await session.scalar(stmt)
 
@@ -67,6 +94,7 @@ async def list_for_user(
     stmt = (
         select(Transaction)
         .where(*conditions)
+        .options(selectinload(Transaction.tags))
         .order_by(Transaction.date.desc(), Transaction.id.desc())
         .limit(limit)
         .offset(offset)
@@ -107,20 +135,36 @@ async def expense_by_category(
 async def create(
     session: AsyncSession, user_id: int, data: TransactionCreate
 ) -> Transaction:
-    transaction = Transaction(user_id=user_id, **data.model_dump())
+    tag_ids = normalize_tag_ids(data.tag_ids)
+    tags = await _load_user_tags(session, user_id, tag_ids)
+    transaction = Transaction(
+        user_id=user_id,
+        type=data.type,
+        amount=data.amount,
+        date=data.date,
+        category_id=data.category_id,
+        comment=data.comment,
+        tags=tags,
+    )
     session.add(transaction)
     await session.commit()
-    await session.refresh(transaction)
+    await session.refresh(transaction, attribute_names=["tags"])
     return transaction
 
 
 async def update(
     session: AsyncSession, transaction: Transaction, data: TransactionUpdate
 ) -> Transaction:
-    for key, value in data.model_dump().items():
+    update_data = data.model_dump(exclude={"tag_ids"})
+    for key, value in update_data.items():
         setattr(transaction, key, value)
+
+    if data.tag_ids is not None:
+        tag_ids = normalize_tag_ids(data.tag_ids)
+        transaction.tags = await _load_user_tags(session, transaction.user_id, tag_ids)
+
     await session.commit()
-    await session.refresh(transaction)
+    await session.refresh(transaction, attribute_names=["tags"])
     return transaction
 
 
