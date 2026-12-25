@@ -5,6 +5,8 @@ from spendlog.routers.categories import router as categories_router
 from spendlog.routers.health import router as health_router
 from spendlog.routers.limits import router as limits_router
 from spendlog.routers.reports import router as reports_router
+from spendlog.routers.tags import router as tags_router
+from spendlog.routers.templates import router as templates_router
 from spendlog.routers.transactions import router as transactions_router
 from spendlog.routers.users import router as users_router
 
@@ -18,6 +20,8 @@ all_routers = [
     budgets_router,
     users_router,
     analytics_router,
+    tags_router,
+    templates_router,
 ]
 
 __all__ = ["all_routers"]

@@ -22,6 +22,7 @@ from spendlog.models.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
     from spendlog.models.category import Category
+    from spendlog.models.tag import Tag
     from spendlog.models.user import User
 
 
@@ -55,3 +56,6 @@ class Transaction(Base, TimestampMixin):
     comment: Mapped[str | None] = mapped_column(String(255), nullable=True)
     user: Mapped[User] = relationship(back_populates="transactions")
     category: Mapped[Category] = relationship(back_populates="transactions")
+    tags: Mapped[list["Tag"]] = relationship(
+        secondary="transaction_tags", back_populates="transactions"
+    )

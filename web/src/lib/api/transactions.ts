@@ -16,6 +16,8 @@ export type TransactionFilters = {
 	type?: TransactionType;
 	group?: CategoryGroup;
 	category_id?: number;
+	tag_ids?: number[];
+	search?: string;
 	date_from?: string;
 	date_to?: string;
 	limit?: number;
