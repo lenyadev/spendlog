@@ -89,6 +89,16 @@ class CreateTemplateFactory(Protocol):
     ) -> dict: ...
 
 
+class CreateGoalFactory(Protocol):
+    async def __call__(
+        self,
+        headers: dict[str, str],
+        name: str = "Отпуск",
+        target_amount: str = "100000.00",
+        **overrides: Any,
+    ) -> dict: ...
+
+
 # ------- Helper function -------
 async def ensure_test_database(url: str) -> None:
     parsed = make_url(url)
@@ -383,6 +393,22 @@ def create_template(client: AsyncClient) -> CreateTemplateFactory:
         return res.json()
 
     return _create_template
+
+
+@pytest.fixture
+def create_goal(client: AsyncClient) -> CreateGoalFactory:
+    async def _create_goal(
+        headers: dict[str, str],
+        name: str = "Отпуск",
+        target_amount: str = "100000.00",
+        **overrides: Any,
+    ) -> dict:
+        payload = {"name": name, "target_amount": target_amount} | overrides
+        res = await client.post("/goals", json=payload, headers=headers)
+        assert res.status_code == 201
+        return res.json()
+
+    return _create_goal
 
 
 @pytest.fixture
