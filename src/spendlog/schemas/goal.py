@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from spendlog.goals import GoalStatus
+from spendlog.domain.goals import GoalStatus
 
 
 class GoalCreate(BaseModel):

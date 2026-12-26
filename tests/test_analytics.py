@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 from httpx import Response
 
-from spendlog import budget
+from spendlog.domain import budget
 from spendlog.models.category import CategoryGroup
 from spendlog.models.transaction import TransactionType
 

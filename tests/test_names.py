@@ -1,6 +1,7 @@
 import pytest
 
-from spendlog import names
+from spendlog.domain import names
+from spendlog.domain.exceptions import BusinessRuleError
 
 
 @pytest.mark.parametrize(
@@ -28,7 +29,7 @@ def test_validate_name_ok(name, max_length, expected):
     ],
 )
 def test_validate_name_invalid(name, max_length):
-    with pytest.raises(ValueError):
+    with pytest.raises(BusinessRuleError):
         names.validate_name(name, max_length)
 
 
@@ -55,7 +56,7 @@ def test_normalize_ids_limit_ok():
 
 
 def test_normalize_ids_limit_exceeded():
-    with pytest.raises(ValueError):
+    with pytest.raises(BusinessRuleError):
         names.normalize_ids([1, 2, 3, 4, 5, 6], 5)
 
 

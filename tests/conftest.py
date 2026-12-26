@@ -1,6 +1,6 @@
 from collections.abc import Generator
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any, Protocol
 from uuid import UUID, uuid4
 
@@ -12,15 +12,15 @@ from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from spendlog.crud import refresh_token as refresh_token_crud
-from spendlog.db import get_session
+from spendlog.core.db import get_session
+from spendlog.core.security import create_refresh_token
+from spendlog.core.settings import get_settings
 from spendlog.main import app
 from spendlog.models import RefreshToken
 from spendlog.models.base import Base
 from spendlog.models.category import CategoryGroup, CategoryIcon
 from spendlog.models.transaction import TransactionType
-from spendlog.security import create_refresh_token
-from spendlog.settings import get_settings
+from spendlog.repositories.refresh_token import RefreshTokenRepository
 
 SAMPLE_DATE = "2026-11-05T12:00:00+00:00"
 
@@ -280,14 +280,11 @@ def make_refresh_token(session: AsyncSession) -> RefreshTokenFactory:
     ) -> CreatedRefreshToken:
         raw_token, token_hash = create_refresh_token()
         if expires_at is None:
-            expires_at = datetime.now(tz=UTC) + timedelta(
-                days=get_settings().refresh_token_expire_days
-            )
+            expires_at = datetime.now(tz=UTC) + get_settings().refresh_token_ttl
         if family_id is None:
             family_id = uuid4()
 
-        token_db_record = await refresh_token_crud.create(
-            session=session,
+        token_db_record = await RefreshTokenRepository(session).create(
             user_id=user_id,
             expires_at=expires_at,
             family_id=family_id,

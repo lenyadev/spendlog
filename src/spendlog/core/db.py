@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from spendlog.settings import get_settings
+from spendlog.core.settings import get_settings
 
 settings = get_settings()
 engine = create_async_engine(settings.database_url)

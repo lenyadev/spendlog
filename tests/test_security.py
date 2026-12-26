@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 import jwt
 import pytest
 
-from spendlog.security import (
+from spendlog.core.security import (
     ALGORITHM,
     create_access_token,
     create_refresh_token,
@@ -13,7 +13,7 @@ from spendlog.security import (
     hash_refresh_token,
     verify_password_async,
 )
-from spendlog.settings import get_settings
+from spendlog.core.settings import get_settings
 
 
 async def test_hash_password() -> None:

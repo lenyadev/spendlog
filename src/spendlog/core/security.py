@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from pwdlib import PasswordHash
 
-from spendlog.settings import get_settings
+from spendlog.core.settings import get_settings
 
 password_hash = PasswordHash.recommended()
 

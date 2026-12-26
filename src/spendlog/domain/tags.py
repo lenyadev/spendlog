@@ -1,4 +1,4 @@
-from spendlog import names
+from spendlog.domain import names
 
 TAG_NAME_MAX_LENGTH = 32
 MAX_TAGS_PER_TRANSACTION = 5

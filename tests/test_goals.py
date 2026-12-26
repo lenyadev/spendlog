@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from spendlog import goals
+from spendlog.domain import goals
 from spendlog.models.savings_goal import GoalContribution
 
 

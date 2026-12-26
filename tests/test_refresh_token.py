@@ -2,15 +2,16 @@ from datetime import UTC, datetime, timedelta
 from http.cookies import SimpleCookie
 from uuid import uuid4
 
-from spendlog.crud import refresh_token as refresh_token_crud
-from spendlog.crud import user as user_crud
-from spendlog.models import RefreshToken
-from spendlog.routers.auth import REFRESH_COOKIE_KEY
-from spendlog.security import (
+from spendlog.core.security import (
     create_refresh_token,
+    hash_password_async,
     hash_refresh_token,
 )
-from spendlog.settings import get_settings
+from spendlog.core.settings import get_settings
+from spendlog.models import RefreshToken, User
+from spendlog.repositories.refresh_token import RefreshTokenRepository
+from spendlog.repositories.user import UserRepository
+from spendlog.routers.auth import REFRESH_COOKIE_KEY
 
 
 def build_refresh_token(
@@ -53,7 +54,7 @@ async def test_get_by_hash_not_found(
     user = await register_user(user_credentials)
     await make_refresh_token(user.id)
     _, some_hash = create_refresh_token()
-    refresh_token = await refresh_token_crud.get_by_hash(session, some_hash)
+    refresh_token = await RefreshTokenRepository(session).get_by_hash(some_hash)
     assert refresh_token is None
 
 
@@ -65,7 +66,7 @@ async def test_revoke_family_does_not_touch_other_family(
     token_a1 = await make_refresh_token(user.id, family_id=family_a)
     token_a2 = await make_refresh_token(user.id, family_id=family_a)
     token_b = await make_refresh_token(user.id)
-    await refresh_token_crud.revoke_family(session, family_a)
+    await RefreshTokenRepository(session).revoke_family(family_a)
     await session.refresh(token_a1.record)
     await session.refresh(token_a2.record)
     await session.refresh(token_b.record)
@@ -110,8 +111,10 @@ async def test_login_stores_hash_not_raw_token(
     await register_user(user_credentials)
     login_response = await login_user(user_credentials)
     raw_token = login_response.cookies[REFRESH_COOKIE_KEY]
-    token = await refresh_token_crud.get_by_hash(session, hash_refresh_token(raw_token))
-    raw_token_from_db = await refresh_token_crud.get_by_hash(session, raw_token)
+    token = await RefreshTokenRepository(session).get_by_hash(
+        hash_refresh_token(raw_token)
+    )
+    raw_token_from_db = await RefreshTokenRepository(session).get_by_hash(raw_token)
     assert raw_token_from_db is None
     assert token is not None
 
@@ -130,11 +133,11 @@ async def test_login_creates_new_family_each_time(
         second_login_response.cookies[REFRESH_COOKIE_KEY]
     )
 
-    first_refresh_token = await refresh_token_crud.get_by_hash(
-        session, first_token_hash
+    first_refresh_token = await RefreshTokenRepository(session).get_by_hash(
+        first_token_hash
     )
-    second_refresh_token = await refresh_token_crud.get_by_hash(
-        session, second_token_hash
+    second_refresh_token = await RefreshTokenRepository(session).get_by_hash(
+        second_token_hash
     )
     assert first_refresh_token is not None
     assert second_refresh_token is not None
@@ -145,12 +148,15 @@ async def test_login_creates_new_family_each_time(
 async def test_get_refresh_token_by_hash_returns_record(
     session, user_credentials, make_refresh_token
 ):
-    user = await user_crud.create(
-        session, user_credentials.email, user_credentials.password
+    user = User(
+        email=user_credentials.email,
+        password_hash=(await hash_password_async(user_credentials.password)),
     )
+    UserRepository(session).add(user)
+    await session.flush()
     refresh_token = await make_refresh_token(user_id=user.id)
-    refresh_token_from_db = await refresh_token_crud.get_by_hash(
-        session, hash_refresh_token(refresh_token.raw_token)
+    refresh_token_from_db = await RefreshTokenRepository(session).get_by_hash(
+        hash_refresh_token(refresh_token.raw_token)
     )
     assert refresh_token_from_db is not None
     assert refresh_token_from_db.user_id == user.id
@@ -161,27 +167,33 @@ async def test_get_refresh_token_by_hash_returns_record(
 async def test_rotate_marks_old_token_used(
     session, user_credentials, make_refresh_token
 ):
-    user = await user_crud.create(
-        session, user_credentials.email, user_credentials.password
+    user = User(
+        email=user_credentials.email,
+        password_hash=(await hash_password_async(user_credentials.password)),
     )
+    UserRepository(session).add(user)
+    await session.flush()
     old_refresh_token = await make_refresh_token(user_id=user.id)
     new_expires_at = datetime.now(tz=UTC) + timedelta(days=42)
     _, new_token_hash = create_refresh_token()
-    await refresh_token_crud.rotate(
-        session, old_refresh_token.record, new_expires_at, new_token_hash
+    await RefreshTokenRepository(session).rotate(
+        old_refresh_token.record, new_expires_at, new_token_hash
     )
     assert old_refresh_token.record.used_at is not None
 
 
 async def test_rotate_keeps_family_id(session, user_credentials, make_refresh_token):
-    user = await user_crud.create(
-        session, user_credentials.email, user_credentials.password
+    user = User(
+        email=user_credentials.email,
+        password_hash=(await hash_password_async(user_credentials.password)),
     )
+    UserRepository(session).add(user)
+    await session.flush()
     old_refresh_token = await make_refresh_token(user_id=user.id)
     new_expires_at = datetime.now(tz=UTC) + timedelta(days=42)
     _, new_token_hash = create_refresh_token()
-    new_refresh_token = await refresh_token_crud.rotate(
-        session, old_refresh_token.record, new_expires_at, new_token_hash
+    new_refresh_token = await RefreshTokenRepository(session).rotate(
+        old_refresh_token.record, new_expires_at, new_token_hash
     )
     assert new_refresh_token.used_at is None
     assert new_refresh_token.revoked_at is None
@@ -191,21 +203,21 @@ async def test_rotate_keeps_family_id(session, user_credentials, make_refresh_to
 
 async def test_is_valid_active_token_returns_true():
     refresh_token = build_refresh_token()
-    assert refresh_token_crud.is_valid(refresh_token)
+    assert RefreshTokenRepository.is_valid(refresh_token)
 
 
 async def test_is_valid_used_token_returns_false():
     refresh_token = build_refresh_token(used_at=datetime.now(tz=UTC))
-    assert not refresh_token_crud.is_valid(refresh_token)
+    assert not RefreshTokenRepository.is_valid(refresh_token)
 
 
 async def test_is_valid_revoked_token_returns_false():
     refresh_token = build_refresh_token(revoked_at=datetime.now(tz=UTC))
-    assert not refresh_token_crud.is_valid(refresh_token)
+    assert not RefreshTokenRepository.is_valid(refresh_token)
 
 
 async def test_is_valid_expired_token_returns_false():
     refresh_token = build_refresh_token(
         expires_at=datetime.now(tz=UTC) - timedelta(seconds=2)
     )
-    assert not refresh_token_crud.is_valid(refresh_token)
+    assert not RefreshTokenRepository.is_valid(refresh_token)

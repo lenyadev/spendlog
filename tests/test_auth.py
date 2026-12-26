@@ -3,10 +3,10 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from sqlalchemy import select
 
+from spendlog.core.security import ALGORITHM, verify_password
+from spendlog.core.settings import get_settings
 from spendlog.main import app
 from spendlog.models import User
-from spendlog.security import ALGORITHM, verify_password
-from spendlog.settings import get_settings
 
 
 async def test_register_success(client, user_credentials):

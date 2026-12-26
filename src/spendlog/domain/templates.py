@@ -1,4 +1,4 @@
-from spendlog import names
+from spendlog.domain import names
 
 TEMPLATE_NAME_MAX_LENGTH = 100
 MAX_TAGS_PER_TEMPLATE = 5
