@@ -9,11 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from spendlog.core.dependencies import CurrentUserDep, SessionDep
 from spendlog.core.settings import get_settings
 from spendlog.crud import budget_limit as budget_crud
-from spendlog.crud import category as category_crud
 from spendlog.crud import transaction as transaction_crud
 from spendlog.domain import budget
 from spendlog.models import BudgetLimit, User
 from spendlog.models.budget_limit import LimitPeriodType
+from spendlog.repositories.category import CategoryRepository
 from spendlog.schemas.budget import (
     BudgetLimitItem,
     BudgetLimitUpsert,
@@ -198,8 +198,8 @@ async def update_category_limit(
     month: MonthQuery = None,
 ) -> BudgetLimitItem:
     tz = get_settings().default_timezone
-    resolved, month_date, start, end = _resolve_month(month)
-    category = await category_crud.get(session, user.id, category_id)
+    _, month_date, start, end = _resolve_month(month)
+    category = await CategoryRepository(session).get(user.id, category_id)
     if category is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
@@ -273,7 +273,7 @@ async def create_custom_limit(
     tz = get_settings().default_timezone
     category_name: str | None = None
     if data.category_id is not None:
-        category = await category_crud.get(session, user.id, data.category_id)
+        category = await CategoryRepository(session).get(user.id, data.category_id)
         if category is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
