@@ -4,7 +4,6 @@ from spendlog.routers.budgets import router as budgets_router
 from spendlog.routers.categories import router as categories_router
 from spendlog.routers.goals import router as goals_router
 from spendlog.routers.health import router as health_router
-from spendlog.routers.limits import router as limits_router
 from spendlog.routers.reports import router as reports_router
 from spendlog.routers.tags import router as tags_router
 from spendlog.routers.templates import router as templates_router
@@ -15,7 +14,6 @@ all_routers = [
     auth_router,
     categories_router,
     transactions_router,
-    limits_router,
     reports_router,
     health_router,
     budgets_router,

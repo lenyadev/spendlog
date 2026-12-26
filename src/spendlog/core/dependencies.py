@@ -11,6 +11,7 @@ from spendlog.core.settings import Settings, get_settings
 from spendlog.core.uow import UnitOfWork
 from spendlog.crud import user as user_crud
 from spendlog.models import User
+from spendlog.services.budget import BudgetService
 from spendlog.services.category import CategoryService
 from spendlog.services.goal import GoalService
 from spendlog.services.tag import TagService
@@ -89,3 +90,10 @@ def get_goal_service(uow: UowDep) -> GoalService:
 
 
 GoalServiceDep = Annotated[GoalService, Depends(get_goal_service)]
+
+
+def get_budget_service(uow: UowDep) -> BudgetService:
+    return BudgetService(uow)
+
+
+BudgetServiceDep = Annotated[BudgetService, Depends(get_budget_service)]
