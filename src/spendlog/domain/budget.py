@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import Row
 
+from spendlog.domain.exceptions import BusinessRuleError
 from spendlog.models.category import CategoryGroup
 from spendlog.schemas.report import AllocationGroupItem, AllocationReportResponse
 from spendlog.schemas.transaction import TransactionType
@@ -165,7 +166,7 @@ def period_bounds(
     period_start_day-число, конец — следующее.
     """
     if not 1 <= period_start_day <= 28:
-        raise ValueError("period_start_day must be between 1 and 28")
+        raise BusinessRuleError("period_start_day must be between 1 and 28")
 
     local_now = (now or datetime.now(tz)).astimezone(tz)
     year, month = local_now.year, local_now.month
@@ -205,7 +206,7 @@ def custom_bounds(
     start_date: date, end_date: date, tz: ZoneInfo | timezone = UTC
 ) -> tuple[datetime, datetime]:
     if start_date > end_date:
-        raise ValueError("start_date must be <= end_date")
+        raise BusinessRuleError("start_date must be <= end_date")
     start = datetime.combine(start_date, time.min, tzinfo=tz).astimezone(UTC)
     end = datetime.combine(
         end_date + timedelta(days=1), time.min, tzinfo=tz

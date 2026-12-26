@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 from pytest import MonkeyPatch
 
 from spendlog.core.security import create_refresh_token, hash_refresh_token
-from spendlog.crud import refresh_token as refresh_token_crud
+from spendlog.repositories.refresh_token import RefreshTokenRepository
 from spendlog.routers.auth import REFRESH_COOKIE_KEY, REFRESH_COOKIE_PATH
 
 
@@ -19,11 +19,11 @@ async def test_refresh_returns_new_pair(
 
     assert refresh_response.status_code == 200
 
-    old_refresh_token_from_db = await refresh_token_crud.get_by_hash(
-        session, hash_refresh_token(old_raw_token)
+    old_refresh_token_from_db = await RefreshTokenRepository(session).get_by_hash(
+        hash_refresh_token(old_raw_token)
     )
-    new_refresh_token_from_db = await refresh_token_crud.get_by_hash(
-        session, hash_refresh_token(new_raw_token)
+    new_refresh_token_from_db = await RefreshTokenRepository(session).get_by_hash(
+        hash_refresh_token(new_raw_token)
     )
 
     assert old_refresh_token_from_db is not None
@@ -138,8 +138,8 @@ async def test_refresh_reuse_revokes_whole_family(
     second_refresh_response = await client.post("/auth/refresh")
     assert second_refresh_response.status_code == 401
 
-    new_token_record = await refresh_token_crud.get_by_hash(
-        session, hash_refresh_token(new_raw_token)
+    new_token_record = await RefreshTokenRepository(session).get_by_hash(
+        hash_refresh_token(new_raw_token)
     )
     assert new_token_record is not None
     await session.refresh(new_token_record)

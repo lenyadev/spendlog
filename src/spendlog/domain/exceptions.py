@@ -12,3 +12,11 @@ class ConflictError(DomainError):
 
 class BusinessRuleError(DomainError):
     """Нарушение бизнес-правила."""
+
+
+class UnauthorizedError(DomainError):
+    """Требуется аутентификация."""
+
+
+class ForbiddenError(DomainError):
+    """Доступ запрещён."""

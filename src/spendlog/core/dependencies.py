@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,15 +9,18 @@ from spendlog.core.db import get_session
 from spendlog.core.security import decode_access_token
 from spendlog.core.settings import Settings, get_settings
 from spendlog.core.uow import UnitOfWork
-from spendlog.crud import user as user_crud
+from spendlog.domain.exceptions import UnauthorizedError
 from spendlog.models import User
+from spendlog.repositories.user import UserRepository
 from spendlog.services.analytics import AnalyticsService
+from spendlog.services.auth import AuthService
 from spendlog.services.budget import BudgetService
 from spendlog.services.category import CategoryService
 from spendlog.services.goal import GoalService
 from spendlog.services.tag import TagService
 from spendlog.services.template import TemplateService
 from spendlog.services.transaction import TransactionService
+from spendlog.services.user import UserService
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -25,24 +28,16 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
-def unauthorized() -> HTTPException:
-    return HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-
-
 async def get_current_user(
     token: Annotated[str, Depends(oauth2_scheme)], session: SessionDep
 ) -> User:
     user_id = decode_access_token(token)
     if user_id is None:
-        raise unauthorized()
+        raise UnauthorizedError("Could not validate credentials")
 
-    user = await user_crud.get_by_id(session=session, user_id=user_id)
+    user = await UserRepository(session).get_by_id(user_id)
     if user is None:
-        raise unauthorized()
+        raise UnauthorizedError("Could not validate credentials")
 
     return user
 
@@ -105,3 +100,17 @@ def get_analytics_service(uow: UowDep) -> AnalyticsService:
 
 
 AnalyticsServiceDep = Annotated[AnalyticsService, Depends(get_analytics_service)]
+
+
+def get_auth_service(uow: UowDep, settings: SettingsDep) -> AuthService:
+    return AuthService(uow, settings)
+
+
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def get_user_service(uow: UowDep) -> UserService:
+    return UserService(uow)
+
+
+UserServiceDep = Annotated[UserService, Depends(get_user_service)]

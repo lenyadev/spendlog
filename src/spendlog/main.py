@@ -9,7 +9,13 @@ from scalar_fastapi import get_scalar_api_reference
 
 from spendlog.core.logging_config import setup_logging
 from spendlog.core.settings import get_settings
-from spendlog.domain.exceptions import BusinessRuleError, ConflictError, NotFoundError
+from spendlog.domain.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    UnauthorizedError,
+)
 from spendlog.routers import all_routers
 
 settings = get_settings()
@@ -73,6 +79,22 @@ async def logging_middleware(
     return response
 
 
+@app.exception_handler(UnauthorizedError)
+async def unauthorized_handler(
+    request: Request, exc: UnauthorizedError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=401,
+        content={"detail": str(exc)},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+@app.exception_handler(ForbiddenError)
+async def forbidden_handler(request: Request, exc: ForbiddenError) -> JSONResponse:
+    return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+
 @app.exception_handler(NotFoundError)
 async def not_found_handler(request: Request, exc: NotFoundError) -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": str(exc)})
@@ -88,13 +110,6 @@ async def business_rule_handler(
     request: Request, exc: BusinessRuleError
 ) -> JSONResponse:
     return JSONResponse(status_code=400, content={"detail": str(exc)})
-
-
-@app.exception_handler(ValueError)
-async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
-    detail = str(exc)
-    status_code = 409 if "already exists" in detail else 400
-    return JSONResponse(status_code=status_code, content={"detail": detail})
 
 
 @app.exception_handler(Exception)

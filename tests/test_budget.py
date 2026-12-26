@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from spendlog.domain import budget
+from spendlog.domain.exceptions import BusinessRuleError
 from spendlog.models.category import CategoryGroup
 
 # ---------- month_bounds ----------
@@ -209,7 +210,7 @@ def test_period_bounds_contiguity():
 
 @pytest.mark.parametrize("day", [0, -1, 29, 30, 31])
 def test_period_bounds_invalid_day_raises(day: int):
-    with pytest.raises(ValueError):
+    with pytest.raises(BusinessRuleError):
         budget.period_bounds(day, now=datetime(2024, 6, 15, tzinfo=UTC))
 
 
@@ -326,7 +327,7 @@ def test_custom_bounds(start_date, end_date, expected_start, expected_end):
 
 
 def test_custom_bounds_invalid():
-    with pytest.raises(ValueError):
+    with pytest.raises(BusinessRuleError):
         budget.custom_bounds(date(2026, 5, 15), date(2026, 5, 10))
 
 
