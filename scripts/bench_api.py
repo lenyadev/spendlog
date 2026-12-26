@@ -64,8 +64,8 @@ def build_queries(category_id: int) -> list[tuple[str, str, dict]]:
             },
         ),
         (
-            "Месячный лимит",
-            "/limits/current",
+            "Бюджеты: обзор",
+            "/budgets",
             {},
         ),
     ]

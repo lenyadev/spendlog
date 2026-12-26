@@ -25,7 +25,7 @@ from sqlalchemy import Column, DateTime, MetaData, Table, delete, insert, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 
-from spendlog.settings import get_settings
+from spendlog.core.settings import get_settings
 
 # ---------------------------------------------------------------------------
 # Настройки под твою схему: поправь имена, если у тебя другие
@@ -43,10 +43,10 @@ REGISTER_PATH = "/auth/register"
 BENCH_PASSWORD = os.environ.get("BENCH_PASSWORD", "benchmark123")
 
 DEFAULT_CATEGORIES = [
-    {"name": "Продукты", "type": "expense"},
-    {"name": "Транспорт", "type": "expense"},
-    {"name": "Кафе", "type": "expense"},
-    {"name": "Зарплата", "type": "income"},
+    {"name": "Продукты"},
+    {"name": "Транспорт"},
+    {"name": "Кафе"},
+    {"name": "Зарплата"},
 ]
 
 # роль -> имя колонки в таблице операций
