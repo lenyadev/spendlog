@@ -35,3 +35,9 @@ class LimitPeriodType(StrEnum):
     MONTH = "month"
     WEEK = "week"
     CUSTOM = "custom"
+
+
+class RecurringFrequency(StrEnum):
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
+    YEARLY = "yearly"

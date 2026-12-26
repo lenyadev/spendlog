@@ -1,16 +1,18 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
     Numeric,
     String,
+    text,
 )
 from sqlalchemy import (
     Enum as SQLEnum,
@@ -31,6 +33,13 @@ class Transaction(Base, TimestampMixin):
     __table_args__ = (
         CheckConstraint("amount > 0", name="amount_positive"),
         Index("ix_transactions_user_id_date", "user_id", "date"),
+        Index(
+            "uq_transactions_recurring_due",
+            "recurring_payment_id",
+            "recurring_due_date",
+            unique=True,
+            postgresql_where=text("recurring_payment_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -49,6 +58,11 @@ class Transaction(Base, TimestampMixin):
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     date: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     comment: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    recurring_payment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("recurring_payments.id", ondelete="SET NULL")
+    )
+    recurring_due_date: Mapped[date | None] = mapped_column(Date)
+
     user: Mapped[User] = relationship(back_populates="transactions")
     category: Mapped[Category] = relationship(back_populates="transactions")
     tags: Mapped[list["Tag"]] = relationship(

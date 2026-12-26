@@ -6,6 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from spendlog.models.base import Base
 
 if TYPE_CHECKING:
+    from spendlog.models.recurring_payment import RecurringPayment
     from spendlog.models.transaction import Transaction
     from spendlog.models.transaction_template import TransactionTemplate
 
@@ -27,6 +28,9 @@ class Tag(Base):
     )
     templates: Mapped[list["TransactionTemplate"]] = relationship(
         secondary="template_tags", back_populates="tags"
+    )
+    recurring_payments: Mapped[list["RecurringPayment"]] = relationship(
+        secondary="recurring_payment_tags", back_populates="tags"
     )
 
 
