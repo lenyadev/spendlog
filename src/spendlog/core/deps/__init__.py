@@ -7,6 +7,7 @@ from spendlog.core.deps.auth import (
 from spendlog.core.deps.budget import BudgetServiceDep
 from spendlog.core.deps.category import CategoryServiceDep
 from spendlog.core.deps.goal import GoalServiceDep
+from spendlog.core.deps.recurring_payment import RecurringPaymentServiceDep
 from spendlog.core.deps.session import SessionDep, SettingsDep
 from spendlog.core.deps.tag import TagServiceDep
 from spendlog.core.deps.template import TemplateServiceDep
@@ -29,4 +30,5 @@ __all__ = [
     "UowDep",
     "UserServiceDep",
     "oauth2_scheme",
+    "RecurringPaymentServiceDep",
 ]
