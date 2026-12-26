@@ -1,8 +1,10 @@
+from datetime import UTC, date, datetime
+
 from spendlog.core.uow import UnitOfWork
 from spendlog.domain.exceptions import BusinessRuleError, NotFoundError
 from spendlog.domain.tags import normalize_tag_ids
 from spendlog.domain.transactions import TransactionFilter
-from spendlog.models import Tag, Transaction
+from spendlog.models import RecurringPayment, Tag, Transaction
 from spendlog.repositories.category import CategoryRepository
 from spendlog.repositories.tag import TagRepository
 from spendlog.repositories.transaction import TransactionRepository
@@ -87,6 +89,24 @@ class TransactionService:
 
         await self.uow.flush()
         await self.uow.session.refresh(transaction, attribute_names=["tags"])
+        return transaction
+
+    async def create_from_recurring(
+        self, user_id: int, recurring: RecurringPayment, due_date: date
+    ) -> Transaction:
+        transaction = Transaction(
+            user_id=user_id,
+            type=recurring.type,
+            amount=recurring.amount,
+            date=datetime(due_date.year, due_date.month, due_date.day, tzinfo=UTC),
+            category_id=recurring.category_id,
+            comment=recurring.comment,
+            tags=list(recurring.tags),
+            recurring_payment_id=recurring.id,
+            recurring_due_date=due_date,
+        )
+        self.transactions.add(transaction)
+        await self.uow.flush()
         return transaction
 
     async def delete(self, user_id: int, transaction_id: int) -> None:

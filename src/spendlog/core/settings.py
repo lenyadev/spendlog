@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     log_level: LogLevel = LogLevel.INFO
     cors_origins: str = ""
     default_timezone: ZoneInfo = ZoneInfo("Europe/Moscow")
+    worker_interval_seconds: int = 300
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

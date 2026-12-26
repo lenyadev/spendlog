@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import ColumnElement, exists, func, select
@@ -105,6 +105,19 @@ class TransactionRepository:
         )
         result = await self.session.execute(stmt)
         return {row.category_id: Decimal(row.total) for row in result.all()}
+
+    async def exists_for_recurring(
+        self, recurring_payment_id: int, due_date: date
+    ) -> bool:
+        stmt = (
+            select(func.count())
+            .select_from(Transaction)
+            .where(
+                Transaction.recurring_payment_id == recurring_payment_id,
+                Transaction.recurring_due_date == due_date,
+            )
+        )
+        return (await self.session.scalar(stmt) or 0) > 0
 
     def add(self, transaction: Transaction) -> None:
         self.session.add(transaction)

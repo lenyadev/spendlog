@@ -48,6 +48,17 @@ class UserCredentials:
         return {"username": self.email, "password": self.password}
 
 
+class CreateRecurringPaymentFactory(Protocol):
+    async def __call__(
+        self,
+        headers: dict[str, str],
+        category_id: int,
+        name: str = "Аренда",
+        next_due_date: str = "2026-12-01",
+        **overrides: Any,
+    ) -> dict: ...
+
+
 class RefreshTokenFactory(Protocol):
     async def __call__(
         self,
@@ -416,3 +427,27 @@ def settings() -> Settings:
 def base_env(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://...")
     monkeypatch.setenv("TEST_DATABASE_URL", "postgresql+asyncpg://...")
+
+
+@pytest.fixture
+def create_recurring_payment(client: AsyncClient) -> CreateRecurringPaymentFactory:
+    async def _create_recurring_payment(
+        headers: dict[str, str],
+        category_id: int,
+        name: str = "Аренда",
+        next_due_date: str = "2026-12-01",
+        **overrides: Any,
+    ) -> dict:
+        payload = {
+            "name": name,
+            "amount": "30000.00",
+            "category_id": category_id,
+            "type": "expense",
+            "frequency": "monthly",
+            "next_due_date": next_due_date,
+        } | overrides
+        res = await client.post("/recurring-payments", json=payload, headers=headers)
+        assert res.status_code == 201
+        return res.json()
+
+    return _create_recurring_payment
