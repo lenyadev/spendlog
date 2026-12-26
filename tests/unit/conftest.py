@@ -16,6 +16,7 @@ from spendlog.services.auth import AuthService
 from spendlog.services.budget import BudgetService
 from spendlog.services.category import CategoryService
 from spendlog.services.goal import GoalService
+from spendlog.services.recurring_payment import RecurringPaymentService
 from spendlog.services.tag import TagService
 from spendlog.services.template import TemplateService
 from spendlog.services.transaction import TransactionService
@@ -135,3 +136,8 @@ async def tag(session: AsyncSession, user: User) -> Tag:
     TagRepository(session).add(tag)
     await session.flush()
     return tag
+
+
+@pytest.fixture
+def recurring_payment_service(uow: UnitOfWork) -> RecurringPaymentService:
+    return RecurringPaymentService(uow)
