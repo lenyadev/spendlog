@@ -1,10 +1,8 @@
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, status
 
-from spendlog.core.dependencies import CurrentUserDep, SessionDep
-from spendlog.crud import goals as goals_crud
+from spendlog.core.dependencies import CurrentUserDep, GoalServiceDep
 from spendlog.domain import goals
 from spendlog.models import GoalContribution, SavingsGoal
 from spendlog.schemas.goal import (
@@ -16,15 +14,6 @@ from spendlog.schemas.goal import (
 )
 
 router = APIRouter(prefix="/goals", tags=["goals"])
-
-
-async def get_or_404(session: AsyncSession, user_id: int, goal_id: int) -> SavingsGoal:
-    goal = await goals_crud.get(session, user_id, goal_id)
-    if goal is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Goal not found"
-        )
-    return goal
 
 
 def build_goal_read(goal: SavingsGoal) -> GoalRead:
@@ -49,22 +38,24 @@ def build_goal_read(goal: SavingsGoal) -> GoalRead:
 
 
 @router.get("", response_model=list[GoalRead])
-async def list_goals(session: SessionDep, user: CurrentUserDep) -> list[GoalRead]:
-    items = await goals_crud.list_for_user(session, user.id)
-    return [build_goal_read(goal) for goal in items]
+async def list_goals(service: GoalServiceDep, user: CurrentUserDep) -> list[GoalRead]:
+    goals = await service.list(user.id)
+    return [build_goal_read(goal) for goal in goals]
 
 
 @router.post("", response_model=GoalRead, status_code=status.HTTP_201_CREATED)
 async def create_goal(
-    data: GoalCreate, session: SessionDep, user: CurrentUserDep
+    data: GoalCreate, service: GoalServiceDep, user: CurrentUserDep
 ) -> GoalRead:
-    goal = await goals_crud.create(session, user.id, data)
+    goal = await service.create(user.id, data)
     return build_goal_read(goal)
 
 
 @router.get("/{goal_id}", response_model=GoalRead)
-async def get_goal(goal_id: int, session: SessionDep, user: CurrentUserDep) -> GoalRead:
-    goal = await get_or_404(session, user.id, goal_id)
+async def get_goal(
+    goal_id: int, service: GoalServiceDep, user: CurrentUserDep
+) -> GoalRead:
+    goal = await service.get(user.id, goal_id)
     return build_goal_read(goal)
 
 
@@ -72,25 +63,25 @@ async def get_goal(goal_id: int, session: SessionDep, user: CurrentUserDep) -> G
 async def update_goal(
     goal_id: int,
     data: GoalUpdate,
-    session: SessionDep,
+    service: GoalServiceDep,
     user: CurrentUserDep,
 ) -> GoalRead:
-    goal = await get_or_404(session, user.id, goal_id)
-    goal = await goals_crud.update(session, goal, data)
+    goal = await service.update(user.id, goal_id, data)
     return build_goal_read(goal)
 
 
 @router.delete("/{goal_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_goal(goal_id: int, session: SessionDep, user: CurrentUserDep) -> None:
-    goal = await get_or_404(session, user.id, goal_id)
-    await goals_crud.delete(session, goal)
+async def delete_goal(
+    goal_id: int, service: GoalServiceDep, user: CurrentUserDep
+) -> None:
+    await service.delete(user.id, goal_id)
 
 
 @router.get("/{goal_id}/contributions", response_model=list[ContributionRead])
 async def list_contributions(
-    goal_id: int, session: SessionDep, user: CurrentUserDep
+    goal_id: int, service: GoalServiceDep, user: CurrentUserDep
 ) -> list[GoalContribution]:
-    goal = await get_or_404(session, user.id, goal_id)
+    goal = await service.get(user.id, goal_id)
     return goal.contributions
 
 
@@ -102,11 +93,10 @@ async def list_contributions(
 async def add_contribution(
     goal_id: int,
     data: ContributionCreate,
-    session: SessionDep,
+    service: GoalServiceDep,
     user: CurrentUserDep,
 ) -> GoalContribution:
-    goal = await get_or_404(session, user.id, goal_id)
-    return await goals_crud.add_contribution(session, goal, data)
+    return await service.add_contribution(user.id, goal_id, data)
 
 
 @router.delete(
@@ -116,14 +106,7 @@ async def add_contribution(
 async def delete_contribution(
     goal_id: int,
     contribution_id: int,
-    session: SessionDep,
+    service: GoalServiceDep,
     user: CurrentUserDep,
 ) -> None:
-    goal = await get_or_404(session, user.id, goal_id)
-    contribution = await goals_crud.get_contribution(session, goal.id, contribution_id)
-    if contribution is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Contribution not found",
-        )
-    await goals_crud.delete_contribution(session, goal, contribution)
+    await service.delete_contribution(user.id, goal_id, contribution_id)

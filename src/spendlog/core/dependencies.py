@@ -12,6 +12,7 @@ from spendlog.core.uow import UnitOfWork
 from spendlog.crud import user as user_crud
 from spendlog.models import User
 from spendlog.services.category import CategoryService
+from spendlog.services.goal import GoalService
 from spendlog.services.tag import TagService
 from spendlog.services.template import TemplateService
 from spendlog.services.transaction import TransactionService
@@ -81,3 +82,10 @@ def get_template_service(uow: UowDep) -> TemplateService:
 
 
 TemplateServiceDep = Annotated[TemplateService, Depends(get_template_service)]
+
+
+def get_goal_service(uow: UowDep) -> GoalService:
+    return GoalService(uow)
+
+
+GoalServiceDep = Annotated[GoalService, Depends(get_goal_service)]
