@@ -11,7 +11,9 @@ from spendlog.core.settings import Settings, get_settings
 from spendlog.core.uow import UnitOfWork
 from spendlog.crud import user as user_crud
 from spendlog.models import User
+from spendlog.services.category import CategoryService
 from spendlog.services.tag import TagService
+from spendlog.services.template import TemplateService
 from spendlog.services.transaction import TransactionService
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -65,3 +67,17 @@ def get_transaction_service(uow: UowDep) -> TransactionService:
 
 
 TransactionServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]
+
+
+def get_category_service(uow: UowDep) -> CategoryService:
+    return CategoryService(uow)
+
+
+CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
+
+
+def get_template_service(uow: UowDep) -> TemplateService:
+    return TemplateService(uow)
+
+
+TemplateServiceDep = Annotated[TemplateService, Depends(get_template_service)]
