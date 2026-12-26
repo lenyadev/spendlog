@@ -9,7 +9,7 @@ async def test_schema_created(test_engine):
             text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
         )
         names = {row[0] for row in result}
-    assert {"users", "categories", "transactions", "monthly_limits"} <= names
+    assert {"users", "categories", "transactions", "budget_limits"} <= names
 
 
 async def test_insert_user(session):

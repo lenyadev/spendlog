@@ -2,7 +2,7 @@ import sys
 
 from loguru import logger
 
-from spendlog.settings import LogLevel
+from spendlog.core.settings import LogLevel
 
 
 def setup_logging(log_level: LogLevel):

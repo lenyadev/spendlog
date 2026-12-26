@@ -1,6 +1,6 @@
 import pytest
 
-from spendlog import templates
+from spendlog.domain import templates
 
 
 def test_tag_name_max_length():

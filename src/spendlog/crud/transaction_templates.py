@@ -3,19 +3,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from spendlog import templates
+from spendlog.domain import templates
 from spendlog.models import Tag, TransactionTemplate
+from spendlog.repositories.tag import TagRepository
 from spendlog.schemas.transaction_template import TemplateCreate, TemplateUpdate
 
 
 async def _load_user_tags(
     session: AsyncSession, user_id: int, tag_ids: list[int]
 ) -> list[Tag]:
-    if not tag_ids:
-        return []
-
-    stmt = select(Tag).where(Tag.user_id == user_id, Tag.id.in_(tag_ids))
-    tags = list((await session.scalars(stmt)).all())
+    tags = await TagRepository(session).get_by_ids(user_id, tag_ids)
     if len(tags) != len(tag_ids):
         raise ValueError("tag not found")
     return tags

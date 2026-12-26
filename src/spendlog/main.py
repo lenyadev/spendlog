@@ -7,9 +7,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from scalar_fastapi import get_scalar_api_reference
 
-from spendlog.logging_config import setup_logging
+from spendlog.core.logging_config import setup_logging
+from spendlog.core.settings import get_settings
+from spendlog.domain.exceptions import BusinessRuleError, ConflictError, NotFoundError
 from spendlog.routers import all_routers
-from spendlog.settings import get_settings
 
 settings = get_settings()
 is_dev = settings.app_env == "dev"
@@ -70,6 +71,23 @@ async def logging_middleware(
         ).log(level, "Request completed")
 
     return response
+
+
+@app.exception_handler(NotFoundError)
+async def not_found_handler(request: Request, exc: NotFoundError) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(ConflictError)
+async def conflict_handler(request: Request, exc: ConflictError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+
+@app.exception_handler(BusinessRuleError)
+async def business_rule_handler(
+    request: Request, exc: BusinessRuleError
+) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 @app.exception_handler(ValueError)

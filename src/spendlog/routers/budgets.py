@@ -6,11 +6,12 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from spendlog import budget
+from spendlog.core.dependencies import CurrentUserDep, SessionDep
+from spendlog.core.settings import get_settings
 from spendlog.crud import budget_limit as budget_crud
 from spendlog.crud import category as category_crud
 from spendlog.crud import transaction as transaction_crud
-from spendlog.dependencies import CurrentUserDep, SessionDep
+from spendlog.domain import budget
 from spendlog.models import BudgetLimit, User
 from spendlog.models.budget_limit import LimitPeriodType
 from spendlog.schemas.budget import (
@@ -19,7 +20,6 @@ from spendlog.schemas.budget import (
     BudgetsOverview,
     CustomBudgetLimitCreate,
 )
-from spendlog.settings import get_settings
 
 router = APIRouter(prefix="/budgets", tags=["budgets"])
 

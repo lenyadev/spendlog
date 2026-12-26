@@ -4,9 +4,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from spendlog.budget import build_allocation_report, month_bounds
+from spendlog.core.dependencies import CurrentUserDep, SessionDep
+from spendlog.core.settings import get_settings
 from spendlog.crud import report as report_crud
-from spendlog.dependencies import CurrentUserDep, SessionDep
+from spendlog.domain.budget import build_allocation_report, month_bounds
 from spendlog.models.category import CategoryGroup
 from spendlog.schemas.report import (
     AllocationReportResponse,
@@ -14,7 +15,6 @@ from spendlog.schemas.report import (
     CategoryTotal,
     ReportFilters,
 )
-from spendlog.settings import get_settings
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 

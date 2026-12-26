@@ -3,9 +3,9 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from spendlog import goals
+from spendlog.core.dependencies import CurrentUserDep, SessionDep
 from spendlog.crud import goals as goals_crud
-from spendlog.dependencies import CurrentUserDep, SessionDep
+from spendlog.domain import goals
 from spendlog.models import GoalContribution, SavingsGoal
 from spendlog.schemas.goal import (
     ContributionCreate,

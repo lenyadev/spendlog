@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from spendlog.budget import month_bounds
+from spendlog.domain.budget import month_bounds
 
 NOON = timedelta(hours=12)
 

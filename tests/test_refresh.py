@@ -3,9 +3,9 @@ from unittest.mock import AsyncMock
 
 from pytest import MonkeyPatch
 
+from spendlog.core.security import create_refresh_token, hash_refresh_token
 from spendlog.crud import refresh_token as refresh_token_crud
 from spendlog.routers.auth import REFRESH_COOKIE_KEY, REFRESH_COOKIE_PATH
-from spendlog.security import create_refresh_token, hash_refresh_token
 
 
 async def test_refresh_returns_new_pair(

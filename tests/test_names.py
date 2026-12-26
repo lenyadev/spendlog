@@ -1,6 +1,6 @@
 import pytest
 
-from spendlog import names
+from spendlog.domain import names
 
 
 @pytest.mark.parametrize(

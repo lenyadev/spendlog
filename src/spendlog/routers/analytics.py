@@ -4,9 +4,10 @@ from decimal import Decimal
 from fastapi import APIRouter
 from sqlalchemy import Row
 
-from spendlog import budget
+from spendlog.core.dependencies import CurrentUserDep, SessionDep
+from spendlog.core.settings import get_settings
 from spendlog.crud import analytics as analytics_crud
-from spendlog.dependencies import CurrentUserDep, SessionDep
+from spendlog.domain import budget
 from spendlog.schemas.analytics import (
     AnalyticsComparisonResponse,
     CategoryComparisonItem,
@@ -14,7 +15,6 @@ from spendlog.schemas.analytics import (
     InsightItem,
     TopExpenseItem,
 )
-from spendlog.settings import get_settings
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 

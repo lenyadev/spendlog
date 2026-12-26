@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
+from spendlog.core.dependencies import CurrentUserDep, SessionDep
 from spendlog.crud import user as user_crud
-from spendlog.dependencies import CurrentUserDep, SessionDep
 from spendlog.models import User
 from spendlog.schemas.user import UserSettingsRead, UserSettingsUpdate
 

@@ -2,8 +2,8 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from spendlog.core.dependencies import CurrentUserDep, SessionDep
 from spendlog.crud import category as category_crud
-from spendlog.dependencies import CurrentUserDep, SessionDep
 from spendlog.models import Category
 from spendlog.schemas.category import CategoryCreate, CategoryRead, CategoryUpdate
 

@@ -8,13 +8,13 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from spendlog import security
+from spendlog.core import security
+from spendlog.core.dependencies import CurrentUserDep, SessionDep, SettingsDep
+from spendlog.core.settings import get_settings
 from spendlog.crud import refresh_token as refresh_token_crud
 from spendlog.crud import user as user_crud
-from spendlog.dependencies import CurrentUserDep, SessionDep, SettingsDep
 from spendlog.models import RefreshToken, User
 from spendlog.schemas.auth import RegistrationStatus, Token, UserCreate, UserRead
-from spendlog.settings import get_settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 REFRESH_COOKIE_KEY = "refresh_token"

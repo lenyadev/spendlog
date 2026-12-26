@@ -1,8 +1,8 @@
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import text
 
-from spendlog.dependencies import SessionDep
-from spendlog.settings import get_settings
+from spendlog.core.dependencies import SessionDep
+from spendlog.core.settings import get_settings
 
 router = APIRouter(prefix="/health", tags=["health"])
 

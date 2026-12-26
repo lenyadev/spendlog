@@ -1,14 +1,18 @@
+from collections.abc import AsyncGenerator
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from spendlog.core.db import get_session
+from spendlog.core.security import decode_access_token
+from spendlog.core.settings import Settings, get_settings
+from spendlog.core.uow import UnitOfWork
 from spendlog.crud import user as user_crud
-from spendlog.db import get_session
 from spendlog.models import User
-from spendlog.security import decode_access_token
-from spendlog.settings import Settings, get_settings
+from spendlog.services.tag import TagService
+from spendlog.services.transaction import TransactionService
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -39,3 +43,25 @@ async def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+async def get_uow(session: SessionDep) -> AsyncGenerator[UnitOfWork]:
+    async with UnitOfWork(session) as uow:
+        yield uow
+
+
+UowDep = Annotated[UnitOfWork, Depends(get_uow)]
+
+
+def get_tag_service(uow: UowDep) -> TagService:
+    return TagService(uow)
+
+
+TagServiceDep = Annotated[TagService, Depends(get_tag_service)]
+
+
+def get_transaction_service(uow: UowDep) -> TransactionService:
+    return TransactionService(uow)
+
+
+TransactionServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]

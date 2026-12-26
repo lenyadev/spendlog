@@ -1,10 +1,10 @@
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
-from spendlog.budget import calc_usage, period_bounds, period_month
+from spendlog.core.dependencies import CurrentUserDep, SessionDep
 from spendlog.crud import limit as limit_crud
 from spendlog.crud import transaction as transaction_crud
-from spendlog.dependencies import CurrentUserDep, SessionDep
+from spendlog.domain.budget import calc_usage, period_bounds, period_month
 from spendlog.models import BudgetLimit
 from spendlog.schemas.limit import LimitCreate, LimitRead, LimitUpdate, LimitUsage
 

@@ -1,9 +1,9 @@
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from spendlog.core.dependencies import CurrentUserDep, SessionDep
 from spendlog.crud import category as category_crud
 from spendlog.crud import transaction_templates as templates_crud
-from spendlog.dependencies import CurrentUserDep, SessionDep
 from spendlog.models import TransactionTemplate
 from spendlog.schemas.transaction_template import (
     TemplateCreate,

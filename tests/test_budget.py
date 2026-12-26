@@ -4,15 +4,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from spendlog import budget
-from spendlog.budget import (
-    DEFAULT_TARGET_SHARES,
-    CategoryDelta,
-    ExpenseItem,
-    LimitStatus,
-    build_insights,
-    calculate_delta,
-)
+from spendlog.domain import budget
 from spendlog.models.category import CategoryGroup
 
 # ---------- month_bounds ----------
@@ -409,7 +401,7 @@ def test_calc_usage_with_carryover(
 def test_calculate_delta_zero_previous_returns_none():
     current = Decimal("500")
     previous = Decimal("0")
-    delta_amount, delta_percent = calculate_delta(current, previous)
+    delta_amount, delta_percent = budget.calculate_delta(current, previous)
     assert delta_amount == current
     assert delta_percent is None
 
@@ -417,13 +409,13 @@ def test_calculate_delta_zero_previous_returns_none():
 def test_calculate_delta_growth_and_drop():
     current = Decimal("150")
     previous = Decimal("100")
-    delta_amount, delta_percent = calculate_delta(current, previous)
+    delta_amount, delta_percent = budget.calculate_delta(current, previous)
     assert delta_amount == Decimal("50")
     assert delta_percent == Decimal("50.0")
 
     current = Decimal("80")
     previous = Decimal("100")
-    delta_amount, delta_percent = calculate_delta(current, previous)
+    delta_amount, delta_percent = budget.calculate_delta(current, previous)
     assert delta_amount == Decimal("-20")
     assert delta_percent == Decimal("-20.0")
 
@@ -431,9 +423,9 @@ def test_calculate_delta_growth_and_drop():
 def test_build_insights_empty_when_all_normal():
     income_total = Decimal("1000")
     current_shares = {CategoryGroup.NEEDS: Decimal("40")}
-    target_shares = DEFAULT_TARGET_SHARES
+    target_shares = budget.DEFAULT_TARGET_SHARES
     deltas = [
-        CategoryDelta(
+        budget.CategoryDelta(
             category_id=1,
             name="Еда",
             group=CategoryGroup.NEEDS,
@@ -443,8 +435,8 @@ def test_build_insights_empty_when_all_normal():
             delta_percent=Decimal("10.0"),
         )
     ]
-    expense_items: list[ExpenseItem] = [
-        ExpenseItem(
+    expense_items: list[budget.ExpenseItem] = [
+        budget.ExpenseItem(
             id=1,
             amount=Decimal("250"),
             category_name="Еда",
@@ -454,12 +446,12 @@ def test_build_insights_empty_when_all_normal():
         for _ in range(4)
     ]
     limit_statuses = [
-        LimitStatus(
+        budget.LimitStatus(
             category_name=None, spent=Decimal("500"), limit_amount=Decimal("1000")
         )
     ]
 
-    result = build_insights(
+    result = budget.build_insights(
         income_total,
         current_shares,
         target_shares,
@@ -473,12 +465,12 @@ def test_build_insights_empty_when_all_normal():
 def test_build_insights_skips_group_share_when_no_income():
     income_total = Decimal("0")
     current_shares = {CategoryGroup.NEEDS: Decimal("90")}
-    target_shares = DEFAULT_TARGET_SHARES
+    target_shares = budget.DEFAULT_TARGET_SHARES
     deltas = []
     expense_items = []
     limit_statuses = []
 
-    result = build_insights(
+    result = budget.build_insights(
         income_total,
         current_shares,
         target_shares,
@@ -500,14 +492,16 @@ def test_build_insights_group_share_exceeded_and_skips_future():
         CategoryGroup.FUTURE: Decimal("20"),
     }
 
-    result = build_insights(income_total, current_shares, target_shares, [], [], [])
+    result = budget.build_insights(
+        income_total, current_shares, target_shares, [], [], []
+    )
     assert len(result) == 1
     assert result[0].code == "group_share_exceeded"
     assert "Желания" in result[0].title
 
 
 def test_build_insights_category_spike():
-    delta_1 = CategoryDelta(
+    delta_1 = budget.CategoryDelta(
         category_id=1,
         name="Food",
         group=CategoryGroup.WANTS,
@@ -516,7 +510,7 @@ def test_build_insights_category_spike():
         delta_amount=Decimal("45"),
         delta_percent=Decimal("45.0"),
     )
-    delta_2 = CategoryDelta(
+    delta_2 = budget.CategoryDelta(
         category_id=2,
         name="Taxi",
         group=CategoryGroup.WANTS,
@@ -526,21 +520,21 @@ def test_build_insights_category_spike():
         delta_percent=None,
     )
     deltas = [delta_1, delta_2]
-    result = build_insights(Decimal("1000"), {}, {}, deltas, [], [])
+    result = budget.build_insights(Decimal("1000"), {}, {}, deltas, [], [])
     assert len(result) == 1
     assert result[0].code == "category_spike"
     assert "Food" in result[0].title
 
 
 def test_build_insights_anomaly_expense():
-    expense_1 = ExpenseItem(
+    expense_1 = budget.ExpenseItem(
         id=1,
         amount=Decimal("650"),
         category_name="Food",
         description="",
         date=datetime.now(UTC),
     )
-    expense_2 = ExpenseItem(
+    expense_2 = budget.ExpenseItem(
         id=2,
         amount=Decimal("350"),
         category_name="Taxi",
@@ -548,20 +542,22 @@ def test_build_insights_anomaly_expense():
         date=datetime.now(UTC),
     )
 
-    result = build_insights(Decimal("1000"), {}, {}, [], [expense_1, expense_2], [])
+    result = budget.build_insights(
+        Decimal("1000"), {}, {}, [], [expense_1, expense_2], []
+    )
     assert len(result) == 1
     assert result[0].code == "anomaly_expense"
 
 
 def test_build_insights_limit_near():
-    limit_status_1 = LimitStatus(
+    limit_status_1 = budget.LimitStatus(
         category_name=None, spent=Decimal("850"), limit_amount=Decimal("1000")
     )
-    limit_status_2 = LimitStatus(
+    limit_status_2 = budget.LimitStatus(
         category_name="Taxi", spent=Decimal("500"), limit_amount=Decimal("1000")
     )
 
-    result = build_insights(
+    result = budget.build_insights(
         Decimal("1000"), {}, {}, [], [], [limit_status_1, limit_status_2]
     )
     assert len(result) == 1

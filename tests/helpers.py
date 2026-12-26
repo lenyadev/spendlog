@@ -3,10 +3,10 @@ from http.cookies import Morsel, SimpleCookie
 from httpx import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from spendlog.core.security import hash_refresh_token
 from spendlog.crud import refresh_token as refresh_token_crud
 from spendlog.models import RefreshToken
 from spendlog.routers.auth import REFRESH_COOKIE_KEY
-from spendlog.security import hash_refresh_token
 
 
 def parse_set_cookie(response: Response) -> Morsel:
