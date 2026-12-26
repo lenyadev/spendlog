@@ -35,5 +35,8 @@ class TagRepository:
         self.session.add(tag)
         return tag
 
+    def add(self, tag: Tag) -> None:
+        self.session.add(tag)
+
     async def delete(self, tag: Tag) -> None:
         await self.session.delete(tag)
