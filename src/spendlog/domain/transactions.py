@@ -1,8 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from spendlog.models.category import CategoryGroup
-from spendlog.models.transaction import TransactionType
+from spendlog.domain.enums import CategoryGroup, TransactionType
 
 
 @dataclass(frozen=True)

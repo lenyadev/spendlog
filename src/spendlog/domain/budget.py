@@ -7,8 +7,8 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import Row
 
+from spendlog.domain.enums import CategoryGroup
 from spendlog.domain.exceptions import BusinessRuleError
-from spendlog.models.category import CategoryGroup
 from spendlog.schemas.report import AllocationGroupItem, AllocationReportResponse
 from spendlog.schemas.transaction import TransactionType
 

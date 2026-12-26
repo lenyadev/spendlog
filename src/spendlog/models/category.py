@@ -1,42 +1,17 @@
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from spendlog.domain.enums import CategoryGroup
 from spendlog.models.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
     from spendlog.models.transaction import Transaction
     from spendlog.models.user import User
-
-
-class CategoryGroup(StrEnum):
-    NEEDS = "needs"
-    WANTS = "wants"
-    FUTURE = "future"
-
-
-class CategoryIcon(StrEnum):
-    FOOD = "food"
-    TRANSPORT = "transport"
-    HOUSING = "housing"
-    HEALTH = "health"
-    SHOPPING = "shopping"
-    ENTERTAINMENT = "entertainment"
-    TELECOM = "telecom"
-    EDUCATION = "education"
-    CLOTHES = "clothes"
-    GIFTS = "gifts"
-    SPORT = "sport"
-    TRAVEL = "travel"
-    PETS = "pets"
-    SALARY = "salary"
-    SAVINGS = "savings"
-    OTHER = "other"
 
 
 class Category(Base, TimestampMixin):

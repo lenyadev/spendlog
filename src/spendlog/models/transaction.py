@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -18,17 +17,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from spendlog.domain.enums import TransactionType
 from spendlog.models.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
     from spendlog.models.category import Category
     from spendlog.models.tag import Tag
     from spendlog.models.user import User
-
-
-class TransactionType(StrEnum):
-    EXPENSE = "expense"
-    INCOME = "income"
 
 
 class Transaction(Base, TimestampMixin):
