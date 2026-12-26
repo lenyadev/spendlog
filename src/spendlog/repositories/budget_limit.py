@@ -5,6 +5,7 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from spendlog.domain.exceptions import BusinessRuleError
 from spendlog.models import BudgetLimit, Category
 from spendlog.models.budget_limit import LimitPeriodType
 
@@ -107,7 +108,7 @@ class BudgetLimitRepository:
         if period_type == LimitPeriodType.MONTH:
             conditions.append(BudgetLimit.month == month)
         if period_type == LimitPeriodType.CUSTOM:
-            raise ValueError("Use delete_by_id for custom limits")
+            raise BusinessRuleError("Use delete_by_id for custom limits")
 
         stmt = delete(BudgetLimit).where(*conditions).returning(BudgetLimit.id)
         result = await self.session.execute(stmt)
