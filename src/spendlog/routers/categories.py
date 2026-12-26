@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from spendlog.core.dependencies import CategoryServiceDep, CurrentUserDep
+from spendlog.core.deps import CategoryServiceDep, CurrentUserDep
 from spendlog.models import Category
 from spendlog.schemas.category import CategoryCreate, CategoryRead, CategoryUpdate
 

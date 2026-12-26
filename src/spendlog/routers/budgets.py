@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
-from spendlog.core.dependencies import BudgetServiceDep, CurrentUserDep
+from spendlog.core.deps import BudgetServiceDep, CurrentUserDep
 from spendlog.models.budget_limit import LimitPeriodType
 from spendlog.schemas.budget import (
     BudgetLimitItem,

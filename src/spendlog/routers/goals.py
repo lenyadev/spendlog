@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, status
 
-from spendlog.core.dependencies import CurrentUserDep, GoalServiceDep
+from spendlog.core.deps import CurrentUserDep, GoalServiceDep
 from spendlog.domain import goals
 from spendlog.models import GoalContribution, SavingsGoal
 from spendlog.schemas.goal import (

@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Depends, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
-from spendlog.core.dependencies import (
+from spendlog.core.deps import (
     AuthServiceDep,
     CurrentUserDep,
     SettingsDep,

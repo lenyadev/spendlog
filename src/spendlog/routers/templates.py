@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 
-from spendlog.core.dependencies import CurrentUserDep, TemplateServiceDep
+from spendlog.core.deps import CurrentUserDep, TemplateServiceDep
 from spendlog.models import TransactionTemplate
 from spendlog.schemas.transaction_template import (
     TemplateCreate,
