@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from spendlog.core.dependencies import AnalyticsServiceDep, CurrentUserDep
+from spendlog.core.deps import AnalyticsServiceDep, CurrentUserDep
 from spendlog.schemas.report import (
     AllocationReportResponse,
     CategoryReport,

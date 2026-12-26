@@ -138,15 +138,19 @@ test *args:
     uv run pytest --tb=short --show-capture=no {{args}}
 
 [group('quality')]
+test-unit *args:
+    @printf "{{cyan}}Running unit tests...{{nc}}\n"
+    uv run pytest tests/unit --tb=short --show-capture=no {{args}}
+
+[group('quality')]
 cov *args:
     @printf "{{cyan}}Checking test coverage...{{nc}}\n"
     uv run pytest --tb=short --show-capture=no --cov=spendlog {{args}}
 
 [group('quality')]
-loc: 
+loc:
     @printf "{{cyan}}Generating scc report...{{nc}}\n"
     scc --exclude-dir .venv,node_modules,.svelte-kit,migrations,htmlcov  --report=/tmp/scc-report.html -i py,ts,svelte,sql
-
 
 # --- Бенчмарки ---
 

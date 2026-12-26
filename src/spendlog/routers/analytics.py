@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from spendlog.core.dependencies import AnalyticsServiceDep, CurrentUserDep
+from spendlog.core.deps import AnalyticsServiceDep, CurrentUserDep
 from spendlog.schemas.analytics import AnalyticsComparisonResponse
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])

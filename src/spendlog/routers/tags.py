@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 
-from spendlog.core.dependencies import CurrentUserDep, TagServiceDep
+from spendlog.core.deps import CurrentUserDep, TagServiceDep
 from spendlog.models import Tag
 from spendlog.schemas.tag import TagCreate, TagRead, TagUpdate
 

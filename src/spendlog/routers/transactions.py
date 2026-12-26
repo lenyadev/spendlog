@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
-from spendlog.core.dependencies import (
+from spendlog.core.deps import (
     CurrentUserDep,
     TransactionServiceDep,
 )

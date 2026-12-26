@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from spendlog.core.dependencies import CurrentUserDep, UserServiceDep
+from spendlog.core.deps import CurrentUserDep, UserServiceDep
 from spendlog.models import User
 from spendlog.schemas.user import UserSettingsRead, UserSettingsUpdate
 

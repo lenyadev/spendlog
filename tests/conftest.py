@@ -14,12 +14,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from spendlog.core.db import get_session
 from spendlog.core.security import create_refresh_token
-from spendlog.core.settings import get_settings
+from spendlog.core.settings import Settings, get_settings
+from spendlog.domain.enums import CategoryGroup, CategoryIcon, TransactionType
 from spendlog.main import app
 from spendlog.models import RefreshToken
 from spendlog.models.base import Base
-from spendlog.models.category import CategoryGroup, CategoryIcon
-from spendlog.models.transaction import TransactionType
 from spendlog.repositories.refresh_token import RefreshTokenRepository
 
 SAMPLE_DATE = "2026-11-05T12:00:00+00:00"
@@ -406,6 +405,11 @@ def create_goal(client: AsyncClient) -> CreateGoalFactory:
         return res.json()
 
     return _create_goal
+
+
+@pytest.fixture
+def settings() -> Settings:
+    return get_settings()
 
 
 @pytest.fixture

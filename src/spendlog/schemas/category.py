@@ -2,7 +2,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from spendlog.models.category import CategoryGroup, CategoryIcon
+from spendlog.domain.enums import CategoryGroup, CategoryIcon
 
 CategoryName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)

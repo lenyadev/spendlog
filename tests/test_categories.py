@@ -4,9 +4,8 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import select
 
+from spendlog.domain.enums import CategoryGroup, CategoryIcon, TransactionType
 from spendlog.models import Transaction, User
-from spendlog.models.category import CategoryGroup, CategoryIcon
-from spendlog.models.transaction import TransactionType
 
 # --- CRUD ---
 

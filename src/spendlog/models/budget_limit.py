@@ -1,6 +1,5 @@
 from datetime import date
 from decimal import Decimal
-from enum import StrEnum
 
 from sqlalchemy import (
     Boolean,
@@ -16,13 +15,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from spendlog.domain.enums import LimitPeriodType
 from spendlog.models.base import Base, TimestampMixin
-
-
-class LimitPeriodType(StrEnum):
-    MONTH = "month"
-    WEEK = "week"
-    CUSTOM = "custom"
 
 
 class BudgetLimit(Base, TimestampMixin):

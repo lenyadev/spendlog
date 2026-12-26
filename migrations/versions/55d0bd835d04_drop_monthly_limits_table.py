@@ -20,9 +20,30 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """Upgrade schema."""
-    pass
-
+    op.drop_table("monthly_limits")
 
 def downgrade() -> None:
-    """Downgrade schema."""
-    pass
+    op.create_table(
+        "monthly_limits",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("user_id", sa.Integer(), nullable=False),
+        sa.Column("month", sa.Date(), nullable=False),
+        sa.Column("amount", sa.Numeric(precision=12, scale=2), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.ForeignKeyConstraint(
+            ["user_id"],
+            ["users.id"],
+            name=op.f("fk_monthly_limits_user_id_users"),
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_monthly_limits")),
+        sa.UniqueConstraint(
+            "user_id", "month", name="uq_monthly_limits_user_id_month"
+        ),
+        sa.CheckConstraint("amount > 0", name="ck_monthly_limits_amount_positive"),
+    )
