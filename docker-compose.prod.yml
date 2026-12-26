@@ -54,5 +54,20 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  worker:
+    image: ghcr.io/lenyadev/spendlog-backend:${IMAGE_TAG:-latest}
+    pull_policy: missing
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+    command: ["python", "-m", "spendlog.worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
 volumes:
   postgres_data:
