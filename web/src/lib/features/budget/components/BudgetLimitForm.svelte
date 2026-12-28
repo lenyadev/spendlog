@@ -6,6 +6,7 @@
 	import { Button } from '#lib/shared/ui/button/index.js';
 	import { Label } from '#lib/shared/ui/label/index.js';
 	import * as Dialog from '#lib/shared/ui/dialog/index.js';
+	import { Switch } from '#lib/shared/ui/switch/index.ts';
 
 	interface Props {
 		categories: Schemas['CategoryRead'][];
@@ -219,7 +220,7 @@
 							Неизрасходованная сумма добавится в следующий месяц
 						</p>
 					</div>
-					<input type="checkbox" bind:checked={rollover} class="size-4.5 accent-primary" />
+					<Switch bind:checked={rollover} />
 				</label>
 			{/if}
 

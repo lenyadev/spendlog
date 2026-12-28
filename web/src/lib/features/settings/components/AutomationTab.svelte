@@ -9,6 +9,7 @@
 	import { Input } from '#lib/shared/ui/input/index.js';
 	import * as Select from '#lib/shared/ui/select/index.js';
 	import type { SettingsState } from '../settings.svelte.js';
+	import { Switch } from '#lib/shared/ui/switch/index.js';
 
 	interface Props {
 		state: SettingsState;
@@ -196,18 +197,11 @@
 							{money(Number(item.amount))}
 						</span>
 
-						<button
-							type="button"
-							onclick={() => st.toggleRecurring(item)}
-							class={[
-								'rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors',
-								item.is_active
-									? 'bg-primary/15 text-success'
-									: 'bg-secondary/70 text-muted-foreground'
-							]}
-						>
-							{item.is_active ? 'Активен' : 'Пауза'}
-						</button>
+						<Switch
+							checked={item.is_active}
+							onCheckedChange={() => st.toggleRecurring(item)}
+							aria-label={item.is_active ? 'Поставить на паузу' : 'Включить автоплатёж'}
+						/>
 
 						<button
 							type="button"
