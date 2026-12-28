@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { fade } from 'svelte/transition';
-	import { toggleMode, mode } from 'mode-watcher';
+	import { mode } from 'mode-watcher';
 	import {
 		House,
 		ArrowLeftRight,
 		ChartPie,
 		Target,
 		ChartColumn,
-		Moon,
 		ChevronRight
 	} from '@lucide/svelte';
 	import Logo from '#lib/shared/components/Logo.svelte';
+	import ThemeToggle from '../components/ThemeToggle.svelte';
 
 	interface Props {
 		userName?: string;
@@ -27,7 +27,6 @@
 		{ href: '/analytics', label: 'Аналитика', icon: ChartColumn }
 	];
 
-	const isDark = $derived(mode.current === 'dark');
 	const settingsActive = $derived(page.url.pathname.startsWith('/settings'));
 	const initial = $derived(userName.trim().charAt(0).toUpperCase() || 'П');
 </script>
@@ -66,33 +65,7 @@
 	</nav>
 
 	<div class="mt-auto flex flex-col gap-3 pt-4">
-		<button
-			type="button"
-			onclick={toggleMode}
-			role="switch"
-			aria-checked={isDark}
-			class="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-medium text-sidebar-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
-		>
-			<span class="flex items-center gap-3">
-				<Moon class="size-4.5 text-muted-foreground" />
-				<span>Тёмная тема</span>
-			</span>
-
-			<span
-				class={[
-					'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors',
-					isDark ? 'bg-primary' : 'bg-muted-foreground/30'
-				]}
-			>
-				<span
-					class={[
-						'ease-apple inline-block size-4 rounded-full bg-white shadow transition-transform duration-200',
-						isDark ? 'translate-x-5' : 'translate-x-1'
-					]}
-				></span>
-			</span>
-		</button>
-
+		<ThemeToggle variant="row" />
 		<a
 			href="/settings"
 			aria-current={settingsActive ? 'page' : undefined}

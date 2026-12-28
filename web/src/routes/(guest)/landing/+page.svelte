@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { toggleMode, mode } from 'mode-watcher';
-	import { ArrowRight, ChartPie, Target, Wallet, Moon, Sun } from '@lucide/svelte';
+	import { mode } from 'mode-watcher';
+	import { ArrowRight, ChartPie, Target, Wallet } from '@lucide/svelte';
 	import { api, type Schemas } from '#lib/api/client.js';
 	import { markLandingSeen } from '#lib/features/auth/session.js';
 	import Logo from '#lib/shared/components/Logo.svelte';
+	import ThemeToggle from '#lib/shared/components/ThemeToggle.svelte';
 
 	let registrationEnabled = $state(true);
 	const isDark = $derived(mode.current === 'dark');
@@ -59,18 +60,7 @@
 		</a>
 
 		<div class="flex items-center gap-3">
-			<button
-				type="button"
-				aria-label="Переключить тему"
-				onclick={toggleMode}
-				class="apple-glass-btn flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:text-foreground"
-			>
-				{#if isDark}
-					<Sun class="size-4.5" />
-				{:else}
-					<Moon class="size-4.5" />
-				{/if}
-			</button>
+			<ThemeToggle />
 
 			<a
 				href="/login"

@@ -10,6 +10,7 @@
 	import { Label } from '#lib/shared/ui/label/index.js';
 	import { toast } from '#lib/shared/state/toast.svelte.js';
 	import { login, register } from '../session.js';
+	import ThemeToggle from '#lib/shared/components/ThemeToggle.svelte';
 
 	let { mode }: { mode: 'login' | 'register' } = $props();
 	const isRegister = $derived(mode === 'register');
@@ -60,18 +61,7 @@
 	</div>
 
 	<!-- Переключатель темы в правом верхнем углу -->
-	<button
-		type="button"
-		aria-label="Переключить тему"
-		onclick={toggleMode}
-		class="apple-glass-btn fixed top-6 right-6 flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:text-foreground"
-	>
-		{#if isDark}
-			<Sun class="size-4.5" />
-		{:else}
-			<Moon class="size-4.5" />
-		{/if}
-	</button>
+	<ThemeToggle class="fixed top-6 right-6" />
 
 	<main class="apple-page-enter w-full max-w-md">
 		<div class="apple-glass flex flex-col gap-6 rounded-2xl p-8">

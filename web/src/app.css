@@ -286,3 +286,17 @@
 		padding-top: env(safe-area-inset-top, 0px);
 	}
 }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 280ms;
+	animation-timing-function: var(--ease-apple);
+}
+
+::view-transition-old(root) {
+	z-index: 1;
+}
+
+::view-transition-new(root) {
+	z-index: 2;
+}
