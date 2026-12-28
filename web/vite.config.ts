@@ -7,22 +7,11 @@ const proxy = {
 	'/api': {
 		target: 'http://localhost:8000',
 		changeOrigin: true,
-		rewrite: (path: string) => path.replace(/^\/api/, '')
+		rewrite: (path: string) => path.replace(/^\/api/, ''),
+		cookiePathRewrite: { '/auth': '/api/auth' }
 	}
 };
-
 export default defineConfig({
-	plugins: [
-		tailwindcss(),
-		sveltekit({
-			compilerOptions: {
-				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
-				runes: ({ filename }) =>
-					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
-			},
-			adapter: adapter({ fallback: 'index.html' })
-		})
-	],
-	server: { proxy, allowedHosts: ['lenya.pipefish-vimba.ts.net'] },
-	preview: { proxy }
+	plugins: [tailwindcss(), sveltekit({ adapter: adapter({ fallback: 'index.html' }) })],
+	server: { proxy }
 });

@@ -1,36 +1,16 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="dark" style="background-color: #0b0c0e">
 	<head>
-		<meta charset="UTF-8" />
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<script>
-			(function () {
-				try {
-					var sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-					var sys = sysDark ? 'dark' : 'light';
-					var saved = localStorage.getItem('spendlog_theme');
-					var baseSys = localStorage.getItem('spendlog_theme_sys');
-
-					if (saved && baseSys && baseSys !== sys) {
-						localStorage.removeItem('spendlog_theme');
-						localStorage.removeItem('spendlog_theme_sys');
-						saved = null;
-					}
-
-					var dark = saved ? saved === 'dark' : sysDark;
-					document.documentElement.classList.toggle('dark', dark);
-				} catch (e) {}
-			})();
+			try {
+				if (localStorage.getItem('mode-watcher-mode') === 'light') {
+					document.documentElement.classList.remove('dark');
+					document.documentElement.style.backgroundColor = '#f4f7f6';
+				}
+			} catch {}
 		</script>
-		<link rel="icon" type="image/svg+xml" href="%sveltekit.assets%/favicon.svg" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<meta name="text-scale" content="scale" />
-		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
-		<meta name="apple-mobile-web-app-capable" content="yes" />
-		<meta name="mobile-web-app-capable" content="yes" />
-		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-		<meta name="apple-mobile-web-app-title" content="Spendlog" />
-		<link rel="apple-touch-icon" href="%sveltekit.assets%/icon-192.png" />
-		<title>Spendlog</title>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
