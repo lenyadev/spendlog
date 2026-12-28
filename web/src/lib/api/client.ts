@@ -1,68 +1,52 @@
-import { get } from 'svelte/store';
-import { accessToken } from '#lib/stores/auth.js';
-import { ApiError, ValidationError } from './errors';
-import { translateValidation, type ValidationItem } from './validationMessages';
-import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
+import { translateApiError } from './errors.ts';
+import type { components } from './schema.d.ts';
 
-const BASE_URL = import.meta.env.VITE_API_URL || '/api';
+export type Schemas = components['schemas'];
 
-type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+let accessToken: string | null = null;
+let refreshing: Promise<boolean> | null = null;
 
-function parseFields(body: unknown): Record<string, string> {
-	const fields: Record<string, string> = {};
-	const detail = (body as { detail?: ValidationItem[] }).detail;
-	if (Array.isArray(detail)) {
-		for (const item of detail) {
-			const name = item.loc.slice(1).join('.') || 'non_field';
-			fields[name] = translateValidation(item);
-		}
+export class ApiError extends Error {
+	status: number;
+	constructor(status: number, message: string) {
+		super(message);
+		this.status = status;
 	}
-	return fields;
 }
 
-export async function request<T>(
-	method: Method,
-	path: string,
-	body?: unknown,
-	customFetch: typeof fetch = fetch
-): Promise<T> {
-	const isForm = body instanceof URLSearchParams;
-	const headers: Record<string, string> = {};
-	if (body !== undefined && !isForm) {
-		headers['Content-Type'] = 'application/json';
-	}
+export const setToken = (token: string | null) => (accessToken = token);
+export const hasToken = () => accessToken !== null;
 
-	const token = get(accessToken);
-	if (token) {
-		headers['Authorization'] = `Bearer ${token}`;
-	}
+// один общий запрос: при ротации два параллельных refresh ломают сессию
+export function refresh(): Promise<boolean> {
+	refreshing ??= fetch('/api/auth/refresh', { method: 'POST' })
+		.then(async (res) => {
+			setToken(res.ok ? ((await res.json()) as Schemas['Token']).access_token : null);
+			return res.ok;
+		})
+		.finally(() => (refreshing = null));
+	return refreshing;
+}
 
-	const res = await customFetch(`${BASE_URL}${path}`, {
-		method,
-		headers,
-		body: body === undefined ? undefined : isForm ? body : JSON.stringify(body)
-	});
-
-	if (res.status === 401) {
-		accessToken.set(null);
-		await goto(resolve('/(guest)/login'));
-		throw new ApiError(401, 'Unauthorized');
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+	const headers = new Headers(init?.headers);
+	if (typeof init?.body === 'string' && !headers.has('Content-Type')) {
+		headers.set('Content-Type', 'application/json');
 	}
+	const send = () => {
+		if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+		return fetch(`/api${path}`, { ...init, headers });
+	};
 
-	if (res.status === 422) {
-		throw new ValidationError(parseFields(await res.json()));
-	}
+	let res = await send();
+	const canRetry = !['/auth/login', '/auth/register'].includes(path);
+	if (res.status === 401 && canRetry && (await refresh())) res = await send();
 
 	if (!res.ok) {
 		const data = await res.json().catch(() => null);
-		const message = typeof data?.detail === 'string' ? data.detail : res.statusText;
+		const message = translateApiError(data?.detail, res.status);
 		throw new ApiError(res.status, message);
 	}
 
-	if (res.status === 204) {
-		return undefined as T;
-	}
-
-	return (await res.json()) as T;
+	return (res.status === 204 ? undefined : await res.json()) as T;
 }

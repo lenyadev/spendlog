@@ -1,159 +1,143 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import { Card } from '#lib/components/ui/card/index.js';
-	import { resolve } from '$app/paths';
-	import { Wallet, Gauge, ChartPie } from '@lucide/svelte';
+	import { onMount } from 'svelte';
+	import { mode } from 'mode-watcher';
+	import { ArrowRight, ChartPie, Target, Wallet } from '@lucide/svelte';
+	import { api, type Schemas } from '#lib/api/client.js';
+	import { markLandingSeen } from '#lib/features/auth/session.js';
+	import Logo from '#lib/shared/components/Logo.svelte';
+	import ThemeToggle from '#lib/shared/components/ThemeToggle.svelte';
+
+	let registrationEnabled = $state(true);
+	const isDark = $derived(mode.current === 'dark');
+	const previewSrc = $derived(
+		isDark ? '/screenshots/dashboard-dark.png' : '/screenshots/dashboard-light.png'
+	);
+
+	onMount(async () => {
+		markLandingSeen();
+		try {
+			const status = await api<Schemas['RegistrationStatus']>('/auth/registration-status');
+			registrationEnabled = status.enabled;
+		} catch {
+			// Сервер недоступен — оставляем кнопки по умолчанию
+		}
+	});
 
 	const features = [
 		{
 			icon: Wallet,
-			title: 'Доходы и расходы',
-			text: 'Записывайте траты и поступления за несколько секунд. Журнал держит всё в порядке.'
-		},
-		{
-			icon: Gauge,
-			title: 'Лимит на месяц',
-			text: 'Задайте лимит и следите за остатком: когда он близко, полоса меняет цвет.'
+			title: 'Операции и шаблоны',
+			description: 'Быстрая запись расходов и доходов, теги и регулярные платежи.'
 		},
 		{
 			icon: ChartPie,
-			title: 'Отчёты по категориям',
-			text: 'Смотрите, куда на самом деле уходят деньги, в процентах и суммах.'
-		}
-	];
-
-	const steps = [
-		{
-			title: 'Заведите категории',
-			text: 'Создайте свои: «Еда», «Транспорт», «Жильё». Название на ваш вкус.'
+			title: 'Бюджет 50 / 30 / 20',
+			description: 'Контроль лимитов по категориям и расчёт доступной суммы на день.'
 		},
 		{
-			title: 'Записывайте операции',
-			text: 'Доход или расход, сумма, категория и дата. Остальное приложение посчитает.'
-		},
-		{
-			title: 'Следите за месяцем',
-			text: 'Остаток, процент лимита и отчёт подскажут, укладываетесь ли вы.'
+			icon: Target,
+			title: 'Финансовые цели',
+			description: 'Накопления с прогнозом даты достижения и рекомендованным взносом.'
 		}
 	];
 </script>
 
 <svelte:head>
-	<title>Spendlog — учёт личных финансов</title>
-	<meta
-		name="description"
-		content="Спокойный учёт доходов и расходов, лимит на месяц и отчёты по категориям."
-	/>
+	<title>Spendlog</title>
 </svelte:head>
 
-<div class="relative isolate flex w-full flex-1 flex-col items-center px-4 py-16 sm:py-24">
-	<!-- мягкое свечение за заголовком -->
-	<div
-		aria-hidden="true"
-		class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px]"
-		style="background: radial-gradient(60% 60% at 50% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent)"
-	></div>
+<div class="relative flex min-h-dvh flex-col overflow-hidden">
+	<!-- Фоновые блики -->
+	<div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background">
+		<div class="absolute -top-32 left-1/4 size-128 rounded-full bg-primary/14 blur-3xl"></div>
+		<div class="absolute right-1/6 bottom-0 size-112 rounded-full bg-sky-400/12 blur-3xl"></div>
+	</div>
 
-	<!-- HERO -->
-	<section class="flex w-full max-w-3xl flex-col items-center text-center">
-		<h1
-			class="rise text-4xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-6xl"
-		>
-			Вы тратите.
-			<span class="block text-primary">Spendlog считает.</span>
-		</h1>
+	<!-- Шапка -->
+	<header class="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
+		<a href="/">
+			<Logo size="lg" />
+		</a>
 
-		<p class="rise mt-6 max-w-xl text-lg text-balance text-muted-foreground [animation-delay:80ms]">
-			Доходы, расходы и лимит на месяц в одном месте. Без таблиц и ручных подсчётов.
-		</p>
+		<div class="flex items-center gap-3">
+			<ThemeToggle />
 
-		<div class="rise mt-10 flex flex-wrap justify-center gap-3 [animation-delay:160ms]">
-			<Button href={resolve('/(guest)/register')} size="lg" class="px-8">Начать</Button>
-			<Button
-				href={resolve('/(guest)/login')}
-				variant="outline"
-				size="lg"
-				class="border-foreground/20 px-8"
+			<a
+				href="/login"
+				class="apple-glass-btn inline-flex h-10 items-center rounded-xl px-4 text-[15px] font-semibold transition-all"
 			>
 				Войти
-			</Button>
-		</div>
-	</section>
+			</a>
 
-	<!-- СКРИНШОТ -->
-	<section
-		class="rise mt-16 w-full max-w-5xl [animation-delay:240ms]"
-		aria-label="Скриншот приложения"
-	>
-		<div
-			class="overflow-hidden rounded-xl border shadow-2xl"
-			style="mask-image: linear-gradient(to bottom, black 75%, transparent)"
-		>
-			<img
-				src="/screenshots/dashboard-light.jpg"
-				width="1600"
-				height="900"
-				alt="Обзор месяца в Spendlog: доходы, расходы, баланс и лимит"
-				class="block w-full dark:hidden"
-			/>
-			<img
-				src="/screenshots/dashboard-dark.jpg"
-				width="1600"
-				height="900"
-				alt="Обзор месяца в Spendlog в тёмной теме"
-				class="hidden w-full dark:block"
-			/>
-		</div>
-	</section>
-
-	<!-- ВОЗМОЖНОСТИ -->
-	<section class="mt-24 grid w-full max-w-5xl gap-6 sm:grid-cols-3">
-		<h2 class="sr-only">Возможности</h2>
-		{#each features as { icon: Icon, title, text }, i (title)}
-			<Card
-				class="rise flex h-full flex-col items-center p-8 text-center shadow-sm"
-				style="animation-delay: {320 + i * 80}ms"
-			>
-				<div
-					class="mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+			{#if registrationEnabled}
+				<a
+					href="/register"
+					class="apple-glass-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-4.5 text-[15px] font-semibold transition-all"
 				>
-					<Icon class="size-7" aria-hidden="true" />
-				</div>
-				<h3 class="text-xl font-semibold text-card-foreground">{title}</h3>
-				<p class="mt-3 leading-relaxed text-muted-foreground">{text}</p>
-			</Card>
-		{/each}
-	</section>
+					<span>Начать</span>
+					<ArrowRight class="size-4" />
+				</a>
+			{/if}
+		</div>
+	</header>
 
-	<!-- КАК ЭТО РАБОТАЕТ -->
-	<section class="mt-24 w-full max-w-5xl">
-		<h2 class="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Как это работает</h2>
-		<ol class="mt-10 grid gap-8 sm:grid-cols-3">
-			{#each steps as step, i (step.title)}
-				<li class="flex flex-col items-center text-center">
-					<span
-						class="flex size-10 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground"
+	<!-- Основной экран -->
+	<main
+		class="apple-page-enter mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-14 px-6 py-8"
+	>
+		<section class="grid grid-cols-1 items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
+			<div class="flex flex-col items-start gap-6">
+				<h1 class="text-4xl leading-tight font-bold tracking-tight text-foreground sm:text-5xl">
+					Контроль трат без сложных таблиц
+				</h1>
+
+				<p class="max-w-md text-lg leading-relaxed text-muted-foreground">
+					Записывайте операции, следите за лимитами и копите на цели.
+				</p>
+
+				<div class="flex flex-wrap items-center gap-3.5 pt-1">
+					{#if registrationEnabled}
+						<a
+							href="/register"
+							class="apple-glass-primary inline-flex h-12 items-center gap-2 rounded-xl px-6 text-base font-semibold transition-all"
+						>
+							<span>Начать</span>
+							<ArrowRight class="size-4.5" />
+						</a>
+					{/if}
+
+					<a
+						href="/login"
+						class="apple-glass-btn inline-flex h-12 items-center rounded-xl px-6 text-base font-semibold transition-all"
 					>
-						{i + 1}
-					</span>
-					<h3 class="mt-4 text-lg font-semibold">{step.title}</h3>
-					<p class="mt-2 text-muted-foreground">{step.text}</p>
-				</li>
-			{/each}
-		</ol>
-	</section>
+						Войти
+					</a>
+				</div>
+			</div>
 
-	<!-- ФУТЕР -->
-	<footer class="mt-24 text-center text-sm text-muted-foreground">
-		Учебный проект: FastAPI, PostgreSQL, SvelteKit
-		<span class="mx-1">·</span>
-		<a
-			href="https://github.com/lenyadev/spendlog"
-			target="_blank"
-			rel="noopener noreferrer"
-			class="underline underline-offset-2 transition-colors hover:text-primary"
-		>
-			Репозиторий на GitHub
-		</a>
-	</footer>
+			<!-- Скриншот дашборда в стеклянной рамке -->
+			<div class="apple-glass overflow-hidden rounded-2xl p-2 shadow-2xl">
+				<img
+					src={previewSrc}
+					alt="Интерфейс Spendlog"
+					class="block w-full rounded-xl object-cover"
+				/>
+			</div>
+		</section>
+
+		<!-- 3 карточки -->
+		<section class="grid grid-cols-1 gap-5 md:grid-cols-3">
+			{#each features as { icon: Icon, title, description } (title)}
+				<div class="apple-glass apple-glass-interactive flex flex-col gap-3 rounded-2xl p-6">
+					<div
+						class="flex size-10 items-center justify-center rounded-xl bg-primary/15 text-success"
+					>
+						<Icon class="size-5" />
+					</div>
+					<h2 class="text-lg font-bold tracking-tight text-foreground">{title}</h2>
+					<p class="text-[15px] leading-relaxed text-muted-foreground">{description}</p>
+				</div>
+			{/each}
+		</section>
+	</main>
 </div>
