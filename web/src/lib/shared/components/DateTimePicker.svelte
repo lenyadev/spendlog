@@ -94,9 +94,7 @@
 			/>
 
 			{#if withTime}
-				<div
-					class="flex w-28 shrink-0 flex-col justify-between border-l border-foreground/10 pl-3"
-				>
+				<div class="flex w-28 shrink-0 flex-col justify-between border-l border-foreground/10 pl-3">
 					<div class="flex flex-col gap-2">
 						<span class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
 							<Clock class="size-3.5" />
