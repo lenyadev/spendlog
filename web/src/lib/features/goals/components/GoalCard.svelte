@@ -297,7 +297,7 @@
 					{#each contributions as item (item.id)}
 						{@const d = new Date(item.date)}
 						<div
-							class="group grid grid-cols-[13rem_1fr_10rem_2.5rem] items-center gap-4 px-4 py-3 text-[15px] transition-colors hover:bg-foreground/[0.03]"
+							class="group grid grid-cols-[13rem_1fr_10rem_2.5rem] items-center gap-4 px-4 py-3 text-[15px] transition-colors hover:bg-foreground/3"
 						>
 							<span class="text-sm font-medium text-muted-foreground tabular-nums">
 								{d.toLocaleDateString('ru-RU', {

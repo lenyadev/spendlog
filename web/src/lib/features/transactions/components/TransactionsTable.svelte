@@ -20,7 +20,7 @@
 <div class="apple-glass overflow-hidden rounded-2xl">
 	<!-- Заголовок колонок -->
 	<div
-		class="grid grid-cols-[6.5rem_1fr_15rem_8.5rem_12rem_3rem] items-center gap-4 border-b border-foreground/8 bg-foreground/[0.02] px-6 py-4 text-[15px] font-semibold text-muted-foreground"
+		class="grid grid-cols-[6.5rem_1fr_15rem_8.5rem_12rem_3rem] items-center gap-4 border-b border-foreground/8 bg-foreground/2 px-6 py-4 text-[15px] font-semibold text-muted-foreground"
 	>
 		<span>Дата</span>
 		<span>Описание</span>
@@ -49,7 +49,7 @@
 			{@const amountVal = signed(t)}
 
 			<div
-				class="group grid grid-cols-[6.5rem_1fr_15rem_8.5rem_12rem_3rem] items-center gap-4 border-b border-foreground/6 px-6 py-4 text-base transition-colors last:border-b-0 hover:bg-foreground/[0.03]"
+				class="group grid grid-cols-[6.5rem_1fr_15rem_8.5rem_12rem_3rem] items-center gap-4 border-b border-foreground/6 px-6 py-4 text-base transition-colors last:border-b-0 hover:bg-foreground/3"
 			>
 				<span class="text-[15px] font-medium text-muted-foreground tabular-nums">
 					{timeLabel(new Date(t.date))}
