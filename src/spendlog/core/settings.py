@@ -47,8 +47,8 @@ class Settings(BaseSettings):
     app_version: str = Field(default_factory=_get_package_version)
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 14
-    cookie_secure: bool = True
-    cookie_samesite: Literal["lax", "strict", "none"] = "strict"
+    cookie_secure: bool = False
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     allow_registration: bool = True
     log_level: LogLevel = LogLevel.INFO
     cors_origins: str = ""

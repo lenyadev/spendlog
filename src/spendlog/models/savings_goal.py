@@ -22,7 +22,9 @@ class SavingsGoal(Base, TimestampMixin):
     deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     contributions: Mapped[list["GoalContribution"]] = relationship(
-        back_populates="goal", passive_deletes=True
+        back_populates="goal",
+        cascade="all, delete-orphan",
+        passive_deletes=True
     )
 
 
