@@ -12,16 +12,18 @@
 	let { items, categoryById }: Props = $props();
 </script>
 
-<section class="apple-glass flex flex-col rounded-2xl p-6">
+<section class="apple-glass flex min-w-0 flex-col rounded-2xl p-6">
 	<div class="flex items-center justify-between gap-3">
-		<h2 class="text-xl font-bold tracking-tight text-foreground">Последние операции</h2>
+		<h2 class="min-w-0 truncate text-2xl font-bold tracking-tight text-foreground">
+			Последние операции
+		</h2>
 
 		<a
 			href="/transactions"
-			class="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+			class="inline-flex shrink-0 items-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
 		>
-			<span>Все операции</span>
-			<ArrowRight class="size-4" />
+			<span>Все</span>
+			<ArrowRight class="size-4 shrink-0" />
 		</a>
 	</div>
 

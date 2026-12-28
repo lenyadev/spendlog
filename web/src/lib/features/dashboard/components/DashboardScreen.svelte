@@ -57,8 +57,8 @@
 		expenseDeltaPercent={dash.deltaPercent}
 	/>
 
-	<div class="grid grid-cols-[1.15fr_1fr] items-start gap-5">
-		<div class="flex flex-col gap-5">
+	<div class="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-5">
+		<div class="flex min-w-0 flex-col gap-5">
 			<BudgetSplitCard
 				allocation={dash.allocation}
 				settings={dash.app.settings}
