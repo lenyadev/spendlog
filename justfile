@@ -9,8 +9,8 @@ red := RED
 nc := NORMAL
 
 # Compose-конфиги
-dc_dev := "docker compose -f docker-compose.dev.yml"
-dc_prod := "docker compose -f docker-compose.prod.yml"
+dc_dev := "docker compose -p spendlog-dev -f docker-compose.dev.yml"
+dc_prod := "docker compose -p spendlog-prod -f docker-compose.prod.yml"
 
 # Бенчмарки
 load_database_url := env_var_or_default("LOAD_DATABASE_URL", "postgresql+asyncpg://" + env_var("POSTGRES_USER") + ":" + env_var("POSTGRES_PASSWORD") + "@localhost:5432/spendlog_load")
@@ -69,8 +69,9 @@ prod: down
 
 # Build local images and test prod stack before pushing
 [group('prod')]
-prod-local: down
+prod-local:
     @printf "{{cyan}}Building and starting local production stack...{{nc}}\n"
+    {{dc_prod}} build --no-cache frontend
     {{dc_prod}} up -d --build
     @printf "{{green}}Local prod is running at http://localhost:8080{{nc}}\n"
 
