@@ -79,6 +79,7 @@ services:
     environment:
       BOT_TOKEN: ${BOT_TOKEN:-}
       API_URL: http://backend:8000
+      MPLCONFIGDIR: /tmp/matplotlib
     depends_on:
       backend:
         condition: service_healthy
