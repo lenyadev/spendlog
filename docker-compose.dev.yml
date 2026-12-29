@@ -57,6 +57,11 @@ services:
         '--reload-dir',
         '/app/src/spendlog'
       ]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     depends_on:
       db:
         condition: service_healthy
@@ -83,6 +88,23 @@ services:
        migrate:
          condition: service_completed_successfully
      restart: unless-stopped
+  bot:
+    profiles: ["bot"]
+    build:
+      context: ./bot
+      network: host
+    env_file:
+      - .env
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      API_URL: http://backend:8000
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   postgres_data:

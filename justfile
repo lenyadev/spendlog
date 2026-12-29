@@ -11,23 +11,23 @@ default:
 # --- Dev ---
 
 [group('dev')]
-dev *args: up (web args)
+dev *args: (up args) (web args)
 
 [group('dev')]
-up:
-    {{dc_dev}} up -d --remove-orphans
+up *args:
+    {{dc_dev}} {{ if args == "bot" { "--profile bot" } else { args } }} up -d --remove-orphans
 
 [group('dev')]
 down:
-    {{dc_dev}} down
+    {{dc_dev}} --profile bot down
 
 [group('dev')]
 logs *services:
-    {{dc_dev}} logs -f {{services}}
+    {{dc_dev}} --profile bot logs -f {{services}}
 
 [private]
 web *args:
-    cd web && bun dev {{args}}
+    cd web && bun dev {{ if args == "bot" { "" } else { args } }}
 
 # --- Prod ---
 
