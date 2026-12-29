@@ -20,3 +20,4 @@ htmlcov/
 coverage.xml
 
 .vite
+cli/spendlog

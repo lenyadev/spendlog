@@ -60,7 +60,7 @@ web-fix:
 # --- Проверки ---
 
 [group('quality')]
-check: check-bot && test
+check: check-bot check-cli && test
     uv run ruff check .
     uv run ruff format --check .
 
@@ -73,6 +73,7 @@ fix:
     uv run ruff check --fix .
     cd bot && uv run ruff format .
     cd bot && uv run ruff check --fix .
+    cd cli && gofmt -w .
 
 [group('quality')]
 test *args:
@@ -83,6 +84,19 @@ check-bot:
     cd bot && VIRTUAL_ENV= uv run ruff check .
     cd bot && VIRTUAL_ENV= uv run ruff format --check .
     cd bot && VIRTUAL_ENV= uv run pytest
+
+[private]
+check-cli:
+    cd cli && test -z "$(gofmt -l .)"
+    cd cli && go vet ./...
+    cd cli && go test ./...
+
+# --- CLI ---
+
+[group('cli')]
+cli-build:
+    cd cli && CGO_ENABLED=0 go build -ldflags="-s -w" -o spendlog .
+
 
 
 # --- Релиз ---
