@@ -180,6 +180,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/suggest-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggest Category */
+        get: operations["suggest_category_transactions_suggest_category_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/categories": {
         parameters: {
             query?: never;
@@ -637,6 +654,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/telegram/bot/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bot List Templates */
+        get: operations["bot_list_templates_telegram_bot_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/bot/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bot Get Digest */
+        get: operations["bot_get_digest_telegram_bot_digest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/telegram/bot/categories": {
         parameters: {
             query?: never;
@@ -688,6 +739,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/telegram/bot/categories/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bot Suggest Category */
+        get: operations["bot_suggest_category_telegram_bot_categories_suggest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/telegram/bot/summaries/pending": {
         parameters: {
             query?: never;
@@ -716,6 +784,74 @@ export interface paths {
         put?: never;
         /** Bot Ack Summary */
         post: operations["bot_ack_summary_telegram_bot_summaries_ack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/bot/reports/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bot Categories Report */
+        get: operations["bot_categories_report_telegram_bot_reports_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/bot/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bot Budgets Overview */
+        get: operations["bot_budgets_overview_telegram_bot_budgets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/bot/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bot List Goals */
+        get: operations["bot_list_goals_telegram_bot_goals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/bot/goals/{goal_id}/contributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bot Add Goal Contribution */
+        post: operations["bot_add_goal_contribution_telegram_bot_goals__goal_id__contributions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -812,6 +948,32 @@ export interface components {
              */
             client_secret?: string | null;
         };
+        /** BotDigestResponse */
+        BotDigestResponse: {
+            /** Daily Budget */
+            daily_budget: string | null;
+            /** Remaining Days */
+            remaining_days: number | null;
+            /** Overall Remaining */
+            overall_remaining: string | null;
+            allocation: components["schemas"]["AllocationReportResponse"];
+            /** Insights */
+            insights: components["schemas"]["InsightItem"][];
+        };
+        /** BotGoalContributionCreate */
+        BotGoalContributionCreate: {
+            /** Chat Id */
+            chat_id: number;
+            /** Amount */
+            amount: number | string;
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
+            /** Comment */
+            comment?: string | null;
+        };
         /** BotLinkRequest */
         BotLinkRequest: {
             /** Code */
@@ -840,6 +1002,8 @@ export interface components {
             comment?: string | null;
             /** @default expense */
             type: components["schemas"]["TransactionType"];
+            /** Tags */
+            tags?: string[];
         };
         /** BudgetLimitItem */
         BudgetLimitItem: {
@@ -961,6 +1125,11 @@ export interface components {
             items: components["schemas"]["CategoryTotal"][];
             /** Total */
             total: string;
+        };
+        /** CategorySuggestResponse */
+        CategorySuggestResponse: {
+            /** Category Id */
+            category_id: number | null;
         };
         /** CategoryTotal */
         CategoryTotal: {
@@ -1923,6 +2092,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_category_transactions_suggest_category_get: {
+        parameters: {
+            query: {
+                comment: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorySuggestResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -3122,6 +3322,72 @@ export interface operations {
             };
         };
     };
+    bot_list_templates_telegram_bot_templates_get: {
+        parameters: {
+            query: {
+                chat_id: number;
+            };
+            header: {
+                "x-bot-secret": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bot_get_digest_telegram_bot_digest_get: {
+        parameters: {
+            query: {
+                chat_id: number;
+            };
+            header: {
+                "x-bot-secret": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotDigestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     bot_list_categories_telegram_bot_categories_get: {
         parameters: {
             query: {
@@ -3223,6 +3489,40 @@ export interface operations {
             };
         };
     };
+    bot_suggest_category_telegram_bot_categories_suggest_get: {
+        parameters: {
+            query: {
+                chat_id: number;
+                comment: string;
+            };
+            header: {
+                "x-bot-secret": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorySuggestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     bot_get_pending_summaries_telegram_bot_summaries_pending_get: {
         parameters: {
             query: {
@@ -3277,6 +3577,146 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bot_categories_report_telegram_bot_reports_categories_get: {
+        parameters: {
+            query: {
+                chat_id: number;
+                date_from?: string | null;
+                date_to?: string | null;
+                type?: components["schemas"]["TransactionType"];
+            };
+            header: {
+                "x-bot-secret": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bot_budgets_overview_telegram_bot_budgets_get: {
+        parameters: {
+            query: {
+                chat_id: number;
+                month?: string | null;
+            };
+            header: {
+                "x-bot-secret": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetsOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bot_list_goals_telegram_bot_goals_get: {
+        parameters: {
+            query: {
+                chat_id: number;
+            };
+            header: {
+                "x-bot-secret": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bot_add_goal_contribution_telegram_bot_goals__goal_id__contributions_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-bot-secret": string;
+            };
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotGoalContributionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionRead"];
+                };
             };
             /** @description Validation Error */
             422: {
