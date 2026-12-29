@@ -4,14 +4,16 @@ from decimal import Decimal
 import pytest
 
 from spendlog.core.uow import UnitOfWork
-from spendlog.domain.enums import TransactionType
+from spendlog.domain.enums import LimitPeriodType, TransactionType
 from spendlog.domain.exceptions import (
     BusinessRuleError,
     ForbiddenError,
     NotFoundError,
 )
 from spendlog.models import Category, TelegramLinkCode, User
+from spendlog.schemas.budget import BudgetLimitUpsert
 from spendlog.schemas.transaction import TransactionCreate
+from spendlog.services.budget import BudgetService
 from spendlog.services.telegram import TelegramService
 from spendlog.services.transaction import TransactionService
 
@@ -87,12 +89,12 @@ async def test_create_transaction_idempotency(
         type=TransactionType.EXPENSE,
     )
 
-    tx1 = await telegram_service.create_transaction(
+    tx1, _ = await telegram_service.create_transaction_with_warning(
         chat_id=100500,
         data=tx_data,
         idempotency_key="tg:100500:42",
     )
-    tx2 = await telegram_service.create_transaction(
+    tx2, _ = await telegram_service.create_transaction_with_warning(
         chat_id=100500,
         data=tx_data,
         idempotency_key="tg:100500:42",
@@ -118,12 +120,12 @@ async def test_undo_only_bot_transactions(
     )
     web_tx = await tx_service.create(user.id, base_data)
 
-    bot_tx1 = await telegram_service.create_transaction(
+    bot_tx1, _ = await telegram_service.create_transaction_with_warning(
         chat_id=100500,
         data=base_data.model_copy(update={"comment": "Bot 1"}),
         idempotency_key="tg:100500:1",
     )
-    bot_tx2 = await telegram_service.create_transaction(
+    bot_tx2, _ = await telegram_service.create_transaction_with_warning(
         chat_id=100500,
         data=base_data.model_copy(update={"comment": "Bot 2"}),
         idempotency_key="tg:100500:2",
@@ -157,7 +159,7 @@ async def test_weekly_summary_and_ack(
         comment="Латте",
         type=TransactionType.EXPENSE,
     )
-    await telegram_service.create_transaction(
+    await telegram_service.create_transaction_with_warning(
         chat_id=100500, data=tx_data, idempotency_key="tg:100500:10"
     )
 
@@ -171,3 +173,98 @@ async def test_weekly_summary_and_ack(
 
     pending_after = await telegram_service.get_pending_weekly_summaries("2026-W53")
     assert pending_after == []
+
+
+async def test_create_transaction_resolves_tags_and_budget_warning(
+    telegram_service: TelegramService,
+    user: User,
+    category: Category,
+    session,
+):
+    code = await telegram_service.generate_link_code(user.id)
+    await telegram_service.link_chat(code.code, chat_id=100500, username=None)
+
+    # Ставим лимит 1000 ₽ на категорию
+    budget_svc = BudgetService(UnitOfWork(session))
+    await budget_svc.upsert_category(
+        user,
+        category.id,
+        BudgetLimitUpsert(
+            amount=Decimal("1000.00"),
+            period_type=LimitPeriodType.MONTH,
+            rollover=False,
+        ),
+        None,
+    )
+
+    tx_data = TransactionCreate(
+        category_id=category.id,
+        amount=Decimal("900.00"),
+        date=datetime.now(UTC),
+        comment="Ужин",
+        type=TransactionType.EXPENSE,
+    )
+    tx, warning = await telegram_service.create_transaction_with_warning(
+        chat_id=100500,
+        data=tx_data,
+        idempotency_key="tg:100500:77",
+        tag_names=["Вечер", "#вечер", "Ресторан"],
+    )
+
+    assert len(tx.tags) == 2
+    assert {t.name for t in tx.tags} == {"вечер", "ресторан"}
+    assert warning is not None
+    assert "100" in warning
+
+
+async def test_suggest_category_by_history(
+    telegram_service: TelegramService,
+    user: User,
+    category: Category,
+):
+    code = await telegram_service.generate_link_code(user.id)
+    await telegram_service.link_chat(code.code, chat_id=100500, username=None)
+
+    tx_data = TransactionCreate(
+        category_id=category.id,
+        amount=Decimal("450.00"),
+        date=datetime.now(UTC),
+        comment="Яндекс Такси",
+        type=TransactionType.EXPENSE,
+    )
+    await telegram_service.create_transaction_with_warning(
+        chat_id=100500,
+        data=tx_data,
+        idempotency_key="tg:100500:88",
+    )
+
+    suggested = await telegram_service.suggest_category(100500, "  яндекс такси ")
+    assert suggested == category.id
+
+    unknown = await telegram_service.suggest_category(100500, "Кинотеатр")
+    assert unknown is None
+
+
+async def test_get_digest_calculates_daily_budget(
+    telegram_service: TelegramService,
+    user: User,
+    session,
+):
+    code = await telegram_service.generate_link_code(user.id)
+    await telegram_service.link_chat(code.code, chat_id=100500, username=None)
+
+    budget_svc = BudgetService(UnitOfWork(session))
+    await budget_svc.upsert_overall(
+        user,
+        BudgetLimitUpsert(
+            amount=Decimal("30000.00"),
+            period_type=LimitPeriodType.MONTH,
+            rollover=False,
+        ),
+        None,
+    )
+
+    digest = await telegram_service.get_digest(100500)
+    assert digest.overall_remaining == Decimal("30000.00")
+    assert digest.remaining_days is not None and digest.remaining_days >= 1
+    assert digest.daily_budget is not None and digest.daily_budget > 0

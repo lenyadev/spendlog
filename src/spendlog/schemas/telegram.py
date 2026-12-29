@@ -4,6 +4,9 @@ from decimal import Decimal
 from pydantic import BaseModel, Field
 
 from spendlog.domain.enums import TransactionType
+from spendlog.schemas.analytics import InsightItem
+from spendlog.schemas.report import AllocationReportResponse
+from spendlog.schemas.transaction import TransactionRead
 
 
 class LinkCodeResponse(BaseModel):
@@ -30,6 +33,33 @@ class BotTransactionCreate(BaseModel):
     date: datetime
     comment: str | None = Field(default=None, max_length=255)
     type: TransactionType = TransactionType.EXPENSE
+    tags: list[str] = Field(default_factory=list, max_length=10)
+
+
+class BotGoalContributionCreate(BaseModel):
+    chat_id: int
+    amount: Decimal = Field(gt=0)
+    date: datetime
+    comment: str | None = Field(default=None, max_length=255)
+
+
+class BotTransactionResponse(TransactionRead):
+    budget_warning: str | None = None
+
+
+class CategorySuggestResponse(BaseModel):
+    category_id: int | None
+
+
+class BotDigestResponse(BaseModel):
+    income_total: Decimal
+    expense_total: Decimal
+    balance: Decimal
+    daily_budget: Decimal | None
+    remaining_days: int | None
+    overall_remaining: Decimal | None
+    allocation: AllocationReportResponse
+    insights: list[InsightItem]
 
 
 class WeeklyCategoryBreakdown(BaseModel):

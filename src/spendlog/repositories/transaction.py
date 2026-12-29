@@ -151,3 +151,21 @@ class TransactionRepository:
             .limit(1)
         )
         return await self.session.scalar(stmt)
+
+    async def suggest_category_by_comment(
+        self, user_id: int, comment: str
+    ) -> int | None:
+        normalized = comment.strip().lower()
+        if not normalized:
+            return None
+        stmt = (
+            select(Transaction.category_id)
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.comment.is_not(None),
+                func.lower(Transaction.comment) == normalized,
+            )
+            .order_by(Transaction.created_at.desc(), Transaction.id.desc())
+            .limit(1)
+        )
+        return await self.session.scalar(stmt)
