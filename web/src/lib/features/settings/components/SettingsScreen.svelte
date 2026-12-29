@@ -5,9 +5,10 @@
 	import GeneralSettingsTab from './GeneralSettingsTab.svelte';
 	import CategoriesTagsTab from './CategoriesTagsTab.svelte';
 	import AutomationTab from './AutomationTab.svelte';
+	import TelegramIntegrationCard from './TelegramIntegrationCard.svelte';
 
 	const st = new SettingsState();
-	let tab = $state<'general' | 'categories' | 'automation'>('general');
+	let tab = $state<'general' | 'categories' | 'automation' | 'integrations'>('general');
 
 	const [send, receive] = crossfade({
 		duration: 240,
@@ -17,7 +18,8 @@
 	const tabs = [
 		{ id: 'general' as const, label: 'Бюджет и профиль' },
 		{ id: 'categories' as const, label: 'Категории и теги' },
-		{ id: 'automation' as const, label: 'Шаблоны и автоплатежи' }
+		{ id: 'automation' as const, label: 'Шаблоны и автоплатежи' },
+		{ id: 'integrations' as const, label: 'Интеграции' }
 	];
 </script>
 
@@ -58,8 +60,10 @@
 				<GeneralSettingsTab state={st} />
 			{:else if tab === 'categories'}
 				<CategoriesTagsTab state={st} />
-			{:else}
+			{:else if tab === 'automation'}
 				<AutomationTab state={st} />
+			{:else}
+				<TelegramIntegrationCard state={st} />
 			{/if}
 		</div>
 	{/key}

@@ -69,5 +69,21 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  bot:
+    profiles: ["bot"]
+    image: ghcr.io/lenyadev/spendlog-bot:${IMAGE_TAG:-latest}
+    build:
+      context: ./bot
+      network: host
+    pull_policy: missing
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      API_URL: http://backend:8000
+      MPLCONFIGDIR: /tmp/matplotlib
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   postgres_data:

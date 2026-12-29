@@ -5,8 +5,10 @@ from fastapi import APIRouter, Query, status
 from spendlog.core.deps import (
     CurrentUserDep,
     TransactionServiceDep,
+    UowDep,
 )
 from spendlog.models import Transaction
+from spendlog.schemas.telegram import CategorySuggestResponse
 from spendlog.schemas.transaction import (
     TransactionCreate,
     TransactionFilters,
@@ -14,6 +16,7 @@ from spendlog.schemas.transaction import (
     TransactionRead,
     TransactionUpdate,
 )
+from spendlog.services.telegram import TransactionRepository
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -33,6 +36,16 @@ async def get_transaction_page(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get("/suggest-category", response_model=CategorySuggestResponse)
+async def suggest_category(
+    comment: Annotated[str, Query(min_length=1)], user: CurrentUserDep, uow: UowDep
+) -> CategorySuggestResponse:
+    category_id = await TransactionRepository(uow.session).suggest_category_by_comment(
+        user.id, comment
+    )
+    return CategorySuggestResponse(category_id=category_id)
 
 
 @router.get("/{transaction_id}", response_model=TransactionRead)

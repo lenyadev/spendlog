@@ -9,6 +9,8 @@ export class SettingsState {
 	user = $state<Schemas['UserRead'] | null>(null);
 	templates = $state<Schemas['TemplateRead'][]>([]);
 	recurring = $state<Schemas['RecurringPaymentRead'][]>([]);
+	telegramStatus = $state<Schemas['TelegramStatusResponse']>({ linked: false, username: null });
+	telegramCode = $state<Schemas['LinkCodeResponse'] | null>(null);
 
 	loading = $state(true);
 	error = $state('');
@@ -21,16 +23,21 @@ export class SettingsState {
 		this.loading = true;
 		this.error = '';
 		try {
-			const [user, templates, recurring] = await Promise.all([
+			const [user, templates, recurring, telegramStatus] = await Promise.all([
 				api<Schemas['UserRead']>('/auth/me').catch(() => null),
 				api<Schemas['TemplateRead'][]>('/templates').catch(() => [] as Schemas['TemplateRead'][]),
 				api<Schemas['RecurringPaymentRead'][]>('/recurring-payments').catch(
 					() => [] as Schemas['RecurringPaymentRead'][]
-				)
+				),
+				api<Schemas['TelegramStatusResponse']>('/telegram/status').catch(() => ({
+					linked: false,
+					username: null
+				}))
 			]);
 			this.user = user;
 			this.templates = templates;
 			this.recurring = recurring;
+			this.telegramStatus = telegramStatus;
 		} catch (e) {
 			this.error = e instanceof Error ? e.message : 'Ошибка загрузки настроек';
 		} finally {
@@ -201,6 +208,28 @@ export class SettingsState {
 			toast.success(`Добавлено базовых категорий: ${toCreate.length}`);
 		} catch (e) {
 			toast.error(e instanceof Error ? e.message : 'Не удалось добавить категории');
+		}
+	};
+
+	// --- Telegram ---
+	generateTelegramCode = async () => {
+		try {
+			this.telegramCode = await api<Schemas['LinkCodeResponse']>('/telegram/link-code', {
+				method: 'POST'
+			});
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : 'Не удалось сгенерировать код');
+		}
+	};
+
+	unlinkTelegram = async () => {
+		try {
+			await api('/telegram/link', { method: 'DELETE' });
+			this.telegramStatus = { linked: false, username: null };
+			this.telegramCode = null;
+			toast.success('Telegram отвязан');
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : 'Не удалось отвязать Telegram');
 		}
 	};
 }

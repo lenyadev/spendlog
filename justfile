@@ -11,38 +11,37 @@ default:
 # --- Dev ---
 
 [group('dev')]
-dev *args: up (web args)
+dev *args:
+    cd web && bun dev {{args}}
 
 [group('dev')]
-up:
-    {{dc_dev}} up -d --remove-orphans
+up *services:
+    {{dc_dev}} --profile bot up -d --build --remove-orphans {{ if services == "" { "db migrate backend worker" } else { services } }}
 
 [group('dev')]
-down:
-    {{dc_dev}} down
+down *services:
+    {{dc_dev}} --profile bot down {{services}}
 
 [group('dev')]
 logs *services:
-    {{dc_dev}} logs -f {{services}}
+    {{dc_dev}} --profile bot logs -f {{services}}
 
-[private]
-web *args:
-    cd web && bun dev {{args}}
 
 # --- Prod ---
 
 [group('prod')]
-prod-local:
-    {{dc_prod}} build --no-cache frontend
-    {{dc_prod}} up -d --build
+prod-local *services:
+    {{dc_prod}} --profile bot build --no-cache frontend
+    {{dc_prod}} --profile bot up -d --build --remove-orphans {{services}}
 
 [group('prod')]
-prod-down:
-    {{dc_prod}} down
+prod-down *services:
+    {{dc_prod}} --profile bot down {{services}}
 
 [group('prod')]
 prod-logs *services:
-    {{dc_prod}} logs -f {{services}}
+    {{dc_prod}} --profile bot logs -f {{services}}
+
 
 # --- Фронтенд и API ---
 
@@ -81,9 +80,10 @@ test *args:
 
 [private]
 check-bot:
-    cd bot && uv run ruff check .
-    cd bot && uv run ruff format --check .
-    cd bot && uv run pytest
+    cd bot && VIRTUAL_ENV= uv run ruff check .
+    cd bot && VIRTUAL_ENV= uv run ruff format --check .
+    cd bot && VIRTUAL_ENV= uv run pytest
+
 
 # --- Релиз ---
 
