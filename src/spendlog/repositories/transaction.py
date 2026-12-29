@@ -124,3 +124,30 @@ class TransactionRepository:
 
     async def delete(self, transaction: Transaction) -> None:
         await self.session.delete(transaction)
+
+    async def get_by_idempotency_key(
+        self, user_id: int, idempotency_key: str
+    ) -> Transaction | None:
+        stmt = (
+            select(Transaction)
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.idempotency_key == idempotency_key,
+            )
+            .options(selectinload(Transaction.tags))
+        )
+        return await self.session.scalar(stmt)
+
+    async def get_last_bot_transaction(self, user_id: int) -> Transaction | None:
+        stmt = (
+            select(Transaction)
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.idempotency_key.is_not(None),
+                Transaction.idempotency_key.like("tg:%"),
+            )
+            .options(selectinload(Transaction.tags))
+            .order_by(Transaction.created_at.desc(), Transaction.id.desc())
+            .limit(1)
+        )
+        return await self.session.scalar(stmt)

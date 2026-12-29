@@ -4,10 +4,10 @@ from spendlog.models.recurring_payment import RecurringPayment, RecurringPayment
 from spendlog.models.refresh_token import RefreshToken
 from spendlog.models.savings_goal import GoalContribution, SavingsGoal
 from spendlog.models.tag import Tag, TransactionTag
+from spendlog.models.telegram import TelegramLink, TelegramLinkCode
 from spendlog.models.transaction import Transaction
 from spendlog.models.transaction_template import TemplateTag, TransactionTemplate
 from spendlog.models.user import User
-from spendlog.models.telegram import TelegramLink, TelegramLinkCode
 
 __all__ = [
     "Category",
@@ -24,5 +24,5 @@ __all__ = [
     "RecurringPayment",
     "RecurringPaymentTag",
     "TelegramLink",
-    "TelegramLinkCode"
+    "TelegramLinkCode",
 ]
