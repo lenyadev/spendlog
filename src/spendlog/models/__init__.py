@@ -7,6 +7,7 @@ from spendlog.models.tag import Tag, TransactionTag
 from spendlog.models.transaction import Transaction
 from spendlog.models.transaction_template import TemplateTag, TransactionTemplate
 from spendlog.models.user import User
+from spendlog.models.telegram import TelegramLink, TelegramLinkCode
 
 __all__ = [
     "Category",
@@ -22,4 +23,6 @@ __all__ = [
     "GoalContribution",
     "RecurringPayment",
     "RecurringPaymentTag",
+    "TelegramLink",
+    "TelegramLinkCode"
 ]

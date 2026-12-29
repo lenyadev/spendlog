@@ -42,7 +42,7 @@ class Transaction(Base, TimestampMixin):
         ),
         Index(
             "uq_transactions_idempotency_key",
-            "idepmotency_key",
+            "idempotency_key",
             unique=True,
             postgresql_where=text("idempotency_key IS NOT NULL"),
         ),
