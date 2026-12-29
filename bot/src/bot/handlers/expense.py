@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from aiogram import F, Router
@@ -15,18 +15,26 @@ from bot.keyboards import (
 from bot.services.parser import (
     ParseExpenseError,
     match_category_id,
-    parse_expense,
+    parse_transaction,
 )
 from bot.states import ExpenseForm
+from bot.texts import (
+    ERR_NO_CATEGORIES,
+    ERR_NOT_LINKED,
+    ERR_SESSION_EXPIRED,
+    MSG_CANCELLED,
+    choose_category_prompt,
+    tx_saved,
+)
 
 router = Router()
 
 
-def _format_saved(
-    amount: str | Decimal, category_name: str, comment: str | None
-) -> str:
-    desc = f" ({comment})" if comment else ""
-    return f"Записано: <b>{amount}</b> — {category_name}{desc}"
+def _append_warning(text: str, tx: dict) -> str:
+    warning = tx.get("budget_warning")
+    if warning:
+        return f"{text}\n⚠️ {warning}"
+    return text
 
 
 @router.message(F.text & ~F.text.startswith("/"))
@@ -37,7 +45,7 @@ async def handle_expense_text(
     text = message.text or ""
 
     try:
-        parsed = parse_expense(text)
+        parsed = parse_transaction(text)
     except ParseExpenseError as exc:
         await message.answer(str(exc))
         return
@@ -45,18 +53,20 @@ async def handle_expense_text(
     try:
         categories = await api.get_categories(message.chat.id)
     except ChatNotLinkedError:
-        await message.answer(
-            "Чат не привязан. Получите код в настройках Spendlog "
-            "и отправьте /link <code>КОД</code>."
-        )
+        await message.answer(ERR_NOT_LINKED)
         return
 
     if not categories:
-        await message.answer("У вас нет ни одной категории. Создайте их в веб-версии.")
+        await message.answer(ERR_NO_CATEGORIES)
         return
 
     matched_id = match_category_id(parsed.comment, categories)
-    tx_date = (message.date or datetime.now(UTC)).astimezone(UTC)
+    if matched_id is None and parsed.comment:
+        matched_id = await api.suggest_category(message.chat.id, parsed.comment)
+
+    tx_date = (message.date or datetime.now(UTC)).astimezone(UTC) + timedelta(
+        days=parsed.days_offset
+    )
     idempotency_key = f"tg:{message.chat.id}:{message.message_id}"
 
     if matched_id is not None:
@@ -68,9 +78,14 @@ async def handle_expense_text(
             amount=parsed.amount,
             date=tx_date,
             comment=parsed.comment,
+            tx_type=parsed.tx_type,
+            tags=parsed.tags,
+        )
+        reply = tx_saved(
+            tx["amount"], parsed.tx_type, cat_name, parsed.comment, parsed.tags
         )
         await message.answer(
-            _format_saved(tx["amount"], cat_name, parsed.comment),
+            _append_warning(reply, tx),
             reply_markup=undo_keyboard(),
         )
         return
@@ -78,18 +93,20 @@ async def handle_expense_text(
     await state.set_state(ExpenseForm.waiting_for_category)
     await state.update_data(
         amount=str(parsed.amount),
+        tx_type=parsed.tx_type,
         comment=parsed.comment,
+        tags=parsed.tags,
         date=tx_date.isoformat(),
         idempotency_key=idempotency_key,
         categories={c["id"]: c["name"] for c in categories},
     )
     await message.answer(
-        f"Сумма: <b>{parsed.amount}</b>. Выберите категорию:",
+        choose_category_prompt(parsed.amount, parsed.tx_type),
         reply_markup=categories_keyboard(categories),
     )
 
 
-@router.callback_query(ExpenseForm.waiting_for_category, CategoryCallback.filter())
+@router.callback_query(CategoryCallback.filter())
 async def handle_category_chosen(
     callback: CallbackQuery,
     callback_data: CategoryCallback,
@@ -99,13 +116,20 @@ async def handle_category_chosen(
     data = await state.get_data()
     await state.clear()
 
-    if not callback.message:
+    if not isinstance(callback.message, Message):
         await callback.answer()
+        return
+
+    if not data or "amount" not in data:
+        await callback.message.edit_reply_markup(reply_markup=None)
+        await callback.answer(ERR_SESSION_EXPIRED, show_alert=True)
         return
 
     cat_id = callback_data.category_id
     cats_map = data.get("categories", {})
     cat_name = cats_map.get(cat_id) or cats_map.get(str(cat_id), "Категория")
+    tx_type = data.get("tx_type", "expense")
+    tags = data.get("tags", [])
 
     tx = await api.create_transaction(
         chat_id=callback.message.chat.id,
@@ -114,9 +138,12 @@ async def handle_category_chosen(
         amount=Decimal(data["amount"]),
         date=datetime.fromisoformat(data["date"]),
         comment=data.get("comment"),
+        tx_type=tx_type,
+        tags=tags,
     )
+    reply = tx_saved(tx["amount"], tx_type, cat_name, data.get("comment"), tags)
     await callback.message.edit_text(
-        _format_saved(tx["amount"], cat_name, data.get("comment")),
+        _append_warning(reply, tx),
         reply_markup=undo_keyboard(),
     )
     await callback.answer()
@@ -125,6 +152,6 @@ async def handle_category_chosen(
 @router.callback_query(ActionCallback.filter(F.name == "cancel"))
 async def handle_cancel_selection(callback: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
-    if callback.message:
-        await callback.message.edit_text("Отменено.")
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(MSG_CANCELLED)
     await callback.answer()

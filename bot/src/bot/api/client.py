@@ -69,6 +69,8 @@ class SpendlogClient:
         amount: Decimal,
         date: datetime,
         comment: str | None,
+        tx_type: str = "expense",
+        tags: list[str] | None = None,
     ) -> dict[str, Any]:
         res = await self._client.post(
             "/telegram/bot/transactions",
@@ -79,7 +81,8 @@ class SpendlogClient:
                 "amount": str(amount),
                 "date": date.isoformat(),
                 "comment": comment,
-                "type": "expense",
+                "type": tx_type,
+                "tags": tags or [],
             },
         )
         self._raise_for_status(res)
@@ -105,3 +108,75 @@ class SpendlogClient:
             json={"chat_id": chat_id, "week_key": week_key},
         )
         self._raise_for_status(res)
+
+    async def get_categories_report(
+        self,
+        chat_id: int,
+        date_from: str | None = None,
+        date_to: str | None = None,
+    ) -> dict[str, Any]:
+        params: dict[str, Any] = {"chat_id": chat_id, "type": "expense"}
+        if date_from:
+            params["date_from"] = date_from
+        if date_to:
+            params["date_to"] = date_to
+        res = await self._client.get("/telegram/bot/reports/categories", params=params)
+        self._raise_for_status(res)
+        return res.json()
+
+    async def get_budgets_overview(
+        self, chat_id: int, month: str | None = None
+    ) -> dict[str, Any]:
+        params: dict[str, Any] = {"chat_id": chat_id}
+        if month:
+            params["month"] = month
+        res = await self._client.get("/telegram/bot/budgets", params=params)
+        self._raise_for_status(res)
+        return res.json()
+
+    async def get_goals(self, chat_id: int) -> list[dict[str, Any]]:
+        res = await self._client.get("/telegram/bot/goals", params={"chat_id": chat_id})
+        self._raise_for_status(res)
+        return res.json()
+
+    async def add_goal_contribution(
+        self,
+        chat_id: int,
+        goal_id: int,
+        amount: Decimal,
+        date: datetime,
+        comment: str | None = None,
+    ) -> dict[str, Any]:
+        res = await self._client.post(
+            f"/telegram/bot/goals/{goal_id}/contributions",
+            json={
+                "chat_id": chat_id,
+                "amount": str(amount),
+                "date": date.isoformat(),
+                "comment": comment,
+            },
+        )
+        self._raise_for_status(res)
+        return res.json()
+
+    async def suggest_category(self, chat_id: int, comment: str) -> int | None:
+        res = await self._client.get(
+            "/telegram/bot/categories/suggest",
+            params={"chat_id": chat_id, "comment": comment},
+        )
+        self._raise_for_status(res)
+        return res.json().get("category_id")
+
+    async def get_templates(self, chat_id: int) -> list[dict[str, Any]]:
+        res = await self._client.get(
+            "/telegram/bot/templates", params={"chat_id": chat_id}
+        )
+        self._raise_for_status(res)
+        return res.json()
+
+    async def get_digest(self, chat_id: int) -> dict[str, Any]:
+        res = await self._client.get(
+            "/telegram/bot/digest", params={"chat_id": chat_id}
+        )
+        self._raise_for_status(res)
+        return res.json()

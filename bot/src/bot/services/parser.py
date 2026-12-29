@@ -1,49 +1,74 @@
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
-# Ищет число (целое или с точкой/запятой), окруженное границами слов/пробелами
-_AMOUNT_RE = re.compile(r"(?<!\S)(-?\d+(?:[.,]\d{1,2})?)(?!\S)")
+from bot.texts import (
+    ERR_PARSE_EMPTY,
+    ERR_PARSE_INVALID_AMOUNT,
+    ERR_PARSE_NO_AMOUNT,
+    ERR_PARSE_NON_POSITIVE,
+)
+
+_TAG_RE = re.compile(r"(?<!\S)#([a-zA-Zа-яА-ЯёЁ0-9_-]{1,32})(?!\S)")
+_YESTERDAY_RE = re.compile(r"(?<!\S)вчера(?!\S)", re.IGNORECASE)
+_AMOUNT_RE = re.compile(r"(?<!\S)([+-]?\d+(?:[.,]\d{1,2})?)(?!\S)")
 
 
 class ParseExpenseError(ValueError):
-    """Ошибка разбора сообщения расхода."""
+    """Ошибка разбора сообщения."""
 
 
 @dataclass(frozen=True)
-class ParsedExpense:
+class ParsedTransaction:
     amount: Decimal
+    tx_type: str  # "expense" | "income"
     comment: str | None
+    tags: list[str] = field(default_factory=list)
+    days_offset: int = 0
 
 
-def parse_expense(text: str) -> ParsedExpense:
+def parse_transaction(text: str) -> ParsedTransaction:
     cleaned = text.strip()
     if not cleaned:
-        raise ParseExpenseError("Пустое сообщение.")
+        raise ParseExpenseError(ERR_PARSE_EMPTY)
 
-    matches = list(_AMOUNT_RE.finditer(cleaned))
+    raw_tags = _TAG_RE.findall(cleaned)
+    tags = list(dict.fromkeys(t.lower() for t in raw_tags))
+    without_tags = _TAG_RE.sub("", cleaned).strip()
+
+    days_offset = 0
+    if _YESTERDAY_RE.search(without_tags):
+        days_offset = -1
+        without_tags = _YESTERDAY_RE.sub("", without_tags).strip()
+
+    matches = list(_AMOUNT_RE.finditer(without_tags))
     if not matches:
-        raise ParseExpenseError(
-            "Не нашёл сумму. Напишите, например: <code>Кофе 250</code>"
-        )
+        raise ParseExpenseError(ERR_PARSE_NO_AMOUNT)
 
-    # Берем последнее число в строке (удобно для «Кофе 2в1 250» или «Кофе 250»)
     match = matches[-1]
-    raw_amount = match.group(1).replace(",", ".")
+    token = match.group(1)
+    is_income = token.startswith("+")
+    raw_amount = token.lstrip("+").replace(",", ".")
+
     try:
         amount = Decimal(raw_amount)
     except InvalidOperation as exc:
-        raise ParseExpenseError("Некорректная сумма.") from exc
+        raise ParseExpenseError(ERR_PARSE_INVALID_AMOUNT) from exc
 
     if amount <= 0:
-        raise ParseExpenseError("Сумма должна быть больше нуля.")
+        raise ParseExpenseError(ERR_PARSE_NON_POSITIVE)
 
-    # Вырезаем сумму из текста и чистим пробелы -> получаем описание
-    before = cleaned[: match.start()].strip()
-    after = cleaned[match.end() :].strip()
+    before = without_tags[: match.start()].strip()
+    after = without_tags[match.end() :].strip()
     comment = " ".join(part for part in (before, after) if part) or None
 
-    return ParsedExpense(amount=amount, comment=comment)
+    return ParsedTransaction(
+        amount=amount,
+        tx_type="income" if is_income else "expense",
+        comment=comment,
+        tags=tags,
+        days_offset=days_offset,
+    )
 
 
 def match_category_id(comment: str | None, categories: list[dict]) -> int | None:
@@ -53,13 +78,10 @@ def match_category_id(comment: str | None, categories: list[dict]) -> int | None
     text_lower = comment.lower()
     words = set(re.findall(r"\w+", text_lower))
 
-    # 1. Точное совпадение с названием категории ("кофе" == "Кофе")
     for category in categories:
         if category["name"].strip().lower() == text_lower:
             return category["id"]
 
-    # 2. Название категории совпадает
-    # с одним из слов описания («утренний кофе» -> «Кофе»)
     matched_ids = [
         category["id"]
         for category in categories
