@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     test_database_url: str | None = None
 
     secret_key: str
-    bot_api_secret: str
+    bot_api_secret: str = ""
 
     app_name: str = "Spendlog API"
     app_env: Literal["dev", "prod"] = "dev"
