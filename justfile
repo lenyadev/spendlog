@@ -80,9 +80,10 @@ test *args:
 
 [private]
 check-bot:
-    cd bot && uv run ruff check .
-    cd bot && uv run ruff format --check .
-    cd bot && uv run pytest
+    cd bot && VIRTUAL_ENV= uv run ruff check .
+    cd bot && VIRTUAL_ENV= uv run ruff format --check .
+    cd bot && VIRTUAL_ENV= uv run pytest
+
 
 # --- Релиз ---
 
