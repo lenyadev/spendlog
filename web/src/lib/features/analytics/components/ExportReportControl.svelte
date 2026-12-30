@@ -72,25 +72,21 @@
 
 <div class="flex flex-col items-end gap-1">
 	<div class="flex items-center gap-2">
-    	<Select.Root type="single" bind:value={format} disabled={loading}>
-    		<Select.Trigger
-    			class="h-10 w-36 rounded-full px-4 text-sm font-medium text-foreground"
-    			aria-label="Формат отчёта"
-    		>
-    			{FORMAT_LABELS[format]}
-    		</Select.Trigger>
-    		<Select.Content class="rounded-2xl">
-    			<Select.Item class="font-medium" value="xlsx" label="Excel (.xlsx)">
-    				Excel (.xlsx)
-    			</Select.Item>
-    			<Select.Item class="font-medium" value="pdf" label="PDF (.pdf)">
-    				PDF (.pdf)
-    			</Select.Item>
-    			<Select.Item class="font-medium" value="csv" label="CSV (.csv)">
-    				CSV (.csv)
-    			</Select.Item>
-    		</Select.Content>
-    	</Select.Root>
+		<Select.Root type="single" bind:value={format} disabled={loading}>
+			<Select.Trigger
+				class="h-10 w-36 rounded-full px-4 text-sm font-medium text-foreground"
+				aria-label="Формат отчёта"
+			>
+				{FORMAT_LABELS[format]}
+			</Select.Trigger>
+			<Select.Content class="rounded-2xl">
+				<Select.Item class="font-medium" value="xlsx" label="Excel (.xlsx)">
+					Excel (.xlsx)
+				</Select.Item>
+				<Select.Item class="font-medium" value="pdf" label="PDF (.pdf)">PDF (.pdf)</Select.Item>
+				<Select.Item class="font-medium" value="csv" label="CSV (.csv)">CSV (.csv)</Select.Item>
+			</Select.Content>
+		</Select.Root>
 
 		<Button variant="outline" onclick={handleExport} disabled={loading}>
 			{loading ? 'Экспорт…' : 'Скачать отчёт'}
