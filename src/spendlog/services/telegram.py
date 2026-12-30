@@ -28,6 +28,7 @@ from spendlog.repositories.template import TemplateRepository
 from spendlog.repositories.transaction import TransactionRepository
 from spendlog.repositories.user import UserRepository
 from spendlog.schemas.budget import BudgetsOverview
+from spendlog.schemas.category import CategorySuggestResponse
 from spendlog.schemas.goal import ContributionCreate
 from spendlog.schemas.report import CategoryReport, ReportFilters
 from spendlog.schemas.telegram import (
@@ -38,6 +39,7 @@ from spendlog.schemas.telegram import (
 from spendlog.schemas.transaction import TransactionCreate
 from spendlog.services.analytics import AnalyticsService
 from spendlog.services.budget import BudgetService
+from spendlog.services.category_suggest import CategorySuggestService
 from spendlog.services.goal import GoalService
 from spendlog.services.transaction import TransactionService
 
@@ -113,10 +115,21 @@ class TelegramService:
 
         return tx, warning
 
-    async def suggest_category(self, chat_id: int, comment: str) -> int | None:
+    async def suggest_category(
+        self,
+        chat_id: int,
+        comment: str,
+        amount: Decimal | None = None,
+        occurred_at: datetime | None = None,
+        tx_type: TransactionType | None = None,
+    ) -> CategorySuggestResponse:
         user_id = await self._resolve_user_id(chat_id)
-        return await self.transactions_repo.suggest_category_by_comment(
-            user_id, comment
+        return await CategorySuggestService(self.uow).suggest(
+            user_id=user_id,
+            comment=comment,
+            amount=amount,
+            occurred_at=occurred_at,
+            tx_type=tx_type,
         )
 
     async def list_templates(self, chat_id: int) -> list[TransactionTemplate]:

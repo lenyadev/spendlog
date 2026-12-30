@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
@@ -28,3 +28,12 @@ class CategoryRead(BaseModel):
     name: str
     group: CategoryGroup | None = None
     icon: CategoryIcon | None = None
+
+
+SuggestSource = Literal["exact", "ml", "history"]
+
+
+class CategorySuggestResponse(BaseModel):
+    category_id: int | None = None
+    source: SuggestSource | None = None
+    confidence: float | None = None
