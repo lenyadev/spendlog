@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { DailyPoint } from '../analytics.svelte.js';
 	import { money } from '#lib/shared/utils/format.js';
+	import InfoTooltip from '#lib/shared/components/InfoTooltip.svelte';
 
 	interface Props {
 		series: DailyPoint[];
@@ -44,57 +45,74 @@
 </script>
 
 <section class="apple-glass flex flex-col justify-between rounded-2xl p-7">
-	<div class="flex items-start justify-between gap-4">
-		<div class="min-w-0 flex-1">
-			<h2 class="text-2xl font-bold tracking-tight text-foreground">Динамика расходов</h2>
-			<p class="mt-1 truncate text-[15px] text-muted-foreground tabular-nums">
-				{#if activePoint}
-					{activePoint.label}:
-					<strong class="font-semibold text-foreground">{money(activePoint.val)}</strong>
-				{:else if coords.length}
-					Накоплено за период:
-					<strong class="font-semibold text-foreground">
-						{money(coords[coords.length - 1].cumulative)}
-					</strong>
-				{:else}
-					Нет данных за период
-				{/if}
-			</p>
+	<div class="flex flex-col gap-1.5">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex items-center gap-2">
+				<h2 class="text-2xl font-bold tracking-tight whitespace-nowrap text-foreground">
+					Динамика расходов
+				</h2>
+				<InfoTooltip
+					title="Два режима просмотра трат"
+					text="«Накопительно» показывает, как растёт общая сумма трат с начала периода. «По дням» показывает расходы за каждый отдельный день."
+				/>
+			</div>
+
+			<div
+				class="flex shrink-0 rounded-xl border border-foreground/8 bg-background/40 p-1 text-sm font-semibold"
+			>
+				<button
+					type="button"
+					onclick={() => (mode = 'cumulative')}
+					class={[
+						'rounded-lg px-3 py-1.5 transition-all',
+						mode === 'cumulative'
+							? 'bg-accent/85 text-accent-foreground shadow-xs'
+							: 'text-muted-foreground hover:text-foreground'
+					]}
+				>
+					Накопительно
+				</button>
+				<button
+					type="button"
+					onclick={() => (mode = 'daily')}
+					class={[
+						'rounded-lg px-3 py-1.5 transition-all',
+						mode === 'daily'
+							? 'bg-accent/85 text-accent-foreground shadow-xs'
+							: 'text-muted-foreground hover:text-foreground'
+					]}
+				>
+					По дням
+				</button>
+			</div>
 		</div>
 
-		<div
-			class="flex shrink-0 rounded-xl border border-foreground/8 bg-background/40 p-1 text-sm font-semibold"
-		>
-			<button
-				type="button"
-				onclick={() => (mode = 'cumulative')}
-				class={[
-					'rounded-lg px-3 py-1.5 transition-all',
-					mode === 'cumulative'
-						? 'bg-accent/85 text-accent-foreground shadow-xs'
-						: 'text-muted-foreground hover:text-foreground'
-				]}
-			>
-				Накопительно
-			</button>
-			<button
-				type="button"
-				onclick={() => (mode = 'daily')}
-				class={[
-					'rounded-lg px-3 py-1.5 transition-all',
-					mode === 'daily'
-						? 'bg-accent/85 text-accent-foreground shadow-xs'
-						: 'text-muted-foreground hover:text-foreground'
-				]}
-			>
-				По дням
-			</button>
-		</div>
+		<p class="text-[15px] text-muted-foreground tabular-nums">
+			{#if activePoint}
+				{activePoint.label}:
+				<strong class="font-semibold text-foreground">{money(activePoint.val)}</strong>
+			{:else if coords.length && mode === 'cumulative'}
+				Накоплено за период:
+				<strong class="font-semibold text-foreground">
+					{money(coords[coords.length - 1].cumulative)}
+				</strong>
+			{:else if coords.length}
+				Максимум за день:
+				<strong class="font-semibold text-foreground">{money(maxVal)}</strong>
+			{:else}
+				Нет данных за период
+			{/if}
+		</p>
 	</div>
 
 	{#if coords.length > 0 && maxVal > 1}
 		<div class="mt-5">
-			<svg viewBox="0 0 {width} {height}" class="h-56 w-full overflow-visible">
+			<svg
+				viewBox="0 0 {width} {height}"
+				class="h-56 w-full overflow-visible"
+				role="presentation"
+				onmouseleave={() => (hoverIdx = null)}
+			>
 				<defs>
 					<linearGradient id="spend-area-grad" x1="0" y1="0" x2="0" y2="1">
 						<stop offset="0%" stop-color="var(--primary)" stop-opacity="0.28" />
@@ -169,7 +187,6 @@
 						fill="transparent"
 						role="presentation"
 						onmouseenter={() => (hoverIdx = idx)}
-						onmouseleave={() => (hoverIdx = null)}
 					/>
 				{/each}
 			</svg>

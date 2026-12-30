@@ -84,36 +84,33 @@
 			<div
 				class="flex flex-1 flex-col justify-center gap-2.5 rounded-xl border border-foreground/8 bg-background/30 px-4.5 py-3.5 transition-colors hover:bg-background/45"
 			>
-				<div class="flex items-center justify-between gap-4">
-					<div class="flex min-w-0 items-center gap-3">
-						<GroupDot group={row.value} class="*:first:size-3" />
+				<div class="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-baseline gap-3">
+					<div class="flex min-w-0 items-center gap-2.5">
+						<GroupDot group={row.value} class="shrink-0 *:first:size-3" />
 						<div class="flex min-w-0 items-baseline gap-2">
 							<p class="shrink-0 text-base font-bold text-foreground">{row.title}</p>
-							<span class="truncate text-sm text-muted-foreground">{row.subtitle}</span>
 						</div>
 					</div>
 
-					<div class="flex shrink-0 items-baseline gap-3 tabular-nums">
-						<div class="flex items-baseline gap-1.5 text-[15px] whitespace-nowrap">
-							<span class="font-bold text-foreground">{money(row.spent)}</span>
-							{#if row.planned > 0}
-								<span class="font-medium text-muted-foreground">/ {money(row.planned)}</span>
-							{/if}
-						</div>
-
-						<span
-							class={[
-								'min-w-11 text-right text-base font-bold',
-								row.planned > 0
-									? row.over
-										? 'text-expense'
-										: 'text-foreground'
-									: 'text-muted-foreground'
-							]}
-						>
-							{row.planned > 0 ? `${row.fillPct}%` : `${row.targetPct}%`}
-						</span>
+					<div class="text-right text-[15px] whitespace-nowrap tabular-nums">
+						<span class="font-bold text-foreground">{money(row.spent)}</span>
+						{#if row.planned > 0}
+							<span class="font-medium text-muted-foreground"> / {money(row.planned)}</span>
+						{/if}
 					</div>
+
+					<span
+						class={[
+							'text-right text-base font-bold tabular-nums',
+							row.planned > 0
+								? row.over
+									? 'text-expense'
+									: 'text-foreground'
+								: 'text-muted-foreground'
+						]}
+					>
+						{row.planned > 0 ? `${row.fillPct}%` : `${row.targetPct}%`}
+					</span>
 				</div>
 
 				<div class="h-2.5 w-full overflow-hidden rounded-full bg-secondary/75">
