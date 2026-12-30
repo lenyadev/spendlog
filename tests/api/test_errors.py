@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 import httpx
@@ -23,15 +24,16 @@ def boom_route():
     del app.router.routes[count:]
 
 
-async def test_error_handling(boom_route, logs):
+async def test_error_handling(boom_route, caplog: pytest.LogCaptureFixture):
+    caplog.set_level(logging.DEBUG, logger="spendlog")
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
         response = await c.get("/boom")
     assert response.status_code == 500
     assert response.json() == {"detail": "Internal server error"}
     assert "boom" not in response.text
-    message = next(m for m in logs if m.record["extra"].get("path") == "/boom")
-    extra = message.record["extra"]
-    assert extra["status_code"] == 500
-    uuid.UUID(extra["request_id"])  # UUID запроса должно парситься через UUID
-    assert message.record["level"].name == "ERROR"
+
+    record = next(r for r in caplog.records if getattr(r, "path", None) == "/boom")
+    assert record.status_code == 500  # type: ignore[attr-defined]
+    uuid.UUID(record.request_id)  # type: ignore[attr-defined]
+    assert record.levelname == "ERROR"
