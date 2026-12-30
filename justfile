@@ -60,7 +60,7 @@ web-fix:
 # --- Проверки ---
 
 [group('quality')]
-check: check-bot check-cli && test
+check: check-bot check-cli check-exporter && test
     uv run ruff check .
     uv run ruff format --check .
 
@@ -74,6 +74,7 @@ fix:
     cd bot && uv run ruff format .
     cd bot && uv run ruff check --fix .
     cd cli && gofmt -w .
+    cd exporter && cargo fmt
 
 [group('quality')]
 test *args:
@@ -91,12 +92,23 @@ check-cli:
     cd cli && go vet ./...
     cd cli && go test ./...
 
+[private]
+check-exporter:
+    cd exporter && cargo fmt --check
+    cd exporter && cargo clippy --all-targets -- -D warnings
+    cd exporter && cargo test
+
 # --- CLI ---
 
 [group('cli')]
 cli-build:
     cd cli && CGO_ENABLED=0 go build -ldflags="-s -w" -o spendlog .
 
+# --- Exporter ---
+
+[group('exporter')]
+exporter-build:
+    cd exporter && cargo build --release
 
 
 # --- Релиз ---

@@ -1,4 +1,18 @@
-# ---------- builder ----------
+# --- Stage 1: Сборка Rust-экспортера ---
+FROM rust:1-slim-bookworm AS exporter-builder
+
+WORKDIR /build
+
+COPY exporter/Cargo.toml exporter/Cargo.lock ./
+COPY exporter/src ./src
+COPY exporter/assets ./assets
+
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/build/target \
+    cargo build --release && \
+    cp /build/target/release/spendlog-exporter /usr/local/bin/spendlog-exporter
+
+# ---------- Stage 2: Сборка Python бэкенда ----------
 FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim AS builder
 
 WORKDIR /app
@@ -31,6 +45,8 @@ COPY --chown=appuser:appgroup src/ ./src/
 COPY --chown=appuser:appgroup pyproject.toml ./
 COPY --chown=appuser:appgroup alembic.ini ./
 COPY --chown=appuser:appgroup migrations/ ./migrations/
+COPY --from=exporter-builder /usr/local/bin/spendlog-exporter /usr/local/bin/spendlog-exporter
+ENV EXPORTER_BIN_PATH=/usr/local/bin/spendlog-exporter
 
 USER 10001
 

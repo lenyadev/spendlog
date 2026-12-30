@@ -161,6 +161,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/suggest-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggest Category */
+        get: operations["suggest_category_transactions_suggest_category_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions/{transaction_id}": {
         parameters: {
             query?: never;
@@ -175,23 +192,6 @@ export interface paths {
         post?: never;
         /** Delete Transaction */
         delete: operations["delete_transaction_transactions__transaction_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/transactions/suggest-category": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Suggest Category */
-        get: operations["suggest_category_transactions_suggest_category_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -223,6 +223,23 @@ export interface paths {
         };
         /** Get Allocation Report */
         get: operations["get_allocation_report_reports_allocation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Report */
+        get: operations["export_report_reports_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -950,6 +967,12 @@ export interface components {
         };
         /** BotDigestResponse */
         BotDigestResponse: {
+            /** Income Total */
+            income_total: string;
+            /** Expense Total */
+            expense_total: string;
+            /** Balance */
+            balance: string;
             /** Daily Budget */
             daily_budget: string | null;
             /** Remaining Days */
@@ -2009,6 +2032,37 @@ export interface operations {
             };
         };
     };
+    suggest_category_transactions_suggest_category_get: {
+        parameters: {
+            query: {
+                comment: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorySuggestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_transaction_transactions__transaction_id__get: {
         parameters: {
             query?: never;
@@ -2104,37 +2158,6 @@ export interface operations {
             };
         };
     };
-    suggest_category_transactions_suggest_category_get: {
-        parameters: {
-            query: {
-                comment: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CategorySuggestResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_categories_report_reports_categories_get: {
         parameters: {
             query?: {
@@ -2186,6 +2209,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AllocationReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_reports_export_get: {
+        parameters: {
+            query?: {
+                date_from?: string | null;
+                date_to?: string | null;
+                type?: components["schemas"]["TransactionType"] | null;
+                format?: "csv" | "xlsx" | "pdf";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
