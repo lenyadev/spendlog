@@ -13,5 +13,8 @@ const proxy = {
 };
 export default defineConfig({
 	plugins: [tailwindcss(), sveltekit({ adapter: adapter({ fallback: 'index.html' }) })],
+	build: {
+		cssMinify: false
+	},
 	server: { proxy }
 });
