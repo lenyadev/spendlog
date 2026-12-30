@@ -7,6 +7,7 @@ import {
 	toDateOnly,
 	toMonthKey
 } from '#lib/shared/utils/dates.js';
+import { createPoller } from '#lib/shared/utils/polling.svelte.js';
 
 export class DashboardState {
 	app = useAppState();
@@ -72,12 +73,27 @@ export class DashboardState {
 			const key = this.monthKey;
 			void this.load(key);
 		});
+
+		$effect(() => {
+			if (!this.app.ready) return;
+			return createPoller(() => this.load(this.monthKey, { silent: true }), 4000);
+		});
 	}
 
-	load = async (monthKey = this.monthKey) => {
+	shiftMonth = (n: number) =>
+		(this.month = new Date(this.month.getFullYear(), this.month.getMonth() + n, 1));
+
+	reload = () => {
+		void this.load(this.monthKey);
+	};
+
+	load = async (monthKey = this.monthKey, { silent = false }: { silent?: boolean } = {}) => {
+		if (silent && this.loading) return;
 		const id = ++this.#request;
-		this.loading = true;
-		this.error = '';
+		if (!silent) {
+			this.loading = true;
+			this.error = '';
+		}
 
 		const { start, end } = this.bounds;
 		const fromIso = start.toISOString();
@@ -104,9 +120,11 @@ export class DashboardState {
 			this.recentTransactions = txPage.items;
 		} catch (e) {
 			if (id !== this.#request) return;
-			this.error = e instanceof Error ? e.message : 'Ошибка загрузки сводки';
+			if (!silent) {
+				this.error = e instanceof Error ? e.message : 'Ошибка загрузки сводки';
+			}
 		} finally {
-			if (id === this.#request) this.loading = false;
+			if (!silent && id === this.#request) this.loading = false;
 		}
 	};
 }
