@@ -50,3 +50,30 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 	return (res.status === 204 ? undefined : await res.json()) as T;
 }
+
+export async function apiBlob(
+	path: string,
+	init: RequestInit = {}
+): Promise<{ blob: Blob; filename: string | null }> {
+	const headers = new Headers(init?.headers);
+	const send = () => {
+		if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+		return fetch(`/api${path}`, { ...init, headers });
+	};
+
+	let res = await send();
+	if (res.status === 401 && (await send())) res = await send();
+
+	if (!res.ok) {
+		const data = await res.json().catch(() => null);
+		const message = translateApiError(data?.detail, res.status);
+		throw new ApiError(res.status, message);
+	}
+
+	const disposition = res.headers.get('content-disposition') ?? '';
+	const match = disposition.match(/filename="([^"]+)"/);
+	return {
+		blob: await res.blob(),
+		filename: match ? match[1] : null
+	};
+}
