@@ -1,7 +1,15 @@
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from spendlog.models.category import CategoryGroup
 from spendlog.models.transaction import TransactionType
@@ -14,6 +22,16 @@ class TransactionBase(BaseModel):
     date: AwareDatetime
     category_id: int
     comment: str | None = Field(default=None, max_length=255)
+
+    @field_validator("date")
+    @classmethod
+    def validate_date_not_future(cls, v: AwareDatetime) -> AwareDatetime:
+        now = datetime.now(UTC)
+        if v > now + timedelta(minutes=5):
+            raise ValueError("Дата операции не может быть в будущем")
+        if v.year < 2000:
+            raise ValueError("Некорректный год операции")
+        return v
 
 
 class TransactionCreate(TransactionBase):
