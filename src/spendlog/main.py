@@ -1,3 +1,4 @@
+import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -7,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from scalar_fastapi import get_scalar_api_reference
 
-from spendlog.core.logging_config import setup_logging
+from spendlog.core.logging_config import request_id_ctx, setup_logging
 from spendlog.core.settings import get_settings
 from spendlog.domain.exceptions import (
     BusinessRuleError,
@@ -53,30 +54,41 @@ async def logging_middleware(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     request_id = str(uuid.uuid4())
-    with logger.contextualize(request_id=request_id):
-        start = time.perf_counter()
-        try:
-            response = await call_next(request)
-        except Exception:
-            duration_ms = round((time.perf_counter() - start) * 1000, 2)
-            logger.bind(
-                duration_ms=duration_ms,
-                method=request.method,
-                path=request.url.path,
-                status_code=500,
-            ).exception("Request failed")
-            raise
-        is_health = request.url.path.startswith("/health")
-        level = "DEBUG" if is_health and response.status_code < 400 else "INFO"
+    token = request_id_ctx.set(request_id)
+    start = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
         duration_ms = round((time.perf_counter() - start) * 1000, 2)
-        logger.bind(
-            method=request.method,
-            path=request.url.path,
-            status_code=response.status_code,
-            duration_ms=duration_ms,
-        ).log(level, "Request completed")
-
-    return response
+        logger.exception(
+            "Request failed",
+            extra={
+                "duration_ms": duration_ms,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": 500,
+            },
+        )
+        raise
+    else:
+        is_health = request.url.path.startswith("/health")
+        level = (
+            logging.DEBUG if is_health and response.status_code < 400 else logging.INFO
+        )
+        duration_ms = round((time.perf_counter() - start) * 1000, 2)
+        logger.log(
+            level,
+            "Request completed",
+            extra={
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "duration_ms": duration_ms,
+            },
+        )
+        return response
+    finally:
+        request_id_ctx.reset(token)
 
 
 @app.exception_handler(UnauthorizedError)
