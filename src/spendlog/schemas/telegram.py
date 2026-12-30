@@ -67,6 +67,20 @@ class BotTransactionAmountUpdate(BaseModel):
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
 
 
+class BotTransactionSearchResponse(BaseModel):
+    query: str
+    items: list[TransactionRead]
+    total_count: int
+    expense_total: Decimal
+    income_total: Decimal
+
+
+class BotTemplateFromTransactionCreate(BaseModel):
+    chat_id: int
+    transaction_id: int
+    name: str | None = Field(default=None, max_length=100)
+
+
 class WeeklyCategoryBreakdown(BaseModel):
     category_name: str
     amount: Decimal

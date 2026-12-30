@@ -1,7 +1,8 @@
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, timezone
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -117,10 +118,42 @@ def calc_share(amount: Decimal, income: Decimal) -> Decimal | None:
     return share
 
 
+def calc_daily_allowance(
+    remaining: Decimal,
+    period_start: datetime,
+    period_end: datetime,
+    now: datetime | None = None,
+    tz: ZoneInfo | timezone = UTC,
+) -> tuple[Decimal | None, int | None]:
+    local_now = (now or datetime.now(tz)).astimezone(tz)
+    today_start = datetime.combine(local_now.date(), time.min, tzinfo=tz).astimezone(
+        UTC
+    )
+
+    if today_start >= period_end:
+        return None, None
+
+    effective_start = max(today_start, period_start)
+    remaining_days = max(
+        1, math.ceil((period_end - effective_start).total_seconds() / 86400)
+    )
+
+    if remaining <= 0:
+        return Decimal("0"), remaining_days
+
+    daily = (remaining / Decimal(remaining_days)).to_integral_value(
+        rounding=ROUND_FLOOR
+    )
+    return daily, remaining_days
+
+
 def build_allocation_report(
     month: str,
     rows: list[Row],
     targets: Mapping[CategoryGroup, Decimal | int] | None = None,
+    period_start: datetime | None = None,
+    period_end: datetime | None = None,
+    tz: ZoneInfo | timezone = UTC,
 ) -> AllocationReportResponse:
     effective_targets = targets or DEFAULT_TARGET_SHARES
     income = Decimal("0.00")
@@ -135,6 +168,16 @@ def build_allocation_report(
                 unallocated += row.total
             else:
                 by_group[row.group] = by_group.get(row.group, Decimal("0")) + row.total
+
+    total_expense = sum(by_group.values(), Decimal("0.00")) + unallocated
+    balance = income - total_expense
+
+    daily_allowance: Decimal | None = None
+    remaining_days: int | None = None
+    if period_start is not None and period_end is not None:
+        daily_allowance, remaining_days = calc_daily_allowance(
+            balance, period_start, period_end, tz=tz
+        )
 
     for group, default_target in DEFAULT_TARGET_SHARES.items():
         target_share = effective_targets.get(group, default_target)
@@ -152,6 +195,8 @@ def build_allocation_report(
         groups=groups,
         unallocated_amount=unallocated,
         unallocated_share=calc_share(unallocated, income),
+        daily_allowance=daily_allowance,
+        remaining_days=remaining_days,
     )
 
 

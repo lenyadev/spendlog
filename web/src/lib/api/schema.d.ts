@@ -790,6 +790,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/telegram/bot/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bot Get Settings */
+        get: operations["bot_get_settings_telegram_bot_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/bot/transactions/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Bot Update Transaction Amount */
+        patch: operations["bot_update_transaction_amount_telegram_bot_transactions__transaction_id__patch"];
+        trace?: never;
+    };
     "/telegram/bot/summaries/ack": {
         parameters: {
             query?: never;
@@ -901,6 +935,10 @@ export interface components {
             unallocated_amount: string;
             /** Unallocated Share */
             unallocated_share: string | null;
+            /** Daily Allowance */
+            daily_allowance?: string | null;
+            /** Remaining Days */
+            remaining_days?: number | null;
         };
         /** AnalyticsComparisonResponse */
         AnalyticsComparisonResponse: {
@@ -1006,6 +1044,18 @@ export interface components {
             /** Username */
             username?: string | null;
         };
+        /** BotSettingsResponse */
+        BotSettingsResponse: {
+            /** Timezone */
+            timezone: string;
+        };
+        /** BotTransactionAmountUpdate */
+        BotTransactionAmountUpdate: {
+            /** Chat Id */
+            chat_id: number;
+            /** Amount */
+            amount: number | string;
+        };
         /** BotTransactionCreate */
         BotTransactionCreate: {
             /** Chat Id */
@@ -1027,6 +1077,27 @@ export interface components {
             type: components["schemas"]["TransactionType"];
             /** Tags */
             tags?: string[];
+        };
+        /** BotTransactionResponse */
+        BotTransactionResponse: {
+            type: components["schemas"]["TransactionType"];
+            /** Amount */
+            amount: string;
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
+            /** Category Id */
+            category_id: number;
+            /** Comment */
+            comment?: string | null;
+            /** Id */
+            id: number;
+            /** Tags */
+            tags?: components["schemas"]["TagRead"][];
+            /** Budget Warning */
+            budget_warning?: string | null;
         };
         /** BudgetLimitItem */
         BudgetLimitItem: {
@@ -1070,6 +1141,10 @@ export interface components {
             period_end: string;
             /** Month */
             month: string | null;
+            /** Daily Budget */
+            daily_budget?: string | null;
+            /** Remaining Days */
+            remaining_days?: number | null;
         };
         /** BudgetLimitUpsert */
         BudgetLimitUpsert: {
@@ -3610,6 +3685,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeeklySummaryItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bot_get_settings_telegram_bot_settings_get: {
+        parameters: {
+            query: {
+                chat_id: number;
+            };
+            header: {
+                "x-bot-secret": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotSettingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bot_update_transaction_amount_telegram_bot_transactions__transaction_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotTransactionAmountUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotTransactionResponse"];
                 };
             };
             /** @description Validation Error */

@@ -90,6 +90,9 @@ class BudgetService:
         remaining, percent_used = budget_domain.calc_usage(
             limit.amount, spent, carryover=carryover
         )
+        daily_budget, remaining_days = budget_domain.calc_daily_allowance(
+            remaining, period_start, period_end
+        )
         assert remaining is not None and percent_used is not None
         return BudgetLimitItem(
             id=limit.id,
@@ -106,8 +109,10 @@ class BudgetService:
             carryover=carryover,
             effective_limit=limit.amount + carryover,
             spent=spent,
-            remaining=remaining,
             percent_used=percent_used,
+            remaining=remaining,
+            daily_budget=daily_budget,
+            remaining_days=remaining_days,
         )
 
     async def get_overview(self, user: User, month: str | None) -> BudgetsOverview:

@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 
 from spendlog.core.deps import SettingsDep
 from spendlog.core.deps.auth import CurrentUserDep
@@ -18,9 +18,11 @@ from spendlog.schemas.telegram import (
     BotGoalContributionCreate,
     BotLinkRequest,
     BotSettingsResponse,
+    BotTemplateFromTransactionCreate,
     BotTransactionAmountUpdate,
     BotTransactionCreate,
     BotTransactionResponse,
+    BotTransactionSearchResponse,
     LinkCodeResponse,
     TelegramStatusResponse,
     WeeklySummaryAckRequest,
@@ -28,6 +30,7 @@ from spendlog.schemas.telegram import (
 )
 from spendlog.schemas.transaction import TransactionCreate, TransactionRead
 from spendlog.schemas.transaction_template import TemplateRead
+from spendlog.services.report_exporter import ExportFormat
 
 router = APIRouter(prefix="/telegram", tags=["telegram"])
 
@@ -159,6 +162,100 @@ async def bot_undo_last_transaction(
 ) -> TransactionRead:
     tx = await service.undo_last_transaction(chat_id)
     return TransactionRead.model_validate(tx)
+
+
+@router.get("/bot/transactions", response_model=list[TransactionRead])
+async def bot_list_recent_transactions(
+    chat_id: Annotated[int, Query()],
+    service: TelegramServiceDep,
+    _: BotAuthDep,
+    limit: Annotated[int, Query(ge=1, le=20)] = 5,
+) -> list[TransactionRead]:
+    items = await service.list_recent_transactions(chat_id, limit=limit)
+    return [TransactionRead.model_validate(tx) for tx in items]
+
+
+@router.get("/bot/transactions/search", response_model=BotTransactionSearchResponse)
+async def bot_search_transactions(
+    chat_id: Annotated[int, Query()],
+    q: Annotated[str, Query(min_length=1, max_length=100)],
+    service: TelegramServiceDep,
+    _: BotAuthDep,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> BotTransactionSearchResponse:
+    items, total = await service.search_transactions(
+        chat_id, query=q, date_from=date_from, date_to=date_to, limit=limit
+    )
+    expense_total = sum(
+        (tx.amount for tx in items if tx.type == TransactionType.EXPENSE),
+        Decimal("0.00"),
+    )
+    income_total = sum(
+        (tx.amount for tx in items if tx.type == TransactionType.INCOME),
+        Decimal("0.00"),
+    )
+    return BotTransactionSearchResponse(
+        query=q.strip(),
+        items=[TransactionRead.model_validate(tx) for tx in items],
+        total_count=total,
+        expense_total=expense_total,
+        income_total=income_total,
+    )
+
+
+@router.get("/bot/export")
+async def bot_export_report(
+    chat_id: Annotated[int, Query()],
+    service: TelegramServiceDep,
+    _: BotAuthDep,
+    fmt: ExportFormat = "xlsx",
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> Response:
+    artifact = await service.export_report(
+        chat_id=chat_id,
+        fmt=fmt,
+        date_from=date_from,
+        date_to=date_to,
+    )
+    return Response(
+        content=artifact.content,
+        media_type=artifact.media_type,
+        headers={"Content-Disposition": f'attachment; filename="{artifact.filename}"'},
+    )
+
+
+@router.post(
+    "/bot/templates/from-transaction",
+    response_model=TemplateRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def bot_create_template_from_transaction(
+    payload: BotTemplateFromTransactionCreate,
+    service: TelegramServiceDep,
+    _: BotAuthDep,
+) -> TemplateRead:
+    tpl = await service.create_template_from_transaction(
+        chat_id=payload.chat_id,
+        transaction_id=payload.transaction_id,
+        name=payload.name,
+    )
+    return TemplateRead.model_validate(tpl)
+
+
+@router.delete(
+    "/bot/transactions/{transaction_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def bot_delete_transaction(
+    transaction_id: int,
+    chat_id: Annotated[int, Query()],
+    service: TelegramServiceDep,
+    _: BotAuthDep,
+) -> None:
+    await service.delete_transaction(chat_id, transaction_id)
 
 
 @router.get("/bot/categories/suggest", response_model=CategorySuggestResponse)

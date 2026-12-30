@@ -45,3 +45,5 @@ class AllocationReportResponse(BaseModel):
     groups: list[AllocationGroupItem]
     unallocated_amount: Decimal
     unallocated_share: Decimal | None
+    daily_allowance: Decimal | None = None
+    remaining_days: int | None = None

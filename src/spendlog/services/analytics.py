@@ -240,4 +240,11 @@ class AnalyticsService:
             budget.CategoryGroup.WANTS: user.wants_percent,
             budget.CategoryGroup.FUTURE: user.future_percent,
         }
-        return budget.build_allocation_report(resolved_month, rows, targets)
+        return budget.build_allocation_report(
+            resolved_month,
+            rows,
+            targets,
+            period_start=start,
+            period_end=end,
+            tz=settings.default_timezone,
+        )

@@ -1,7 +1,6 @@
-import math
 import secrets
-from datetime import UTC, datetime, timedelta
-from decimal import ROUND_FLOOR, Decimal
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 
 from spendlog.core.uow import UnitOfWork
 from spendlog.domain.enums import TransactionType
@@ -10,6 +9,7 @@ from spendlog.domain.exceptions import (
     ForbiddenError,
     NotFoundError,
 )
+from spendlog.domain.transactions import TransactionFilter
 from spendlog.models import (
     Category,
     GoalContribution,
@@ -41,6 +41,11 @@ from spendlog.services.analytics import AnalyticsService
 from spendlog.services.budget import BudgetService
 from spendlog.services.category_suggest import CategorySuggestService
 from spendlog.services.goal import GoalService
+from spendlog.services.report_exporter import (
+    ExportArtifact,
+    ExportFormat,
+    ReportExportService,
+)
 from spendlog.services.transaction import TransactionService
 
 LINK_CODE_TTL_MINUTES = 10
@@ -164,20 +169,9 @@ class TelegramService:
         overall_remaining: Decimal | None = None
 
         if overview.overall is not None:
-            rem = Decimal(overview.overall.remaining)
-            overall_remaining = rem
-            now = datetime.now(UTC)
-            day_seconds = 86400
-            remaining_days = max(
-                1,
-                math.ceil(
-                    (overview.overall.period_end - now).total_seconds() / day_seconds
-                ),
-            )
-            if rem > 0:
-                daily_budget = (rem / Decimal(remaining_days)).to_integral_value(
-                    rounding=ROUND_FLOOR
-                )
+            overall_remaining = Decimal(overview.overall.remaining)
+            daily_budget = overview.overall.daily_budget
+            remaining_days = overview.overall.remaining_days
 
         income_total = Decimal(allocation.income)
         expense_total = Decimal(comparison.current_amount)
@@ -257,6 +251,79 @@ class TelegramService:
     async def list_goals(self, chat_id: int) -> list[SavingsGoal]:
         user_id = await self._resolve_user_id(chat_id)
         return await GoalService(self.uow).list(user_id)
+
+    async def list_recent_transactions(
+        self, chat_id: int, limit: int = 5
+    ) -> list[Transaction]:
+        user_id = await self._resolve_user_id(chat_id)
+        return await self.transactions_repo.list_for_user(
+            user_id, TransactionFilter(), limit=limit, offset=0
+        )
+
+    async def delete_transaction(self, chat_id: int, transaction_id: int) -> None:
+        user_id = await self._resolve_user_id(chat_id)
+        await self.transactions.delete(user_id, transaction_id)
+
+    async def export_report(
+        self,
+        chat_id: int,
+        fmt: ExportFormat,
+        date_from: date | None = None,
+        date_to: date | None = None,
+    ) -> ExportArtifact:
+        user = await self._resolve_user(chat_id)
+        filters = ReportFilters(date_from=date_from, date_to=date_to, type=None)
+        return await ReportExportService(self.uow).export(user, filters, fmt)
+
+    async def create_template_from_transaction(
+        self, chat_id: int, transaction_id: int, name: str | None = None
+    ) -> TransactionTemplate:
+        user_id = await self._resolve_user_id(chat_id)
+        tx = await self.transactions.get(user_id, transaction_id)
+
+        raw_name = (name or tx.comment or "").strip()
+        if not raw_name:
+            category = await self.categories.get(user_id, tx.category_id)
+            raw_name = category.name if category else f"Шаблон #{tx.id}"
+
+        repo = TemplateRepository(self.uow.session)
+        existing = await repo.get_by_name(user_id, raw_name)
+        if existing is not None:
+            raise BusinessRuleError(f"Шаблон «{raw_name}» уже существует")
+
+        template = TransactionTemplate(
+            user_id=user_id,
+            name=raw_name[:100],
+            type=tx.type,
+            amount=tx.amount,
+            category_id=tx.category_id,
+            comment=tx.comment,
+            tags=list(tx.tags),
+        )
+        repo.add(template)
+        await self.uow.flush()
+        await self.uow.session.refresh(template, attribute_names=["tags"])
+        return template
+
+    async def search_transactions(
+        self,
+        chat_id: int,
+        query: str,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        limit: int = 20,
+    ) -> tuple[list[Transaction], int]:
+        user_id = await self._resolve_user_id(chat_id)
+        filters = TransactionFilter(
+            search=query.strip(),
+            date_from=date_from,
+            date_to=date_to,
+        )
+        items = await self.transactions_repo.list_for_user(
+            user_id, filters, limit=limit, offset=0
+        )
+        total = await self.transactions_repo.count_for_user(user_id, filters)
+        return items, total
 
     async def add_goal_contribution(
         self, chat_id: int, goal_id: int, data: ContributionCreate

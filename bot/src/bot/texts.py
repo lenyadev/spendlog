@@ -10,12 +10,17 @@ HELP_TEXT = (
     "<b>Spendlog Bot</b>\n\n"
     "<b>Запись операций:</b>\n"
     "• <code>Кофе 250</code> или <code>250 обед #работа</code> — расход\n"
-    "• <code>вчера такси 450</code> — операция за вчерашний день\n"
-    "• <code>+50000 Зарплата #аванс</code> — доход\n\n"
+    "• <code>вчера такси 450</code> или "
+    "<code>28.12 кофе 250</code> — операция за дату\n"
+    "• <code>+50000 Зарплата #аванс</code> — доход\n"
+    "• Ответ (reply) числом на сообщение бота — исправить сумму\n\n"
     "<b>Команды:</b>\n"
     "• /digest — сводка, баланс, дневной лимит и инсайты\n"
     "• /stats — график расходов за неделю или месяц\n"
-    "• /budget — остаток лимитов бюджета\n"
+    "• /budget — остаток лимитов и дневной бюджет\n"
+    "• /last — последние 5 операций с удалением\n"
+    "• /find <code>текст</code> — поиск операций и сумма за месяц\n"
+    "• /export — выгрузка отчёта в Excel или PDF\n"
     "• /goals — цели накоплений и пополнение\n"
     "• /templates — быстрые шаблоны в один тап\n"
     "• /undo — отменить последнюю операцию\n"
@@ -119,6 +124,22 @@ def _progress_bar(percent_raw: str | Decimal) -> str:
     return f"[{'█' * filled}{'░' * (10 - filled)}] {pct:.0f}%"
 
 
+def _format_daily_allowance(item: dict[str, Any]) -> str | None:
+    daily_raw = item.get("daily_budget")
+    days = item.get("remaining_days")
+    if daily_raw is None or days is None:
+        return None
+
+    daily = Decimal(str(daily_raw))
+    if daily <= 0:
+        return (
+            f"  └ Можно тратить в день: <b>{format_money(0)}</b> (осталось {days} дн.)"
+        )
+    return (
+        f"  └ Можно тратить в день: <b>{format_money(daily)}</b> (осталось {days} дн.)"
+    )
+
+
 def _format_limit_line(name: str, item: dict[str, Any]) -> str:
     spent = format_money(item["spent"])
     eff_limit = format_money(item["effective_limit"])
@@ -141,6 +162,9 @@ def budget_overview(overview: dict[str, Any]) -> str:
 
     if overall:
         lines.append(_format_limit_line("Общий лимит", overall))
+        daily_line = _format_daily_allowance(overall)
+        if daily_line:
+            lines.append(daily_line)
         lines.append("")
 
     if categories:

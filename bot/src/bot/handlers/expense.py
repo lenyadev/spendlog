@@ -7,10 +7,16 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from bot.api.client import ChatNotLinkedError, SpendlogClient
+from bot.api.client import (
+    ChatNotLinkedError,
+    InvalidLinkCodeError,
+    NothingToUndoError,
+    SpendlogClient,
+)
 from bot.keyboards import (
     ActionCallback,
     CategoryCallback,
+    SaveTemplateCallback,
     categories_keyboard,
     undo_keyboard,
 )
@@ -115,16 +121,22 @@ async def handle_reply_amount_edit(
         return
 
     try:
-        tx = await api.update_transaction_amount(
-            chat_id=message.chat.id,
-            transaction_id=tx_id,
-            amount=new_amount,
+        tx, categories = await asyncio.gather(
+            api.update_transaction_amount(
+                chat_id=message.chat.id,
+                transaction_id=tx_id,
+                amount=new_amount,
+            ),
+            api.get_categories(message.chat.id),
         )
     except ChatNotLinkedError:
         await message.answer(ERR_NOT_LINKED)
         return
 
-    cat_name = tx.get("category_name") or "Категория"
+    cat_name = next(
+        (c["name"] for c in categories if c["id"] == tx["category_id"]),
+        "Категория",
+    )
     tags = [t["name"] if isinstance(t, dict) else t for t in tx.get("tags", [])]
     reply = tx_saved(
         tx["amount"],
@@ -135,7 +147,7 @@ async def handle_reply_amount_edit(
     )
     sent = await message.answer(
         _append_warning(f"✏️ Сумма обновлена\n{reply}", tx),
-        reply_markup=undo_keyboard(),
+        reply_markup=undo_keyboard(tx_id),
     )
     _track_bot_message(message.chat.id, sent.message_id, tx_id)
 
@@ -207,7 +219,7 @@ async def handle_expense_text(
         if suggest_source == "ml":
             reply = f"{reply}\n<i>Подобрано автоматически</i>"
         sent = await message.answer(
-            _append_warning(reply, tx), reply_markup=undo_keyboard()
+            _append_warning(reply, tx), reply_markup=undo_keyboard(tx["id"])
         )
         _track_bot_message(message.chat.id, sent.message_id, tx["id"])
         return
@@ -226,6 +238,35 @@ async def handle_expense_text(
         choose_category_prompt(parsed.amount, parsed.tx_type),
         reply_markup=categories_keyboard(categories),
     )
+
+
+@router.callback_query(SaveTemplateCallback.filter())
+async def handle_save_as_template(
+    callback: CallbackQuery,
+    callback_data: SaveTemplateCallback,
+    api: SpendlogClient,
+) -> None:
+    if not isinstance(callback.message, Message):
+        await callback.answer()
+        return
+
+    try:
+        tpl = await api.create_template_from_transaction(
+            chat_id=callback.message.chat.id,
+            transaction_id=callback_data.tx_id,
+        )
+    except ChatNotLinkedError:
+        await callback.answer(ERR_NOT_LINKED, show_alert=True)
+        return
+    except InvalidLinkCodeError:
+        await callback.answer("Такой шаблон уже существует.", show_alert=True)
+        return
+    except NothingToUndoError:
+        await callback.answer("Операция не найдена.", show_alert=True)
+        return
+
+    await callback.message.edit_reply_markup(reply_markup=undo_keyboard())
+    await callback.answer(f"📌 Шаблон «{tpl['name']}» сохранён!")
 
 
 @router.callback_query(CategoryCallback.filter())
@@ -266,7 +307,7 @@ async def handle_category_chosen(
     reply = tx_saved(tx["amount"], tx_type, cat_name, data.get("comment"), tags)
     await callback.message.edit_text(
         _append_warning(reply, tx),
-        reply_markup=undo_keyboard(),
+        reply_markup=undo_keyboard(tx["id"]),
     )
     _track_bot_message(callback.message.chat.id, callback.message.message_id, tx["id"])
     await callback.answer()
