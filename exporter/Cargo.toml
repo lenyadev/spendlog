@@ -11,3 +11,9 @@ genpdf = "0.2"
 rust_xlsxwriter = "0.80"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+
+[profile.release]
+opt-level = "z"     # Оптимизация по размеру бинарника
+lto = true          # Link-Time Optimization: вырезает неиспользуемый код из всех зависимостей
+codegen-units = 1   # Максимальная оптимизация при компиляции в один поток
+strip = true        # Удаляет отладочные символы из итогового бинарника
