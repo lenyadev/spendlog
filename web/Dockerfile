@@ -17,7 +17,7 @@ RUN bun run build
 
 # ---------- runtime ----------
 FROM nginx:alpine
-COPY --from=builder /app/builder /usr/share/nginx/html
+COPY --from=builder /app/build /usr/share/nginx/html
 
 # Копируем свой конфиг nginx
 COPY nginx.conf /etc/nginx/conf.d/default.conf
