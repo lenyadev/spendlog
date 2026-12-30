@@ -103,12 +103,14 @@
 				</svg>
 
 				<div
-					class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center"
+					class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center"
 				>
-					<span class="text-lg leading-tight font-bold text-foreground tabular-nums">
+					<span
+						class="max-w-full truncate text-base leading-tight font-bold text-foreground tabular-nums"
+					>
 						{money(activeSlice ? activeSlice.value : total)}
 					</span>
-					<span class="mt-1 max-w-full truncate text-sm font-medium text-muted-foreground">
+					<span class="mt-1 max-w-full truncate text-xs font-medium text-muted-foreground">
 						{activeSlice ? activeSlice.category_name : 'всего'}
 					</span>
 				</div>

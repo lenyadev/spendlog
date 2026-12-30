@@ -70,15 +70,16 @@
 	}
 </script>
 
-<div class="flex flex-col items-end gap-1">
-	<div class="flex items-center gap-2">
+<div class="flex flex-col gap-1 xl:items-end">
+	<div class="flex flex-wrap items-center gap-2">
 		<Select.Root type="single" bind:value={format} disabled={loading}>
 			<Select.Trigger
-				class="h-10 w-36 rounded-full px-4 text-sm font-medium text-foreground"
+				class="h-10 w-36 rounded-full border-border/80 bg-card px-4 text-[15px] font-semibold text-foreground shadow-xs hover:bg-accent/50 dark:bg-card"
 				aria-label="Формат отчёта"
 			>
 				{FORMAT_LABELS[format]}
 			</Select.Trigger>
+
 			<Select.Content class="rounded-2xl">
 				<Select.Item class="font-medium" value="xlsx" label="Excel (.xlsx)">
 					Excel (.xlsx)

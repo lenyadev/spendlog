@@ -15,15 +15,15 @@
 </script>
 
 <div class="flex flex-col gap-7">
-	<header class="flex flex-wrap items-start justify-between gap-4">
-		<div>
+	<header class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+		<div class="min-w-0">
 			<h1 class="text-2xl font-bold tracking-tight text-foreground md:text-4xl">Аналитика</h1>
 			<p class="mt-1.5 text-base text-muted-foreground">
 				Сравнение периодов, структура расходов и топ трат
 			</p>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-3">
+		<div class="flex flex-wrap items-center gap-2.5">
 			{#if analytics.startDay}
 				<PeriodPicker bind:value={analytics.month} />
 			{/if}
