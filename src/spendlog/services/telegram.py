@@ -55,6 +55,26 @@ class TelegramService:
         self.transactions_repo = TransactionRepository(uow.session)
         self.transactions = TransactionService(uow)
 
+    async def _build_budget_warning(
+        self, user: User, tx_type: TransactionType, category_id: int
+    ) -> str | None:
+        if tx_type != TransactionType.EXPENSE:
+            return None
+
+        overview = await BudgetService(self.uow).get_overview(user, None)
+        cat_limit = next(
+            (c for c in overview.categories if c.category_id == category_id),
+            None,
+        )
+        target = cat_limit or overview.overall
+        if target is not None and Decimal(target.percent_used) >= Decimal("85"):
+            name = target.category_name or "Общий бюджет"
+            rem = Decimal(target.remaining)
+            if rem < 0:
+                return f"Превышен лимит «{name}» на {abs(rem)} ₽"
+            return f"Остаток по лимиту «{name}»: {rem} ₽ из {target.effective_limit} ₽"
+        return None
+
     async def _resolve_tag_ids(self, user_id: int, tag_names: list[str]) -> list[int]:
         normalized = list(
             dict.fromkeys(
@@ -95,24 +115,19 @@ class TelegramService:
             data=data,
             idempotency_key=idempotency_key,
         )
+        warning = await self._build_budget_warning(user, data.type, data.category_id)
+        return tx, warning
 
-        warning: str | None = None
-        if data.type == TransactionType.EXPENSE:
-            overview = await BudgetService(self.uow).get_overview(user, None)
-            cat_limit = next(
-                (c for c in overview.categories if c.category_id == data.category_id),
-                None,
-            )
-            target = cat_limit or overview.overall
-            if target is not None and Decimal(target.percent_used) >= Decimal("85"):
-                name = target.category_name or "Общий бюджет"
-                rem = Decimal(target.remaining)
-                if rem < 0:
-                    warning = f"Превышен лимит «{name}» на {abs(rem)} ₽"
-                else:
-                    warning = f"Остаток по лимиту «{name}»: {rem} ₽ из \
-                    {target.effective_limit} ₽"
+    async def get_user_timezone(self, chat_id: int, default_tz: str) -> str:
+        await self._resolve_user_id(chat_id)
+        return default_tz
 
+    async def update_transaction_amount_with_warning(
+        self, chat_id: int, transaction_id: int, amount: Decimal
+    ) -> tuple[Transaction, str | None]:
+        user = await self._resolve_user(chat_id)
+        tx = await self.transactions.update_amount(user.id, transaction_id, amount)
+        warning = await self._build_budget_warning(user, tx.type, tx.category_id)
         return tx, warning
 
     async def suggest_category(

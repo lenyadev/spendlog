@@ -58,6 +58,15 @@ class BotDigestResponse(BaseModel):
     insights: list[InsightItem]
 
 
+class BotSettingsResponse(BaseModel):
+    timezone: str
+
+
+class BotTransactionAmountUpdate(BaseModel):
+    chat_id: int
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+
+
 class WeeklyCategoryBreakdown(BaseModel):
     category_name: str
     amount: Decimal

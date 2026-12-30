@@ -192,3 +192,20 @@ class SpendlogClient:
         )
         self._raise_for_status(res)
         return res.json()
+
+    async def get_settings(self, chat_id: int) -> dict[str, Any]:
+        res = await self._client.get(
+            "/telegram/bot/settings", params={"chat_id": chat_id}
+        )
+        self._raise_for_status(res)
+        return res.json()
+
+    async def update_transaction_amount(
+        self, chat_id: int, transaction_id: int, amount: Decimal
+    ) -> dict[str, Any]:
+        res = await self._client.patch(
+            f"/telegram/bot/transactions/{transaction_id}",
+            json={"chat_id": chat_id, "amount": str(amount)},
+        )
+        self._raise_for_status(res)
+        return res.json()

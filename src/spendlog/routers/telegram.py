@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
+from spendlog.core.deps import SettingsDep
 from spendlog.core.deps.auth import CurrentUserDep
 from spendlog.core.deps.telegram import BotAuthDep, TelegramServiceDep
 from spendlog.domain.enums import TransactionType
@@ -16,6 +17,8 @@ from spendlog.schemas.telegram import (
     BotDigestResponse,
     BotGoalContributionCreate,
     BotLinkRequest,
+    BotSettingsResponse,
+    BotTransactionAmountUpdate,
     BotTransactionCreate,
     BotTransactionResponse,
     LinkCodeResponse,
@@ -187,6 +190,35 @@ async def bot_get_pending_summaries(
     _: BotAuthDep,
 ) -> list[WeeklySummaryItem]:
     return await service.get_pending_weekly_summaries(week_key)
+
+
+@router.get("/bot/settings", response_model=BotSettingsResponse)
+async def bot_get_settings(
+    chat_id: Annotated[int, Query()],
+    service: TelegramServiceDep,
+    settings: SettingsDep,
+    _: BotAuthDep,
+) -> BotSettingsResponse:
+    tz = await service.get_user_timezone(
+        chat_id, default_tz=str(settings.default_timezone)
+    )
+    return BotSettingsResponse(timezone=tz)
+
+
+@router.patch(
+    "/bot/transactions/{transaction_id}", response_model=BotTransactionResponse
+)
+async def bot_update_transaction_amount(
+    transaction_id: int,
+    payload: BotTransactionAmountUpdate,
+    service: TelegramServiceDep,
+) -> BotTransactionResponse:
+    tx, warning = await service.update_transaction_amount_with_warning(
+        chat_id=payload.chat_id, transaction_id=transaction_id, amount=payload.amount
+    )
+    return BotTransactionResponse.model_validate(tx).model_copy(
+        update={"budget_warning": warning}
+    )
 
 
 @router.post(

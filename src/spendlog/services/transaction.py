@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime
+from decimal import Decimal
 
 from spendlog.core.uow import UnitOfWork
 from spendlog.domain.exceptions import BusinessRuleError, NotFoundError
@@ -40,6 +41,15 @@ class TransactionService:
         transaction = await self.transactions.get(user_id, transaction_id)
         if transaction is None:
             raise NotFoundError("Transaction not found")
+        return transaction
+
+    async def update_amount(
+        self, user_id: int, transaction_id: int, amount: Decimal
+    ) -> Transaction:
+        transaction = await self.get(user_id, transaction_id)
+        transaction.amount = amount
+        await self.uow.flush()
+        await self.uow.session.refresh(transaction, attribute_names=["tags"])
         return transaction
 
     async def get_page(
