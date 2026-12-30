@@ -45,8 +45,9 @@ async def main() -> None:
     def _stop(signum: int, frame: object) -> None:
         stop_event.set()
 
-    signal.signal(signal.SIGTERM, _stop)
-    signal.signal(signal.SIGINT, _stop)
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        loop.add_signal_handler(sig, stop_event.set)
 
     logger.info("Worker started, interval {s}s", s=settings.worker_interval_seconds)
 

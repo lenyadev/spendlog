@@ -20,3 +20,5 @@ htmlcov/
 coverage.xml
 
 .vite
+cli/spendlog
+exporter/target/

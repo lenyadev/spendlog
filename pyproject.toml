@@ -1,6 +1,6 @@
 [project]
 name = "spendlog"
-version = "1.1.0"
+version = "1.3.0"
 description = "Personal finance tracker"
 readme = "README.md"
 authors = [
@@ -59,4 +59,18 @@ pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
-env = ["COOKIE_SECURE=false"]
+env = [
+    "COOKIE_SECURE=false",
+    "BOT_API_SECRET=test-bot-secret"
+]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+
+[[tool.pyright.executionEnvironments]]
+root = "bot/src"
+extraPaths = [
+    "bot/src",
+    "bot/.venv/lib/python3.14/site-packages"
+]

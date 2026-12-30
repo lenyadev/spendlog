@@ -44,6 +44,9 @@
 	let comment = $state(init.comment);
 	let selectedTagIds = $state<number[]>(init.tagIds);
 
+	let categoryTouched = $derived(isEdit);
+	let lastSuggestedFor = '';
+
 	let templates = $state<Schemas['TemplateRead'][]>([]);
 	let error = $state('');
 	let pending = $state(false);
@@ -59,6 +62,7 @@
 	function applyTemplate(tpl: Schemas['TemplateRead']) {
 		type = tpl.type;
 		categoryId = String(tpl.category_id);
+		categoryTouched = true;
 		if (tpl.amount) amount = String(tpl.amount);
 		comment = tpl.comment || tpl.name;
 		selectedTagIds = tpl.tags.map((t) => t.id);
@@ -104,6 +108,42 @@
 			pending = false;
 		}
 	}
+
+	$effect(() => {
+		const query = comment.trim();
+		if (isEdit || categoryTouched || query.length < 2 || query === lastSuggestedFor) {
+			return;
+		}
+
+		const timer = setTimeout(async () => {
+			const lower = query.toLowerCase();
+			const direct = categories.find((c) => c.name.trim().toLowerCase() === lower);
+			if (direct) {
+				if (!categoryTouched) {
+					categoryId = String(direct.id);
+					lastSuggestedFor = query;
+				}
+				return;
+			}
+
+			try {
+				const res = await api<Schemas['CategorySuggestResponse']>(
+					`/transactions/suggest-category?comment=${encodeURIComponent(query)}`
+				);
+				if (!categoryTouched && res.category_id !== null) {
+					const exists = categories.some((c) => c.id === res.category_id);
+					if (exists) {
+						categoryId = String(res.category_id);
+						lastSuggestedFor = query;
+					}
+				}
+			} catch {
+				// игнорируем сетевые ошибки автоподбора
+			}
+		}, 350);
+
+		return () => clearTimeout(timer);
+	});
 </script>
 
 <Dialog.Root open onOpenChange={(open) => !open && onclose()}>
@@ -187,9 +227,18 @@
 			<div class="grid grid-cols-2 gap-3">
 				<div class="flex flex-col gap-1.5">
 					<Label class="text-sm font-medium text-muted-foreground">Категория</Label>
-					<CategorySelect {categories} bind:value={categoryId} placeholder="Выбрать" />
+					<CategorySelect
+						{categories}
+						bind:value={
+							() => categoryId,
+							(v) => {
+								categoryId = v;
+								categoryTouched = true;
+							}
+						}
+						placeholder="Выбрать"
+					/>
 				</div>
-
 				<div class="flex flex-col gap-1.5">
 					<Label class="text-sm font-medium text-muted-foreground">Дата и время</Label>
 					<DateTimePicker bind:value={date} />

@@ -8,25 +8,25 @@
 **/.venv/
 **/venv/
 
-# git и CI 
+# git и CI
 .git
 .github
 
-# Python-кэши и артефакты 
+# Python-кэши и артефакты
 **/__pycache__/
 **/*.py[cod]
 **/.pytest_cache/
 **/.ruff_cache/
 
-# тесты 
+# тесты
 tests/
 
-# редакторы и ОС 
+# редакторы и ОС
 .vscode/
 .idea/
 **/.DS_Store
 
-# docker-файлы не нужны внутри образа 
+# docker-файлы не нужны внутри образа
 Dockerfile
 docker-compose.yml
 .dockerignore
@@ -34,3 +34,10 @@ docker-compose.yml
 # фронтенд собирается своим Dockerfile в ./web
 web/
 **/node_modules/
+
+# Rust-артефакты сборки экспортера
+exporter/target/
+
+# Go CLI и Telegram-бот собираются отдельно
+cli/
+bot/

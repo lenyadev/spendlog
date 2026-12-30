@@ -40,6 +40,12 @@ class Transaction(Base, TimestampMixin):
             unique=True,
             postgresql_where=text("recurring_payment_id IS NOT NULL"),
         ),
+        Index(
+            "uq_transactions_idempotency_key",
+            "idempotency_key",
+            unique=True,
+            postgresql_where=text("idempotency_key IS NOT NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -62,6 +68,7 @@ class Transaction(Base, TimestampMixin):
         ForeignKey("recurring_payments.id", ondelete="SET NULL")
     )
     recurring_due_date: Mapped[date | None] = mapped_column(Date)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
     user: Mapped[User] = relationship(back_populates="transactions")
     category: Mapped[Category] = relationship(back_populates="transactions")

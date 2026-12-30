@@ -109,6 +109,41 @@ class TransactionService:
         await self.uow.flush()
         return transaction
 
+    async def create_from_bot(
+        self, user_id: int, data: TransactionCreate, idempotency_key: str
+    ) -> Transaction:
+        existing = await self.transactions.get_by_idempotency_key(
+            user_id, idempotency_key
+        )
+        if existing is not None:
+            return existing
+
+        await self._ensure_category(user_id, data.category_id)
+        tags = await self._resolve_tags(user_id, data.tag_ids)
+
+        transaction = Transaction(
+            user_id=user_id,
+            type=data.type,
+            amount=data.amount,
+            date=data.date,
+            category_id=data.category_id,
+            comment=data.comment,
+            tags=tags,
+            idempotency_key=idempotency_key,
+        )
+        self.transactions.add(transaction)
+        await self.uow.flush()
+        await self.uow.session.refresh(transaction, attribute_names=["tags"])
+        return transaction
+
+    async def delete_last_from_bot(self, user_id: int) -> Transaction:
+        transaction = await self.transactions.get_last_bot_transaction(user_id)
+        if transaction is None:
+            raise NotFoundError("No bot transactions to undo")
+        await self.transactions.delete(transaction)
+        await self.uow.flush()
+        return transaction
+
     async def delete(self, user_id: int, transaction_id: int) -> None:
         transaction = await self.get(user_id, transaction_id)
         await self.transactions.delete(transaction)

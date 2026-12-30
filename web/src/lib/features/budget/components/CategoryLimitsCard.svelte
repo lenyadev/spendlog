@@ -46,7 +46,7 @@
 				{@const isCustom = item.period_type !== 'month'}
 
 				<div
-					class="group flex flex-col gap-2.5 py-4 first:pt-1 last:pb-1 md:grid md:grid-cols-[12rem_1fr_3.5rem_2.25rem] md:items-end md:gap-3"
+					class="group flex flex-col gap-2.5 py-4 first:pt-1 last:pb-1 md:grid md:grid-cols-[17rem_1fr_3.5rem_2.25rem] md:items-end md:gap-4"
 				>
 					<div class="flex items-center justify-between gap-2 md:contents">
 						<div class="flex min-w-0 items-center gap-3 self-center">

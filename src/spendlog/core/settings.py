@@ -41,19 +41,25 @@ class Settings(BaseSettings):
     test_database_url: str | None = None
 
     secret_key: str
+    bot_api_secret: str = ""
 
     app_name: str = "Spendlog API"
     app_env: Literal["dev", "prod"] = "dev"
     app_version: str = Field(default_factory=_get_package_version)
+
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 14
+
     cookie_secure: bool = False
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    cors_origins: str = ""
+
     allow_registration: bool = True
     log_level: LogLevel = LogLevel.INFO
-    cors_origins: str = ""
     default_timezone: ZoneInfo = ZoneInfo("Europe/Moscow")
     worker_interval_seconds: int = 300
+
+    exporter_bin_path: str = "exporter/target/release/spendlog-exporter"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
