@@ -2,6 +2,7 @@ import { api, type Schemas } from '#lib/api/client.js';
 import { useAppState } from '#lib/shared/state/app.svelte.js';
 import { toast } from '#lib/shared/state/toast.svelte.ts';
 import { getInitialPeriodMonth, getPeriodBounds } from '#lib/shared/utils/dates.js';
+import { createPoller } from '#lib/shared/utils/polling.svelte.js';
 
 export class TransactionsState {
 	app = useAppState();
@@ -75,6 +76,11 @@ export class TransactionsState {
 			}, 250);
 			return () => clearTimeout(timer);
 		});
+
+		$effect(() => {
+			if (!this.app.ready) return;
+			return createPoller(this.refreshSilent, 4000);
+		});
 	}
 
 	shiftMonth = (n: number) =>
@@ -136,6 +142,24 @@ export class TransactionsState {
 			const msg = e instanceof Error ? e.message : 'Не удалось удалить операцию';
 			toast.error(msg);
 			this.#fail(e);
+		}
+	};
+
+	refreshSilent = async () => {
+		if (this.loading || !this.#query) return;
+		const id = ++this.#request;
+		const limit = Math.max(50, this.items.length);
+		const query = this.#query.replace(/(?:^|&)limit=\d+/, (m) =>
+			m.startsWith('&') ? `&limit=${limit}` : `limit=${limit}`
+		);
+
+		try {
+			const page = await api<Schemas['TransactionPage']>(`/transactions?${query}&offset=0`);
+			if (id !== this.#request) return;
+			this.items = page.items;
+			this.total = page.total;
+		} catch {
+			// В фоне не мигаем ошибкой и не очищаем текущий список
 		}
 	};
 }
