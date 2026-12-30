@@ -29,6 +29,12 @@ chmod +x spendlog
 ./spendlog install
 ```
 
+# Для macOS: снять карантин Gatekeeper перед первым запуском
+```bash
+xattr -d com.apple.quarantine spendlog
+./spendlog install
+```
+
 Мастер создаст рабочую директорию, скачает `docker-compose.prod.yml`, сгенерирует `.env` со случайными ключами и запустит контейнеры. После запуска интерфейс откроется по адресу `http://localhost:8080`.
 
 Управление установкой:

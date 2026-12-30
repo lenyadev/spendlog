@@ -1,5 +1,5 @@
 # ---------- builder ----------
-FROM oven/bun:1-alpine AS builder
+FROM --platform=$BUILDPLATFORM oven/bun:1-alpine AS builder
 
 WORKDIR /app
 
@@ -17,6 +17,7 @@ RUN bun run build
 
 # ---------- runtime ----------
 FROM nginx:alpine
+COPY --from=builder /app/builder /usr/share/nginx/html
 
 # Копируем свой конфиг nginx
 COPY nginx.conf /etc/nginx/conf.d/default.conf
