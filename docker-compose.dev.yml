@@ -79,6 +79,7 @@ services:
      environment:
        DATABASE_URL: 'postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}'
        PYTHONPATH: '/app/src'
+       WORKER_INTERVAL_SECONDS: '15'
      volumes:
        - ./src:/app/src:ro,cached
      command: ['python', '-m', 'spendlog.worker']

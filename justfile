@@ -3,16 +3,14 @@ set dotenv-load
 
 dc_dev := "docker compose -p spendlog-dev -f docker-compose.dev.yml"
 dc_prod := "docker compose -p spendlog-prod -f docker-compose.prod.yml"
+dc_prod_local := "docker compose -p spendlog-prod -f docker-compose.prod.yml -f docker-compose.prod.local.yml"
+
 
 [private]
 default:
     @just --list
 
 # --- Dev ---
-
-[group('dev')]
-dev *args:
-    cd web && bun dev {{args}}
 
 [group('dev')]
 up *services:
@@ -31,8 +29,9 @@ logs *services:
 
 [group('prod')]
 prod-local *services:
-    {{dc_prod}} --profile bot build --no-cache frontend
-    {{dc_prod}} --profile bot up -d --build --remove-orphans {{services}}
+    {{dc_prod_local}} --profile bot build --no-cache frontend
+    {{dc_prod_local}} --profile bot build {{services}}
+    {{dc_prod_local}} --profile bot up -d --no-build --remove-orphans {{services}}
 
 [group('prod')]
 prod-down *services:
@@ -46,57 +45,85 @@ prod-logs *services:
 # --- Фронтенд и API ---
 
 [group('frontend')]
+dev *args:
+    cd web && bun dev {{args}}
+
+[group('frontend')]
 gen-api:
     cd web && bun run gen:api
-
-[group('frontend')]
-web-check:
-    cd web && bun run verify
-
-[group('frontend')]
-web-fix:
-    cd web && bun run fix
 
 # --- Проверки ---
 
 [group('quality')]
-check: check-bot check-cli check-exporter && test
-    uv run ruff check .
-    uv run ruff format --check .
+check target="backend":
+    just _check-{{target}}
 
 [group('quality')]
-check-all: check web-check
+check-all: (_check-all)
 
 [group('quality')]
-fix:
-    uv run ruff format .
-    uv run ruff check --fix .
-    cd bot && uv run ruff format .
-    cd bot && uv run ruff check --fix .
-    cd cli && gofmt -w .
-    cd exporter && cargo fmt
+fix target="backend":
+    just _fix-{{target}}
 
 [group('quality')]
 test *args:
     uv run pytest --tb=short --show-capture=no {{args}}
 
 [private]
-check-bot:
+_check-backend:
+    uv run ruff check .
+    uv run ruff format --check .
+    just test
+
+[private]
+_check-bot:
     cd bot && VIRTUAL_ENV= uv run ruff check .
     cd bot && VIRTUAL_ENV= uv run ruff format --check .
     cd bot && VIRTUAL_ENV= uv run pytest
 
 [private]
-check-cli:
+_check-cli:
     cd cli && test -z "$(gofmt -l .)"
     cd cli && go vet ./...
     cd cli && go test ./...
 
 [private]
-check-exporter:
+_check-exporter:
     cd exporter && cargo fmt --check
     cd exporter && cargo clippy --all-targets -- -D warnings
     cd exporter && cargo test
+
+[private]
+_check-web:
+    cd web && bun run verify
+
+[private]
+_check-all: _check-backend _check-bot _check-cli _check-exporter _check-web
+
+[private]
+_fix-backend:
+    uv run ruff format .
+    uv run ruff check --fix .
+
+[private]
+_fix-bot:
+    cd bot && VIRTUAL_ENV= uv run ruff format .
+    cd bot && VIRTUAL_ENV= uv run ruff check --fix .
+
+[private]
+_fix-cli:
+    cd cli && gofmt -w .
+
+[private]
+_fix-exporter:
+    cd exporter && cargo fmt
+
+[private]
+_fix-web:
+    cd web && bun run fix
+
+[private]
+_fix-all: _fix-backend _fix-bot _fix-cli _fix-exporter _fix-web
 
 # --- CLI ---
 
