@@ -1,0 +1,20 @@
+services:
+  migrate:
+    build:
+      context: .
+
+  backend:
+    build:
+      context: .
+
+  worker:
+    build:
+      context: .
+
+  frontend:
+    build:
+      context: ./web
+
+  bot:
+    build:
+      context: ./bot

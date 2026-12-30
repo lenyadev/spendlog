@@ -239,10 +239,14 @@ async def test_suggest_category_by_history(
     )
 
     suggested = await telegram_service.suggest_category(100500, "  яндекс такси ")
-    assert suggested == category.id
+    assert suggested.category_id == category.id
+    assert suggested.source == "history"
+    assert suggested.confidence is None
 
     unknown = await telegram_service.suggest_category(100500, "Кинотеатр")
-    assert unknown is None
+    assert unknown.category_id is None
+    assert unknown.source is None
+    assert unknown.confidence is None
 
 
 async def test_get_digest_calculates_daily_budget(

@@ -45,6 +45,7 @@
 	let selectedTagIds = $state<number[]>(init.tagIds);
 
 	let categoryTouched = $derived(isEdit);
+	let autoSuggestedByMl = $state(false);
 	let lastSuggestedFor = '';
 
 	let templates = $state<Schemas['TemplateRead'][]>([]);
@@ -63,6 +64,7 @@
 		type = tpl.type;
 		categoryId = String(tpl.category_id);
 		categoryTouched = true;
+		autoSuggestedByMl = false;
 		if (tpl.amount) amount = String(tpl.amount);
 		comment = tpl.comment || tpl.name;
 		selectedTagIds = tpl.tags.map((t) => t.id);
@@ -111,6 +113,10 @@
 
 	$effect(() => {
 		const query = comment.trim();
+		const currentType = type;
+		const currentAmount = amount.replace(',', '.').trim();
+		const currentDate = date.toISOString();
+
 		if (isEdit || categoryTouched || query.length < 2 || query === lastSuggestedFor) {
 			return;
 		}
@@ -121,19 +127,31 @@
 			if (direct) {
 				if (!categoryTouched) {
 					categoryId = String(direct.id);
+					autoSuggestedByMl = false;
 					lastSuggestedFor = query;
 				}
 				return;
 			}
 
 			try {
+				const params = new URLSearchParams({
+					comment: query,
+					type: currentType,
+					date: currentDate
+				});
+				const numericAmount = Number(currentAmount);
+				if (Number.isFinite(numericAmount) && numericAmount > 0) {
+					params.set('amount', String(numericAmount));
+				}
+
 				const res = await api<Schemas['CategorySuggestResponse']>(
-					`/transactions/suggest-category?comment=${encodeURIComponent(query)}`
+					`/transactions/suggest-category?${params.toString()}`
 				);
 				if (!categoryTouched && res.category_id !== null) {
 					const exists = categories.some((c) => c.id === res.category_id);
 					if (exists) {
 						categoryId = String(res.category_id);
+						autoSuggestedByMl = res.source === 'ml';
 						lastSuggestedFor = query;
 					}
 				}
@@ -234,11 +252,16 @@
 							(v) => {
 								categoryId = v;
 								categoryTouched = true;
+								autoSuggestedByMl = false;
 							}
 						}
 						placeholder="Выбрать"
 					/>
+					{#if autoSuggestedByMl}
+						<span class="text-xs text-muted-foreground">Подобрано автоматически</span>
+					{/if}
 				</div>
+
 				<div class="flex flex-col gap-1.5">
 					<Label class="text-sm font-medium text-muted-foreground">Дата и время</Label>
 					<DateTimePicker bind:value={date} />

@@ -1,5 +1,6 @@
 from spendlog.models.budget_limit import BudgetLimit
 from spendlog.models.category import Category
+from spendlog.models.ml_model import UserCategoryModel
 from spendlog.models.recurring_payment import RecurringPayment, RecurringPaymentTag
 from spendlog.models.refresh_token import RefreshToken
 from spendlog.models.savings_goal import GoalContribution, SavingsGoal
@@ -25,4 +26,5 @@ __all__ = [
     "RecurringPaymentTag",
     "TelegramLink",
     "TelegramLinkCode",
+    "UserCategoryModel",
 ]

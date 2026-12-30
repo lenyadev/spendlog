@@ -47,10 +47,6 @@ class BotTransactionResponse(TransactionRead):
     budget_warning: str | None = None
 
 
-class CategorySuggestResponse(BaseModel):
-    category_id: int | None
-
-
 class BotDigestResponse(BaseModel):
     income_total: Decimal
     expense_total: Decimal

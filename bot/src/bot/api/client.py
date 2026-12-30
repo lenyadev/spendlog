@@ -159,13 +159,25 @@ class SpendlogClient:
         self._raise_for_status(res)
         return res.json()
 
-    async def suggest_category(self, chat_id: int, comment: str) -> int | None:
-        res = await self._client.get(
-            "/telegram/bot/categories/suggest",
-            params={"chat_id": chat_id, "comment": comment},
-        )
-        self._raise_for_status(res)
-        return res.json().get("category_id")
+    async def suggest_category(
+        self,
+        chat_id: int,
+        comment: str,
+        amount: Decimal | None = None,
+        date: datetime | None = None,
+        tx_type: str | None = None,
+    ) -> dict | None:
+        params: dict[str, str | int] = {"chat_id": chat_id, "comment": comment}
+        if amount is not None:
+            params["amount"] = str(amount)
+        if date is not None:
+            params["date"] = date.isoformat()
+        if tx_type is not None:
+            params["type"] = tx_type
+
+        res = await self._client.get("/telegram/bot/categories/suggest", params=params)
+        res.raise_for_status()
+        return res.json()
 
     async def get_templates(self, chat_id: int) -> list[dict[str, Any]]:
         res = await self._client.get(

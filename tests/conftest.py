@@ -1,4 +1,3 @@
-from collections.abc import Generator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -6,7 +5,6 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
-from loguru import logger
 from pytest import MonkeyPatch
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
@@ -203,14 +201,6 @@ def user_credentials() -> UserCredentials:
 @pytest.fixture
 def other_user_credentials() -> UserCredentials:
     return UserCredentials(email="other@test.com", password="password123")
-
-
-@pytest.fixture
-def logs() -> Generator:
-    records: list = []
-    handler_id = logger.add(records.append, level="DEBUG")
-    yield records
-    logger.remove(handler_id)
 
 
 @pytest.fixture

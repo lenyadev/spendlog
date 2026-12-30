@@ -12,11 +12,7 @@ from bot.keyboards import (
     categories_keyboard,
     undo_keyboard,
 )
-from bot.services.parser import (
-    ParseExpenseError,
-    match_category_id,
-    parse_transaction,
-)
+from bot.services.parser import ParseExpenseError, match_category_id, parse_transaction
 from bot.states import ExpenseForm
 from bot.texts import (
     ERR_NO_CATEGORIES,
@@ -60,14 +56,25 @@ async def handle_expense_text(
         await message.answer(ERR_NO_CATEGORIES)
         return
 
-    matched_id = match_category_id(parsed.comment, categories)
-    if matched_id is None and parsed.comment:
-        matched_id = await api.suggest_category(message.chat.id, parsed.comment)
-
     tx_date = (message.date or datetime.now(UTC)).astimezone(UTC) + timedelta(
         days=parsed.days_offset
     )
     idempotency_key = f"tg:{message.chat.id}:{message.message_id}"
+
+    matched_id = match_category_id(parsed.comment, categories)
+    suggest_source: str | None = None
+
+    if matched_id is None and parsed.comment:
+        suggestion = await api.suggest_category(
+            chat_id=message.chat.id,
+            comment=parsed.comment,
+            amount=parsed.amount,
+            date=tx_date,
+            tx_type=parsed.tx_type,
+        )
+        if suggestion is not None:
+            matched_id = suggestion.get("category_id")
+            suggest_source = suggestion.get("source")
 
     if matched_id is not None:
         cat_name = next(c["name"] for c in categories if c["id"] == matched_id)
@@ -84,10 +91,9 @@ async def handle_expense_text(
         reply = tx_saved(
             tx["amount"], parsed.tx_type, cat_name, parsed.comment, parsed.tags
         )
-        await message.answer(
-            _append_warning(reply, tx),
-            reply_markup=undo_keyboard(),
-        )
+        if suggest_source == "ml":
+            reply = f"{reply}\n<i>Подобрано автоматически</i>"
+        await message.answer(_append_warning(reply, tx), reply_markup=undo_keyboard())
         return
 
     await state.set_state(ExpenseForm.waiting_for_category)

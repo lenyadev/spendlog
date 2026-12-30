@@ -1152,7 +1152,11 @@ export interface components {
         /** CategorySuggestResponse */
         CategorySuggestResponse: {
             /** Category Id */
-            category_id: number | null;
+            category_id?: number | null;
+            /** Source */
+            source?: ("exact" | "ml" | "history") | null;
+            /** Confidence */
+            confidence?: number | null;
         };
         /** CategoryTotal */
         CategoryTotal: {
@@ -2036,6 +2040,9 @@ export interface operations {
         parameters: {
             query: {
                 comment: string;
+                amount?: number | string | null;
+                date?: string | null;
+                type?: components["schemas"]["TransactionType"] | null;
             };
             header?: never;
             path?: never;
@@ -3551,6 +3558,9 @@ export interface operations {
             query: {
                 chat_id: number;
                 comment: string;
+                amount?: number | string | null;
+                date?: string | null;
+                type?: components["schemas"]["TransactionType"] | null;
             };
             header: {
                 "x-bot-secret": string;

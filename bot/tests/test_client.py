@@ -259,7 +259,7 @@ async def test_suggest_category():
     cat_id = await client.suggest_category(chat_id=100500, comment="Яндекс Такси")
     await client.close()
 
-    assert cat_id == 4
+    assert cat_id == {"category_id": 4}
 
 
 async def test_get_templates_and_digest():

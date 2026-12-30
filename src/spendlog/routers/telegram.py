@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
@@ -8,7 +9,7 @@ from spendlog.core.deps.telegram import BotAuthDep, TelegramServiceDep
 from spendlog.domain.enums import TransactionType
 from spendlog.routers.goals import build_goal_read
 from spendlog.schemas.budget import BudgetsOverview
-from spendlog.schemas.category import CategoryRead
+from spendlog.schemas.category import CategoryRead, CategorySuggestResponse
 from spendlog.schemas.goal import ContributionCreate, ContributionRead, GoalRead
 from spendlog.schemas.report import CategoryReport, ReportFilters
 from spendlog.schemas.telegram import (
@@ -17,7 +18,6 @@ from spendlog.schemas.telegram import (
     BotLinkRequest,
     BotTransactionCreate,
     BotTransactionResponse,
-    CategorySuggestResponse,
     LinkCodeResponse,
     TelegramStatusResponse,
     WeeklySummaryAckRequest,
@@ -164,9 +164,17 @@ async def bot_suggest_category(
     comment: Annotated[str, Query(min_length=1)],
     service: TelegramServiceDep,
     _: BotAuthDep,
+    amount: Annotated[Decimal | None, Query(gt=0)] = None,
+    date: Annotated[datetime | None, Query()] = None,
+    type: Annotated[TransactionType | None, Query()] = None,
 ) -> CategorySuggestResponse:
-    category_id = await service.suggest_category(chat_id, comment)
-    return CategorySuggestResponse(category_id=category_id)
+    return await service.suggest_category(
+        chat_id=chat_id,
+        comment=comment,
+        amount=amount,
+        occurred_at=date,
+        tx_type=type,
+    )
 
 
 @router.get(

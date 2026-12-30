@@ -1,3 +1,5 @@
+from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
@@ -7,8 +9,9 @@ from spendlog.core.deps import (
     TransactionServiceDep,
     UowDep,
 )
+from spendlog.domain.enums import TransactionType
 from spendlog.models import Transaction
-from spendlog.schemas.telegram import CategorySuggestResponse
+from spendlog.schemas.category import CategorySuggestResponse
 from spendlog.schemas.transaction import (
     TransactionCreate,
     TransactionFilters,
@@ -16,7 +19,7 @@ from spendlog.schemas.transaction import (
     TransactionRead,
     TransactionUpdate,
 )
-from spendlog.services.telegram import TransactionRepository
+from spendlog.services.category_suggest import CategorySuggestService
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -40,12 +43,20 @@ async def get_transaction_page(
 
 @router.get("/suggest-category", response_model=CategorySuggestResponse)
 async def suggest_category(
-    comment: Annotated[str, Query(min_length=1)], user: CurrentUserDep, uow: UowDep
+    comment: Annotated[str, Query(min_length=1)],
+    user: CurrentUserDep,
+    uow: UowDep,
+    amount: Annotated[Decimal | None, Query(gt=0)] = None,
+    date: Annotated[datetime | None, Query()] = None,
+    type: Annotated[TransactionType | None, Query()] = None,
 ) -> CategorySuggestResponse:
-    category_id = await TransactionRepository(uow.session).suggest_category_by_comment(
-        user.id, comment
+    return await CategorySuggestService(uow).suggest(
+        user_id=user.id,
+        comment=comment,
+        amount=amount,
+        occurred_at=date,
+        tx_type=type,
     )
-    return CategorySuggestResponse(category_id=category_id)
 
 
 @router.get("/{transaction_id}", response_model=TransactionRead)

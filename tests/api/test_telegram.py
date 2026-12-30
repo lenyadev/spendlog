@@ -98,7 +98,11 @@ async def test_full_telegram_flow(
         headers=bot_headers,
     )
     assert suggest_res.status_code == 200
-    assert suggest_res.json() == {"category_id": category["id"]}
+    assert suggest_res.json() == {
+        "category_id": category["id"],
+        "source": "history",
+        "confidence": None,
+    }
 
     # 8. Аналитика, бюджет, шаблоны, цели и дайджест
     report_res = await client.get(
