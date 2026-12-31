@@ -36,10 +36,7 @@ export class DashboardState {
 	);
 
 	daysLeft = $derived.by(() => {
-		if (
-			this.allocation?.remaining_days !== undefined &&
-			this.allocation?.remaining_days !== null
-		) {
+		if (this.allocation?.remaining_days !== undefined && this.allocation?.remaining_days !== null) {
 			return this.allocation.remaining_days;
 		}
 		const now = new Date();
@@ -64,8 +61,6 @@ export class DashboardState {
 		if (this.daysLeft <= 0 || this.balance <= 0) return 0;
 		return Math.floor(this.balance / this.daysLeft);
 	});
-
-
 
 	insights = $derived.by<InsightEntry[]>(() => {
 		const raw = this.comparison?.insights ?? [];

@@ -8,6 +8,7 @@ from spendlog.routers.recurring_payments import router as recurring_payments_rou
 from spendlog.routers.reports import router as reports_router
 from spendlog.routers.tags import router as tags_router
 from spendlog.routers.telegram import router as telegram_router
+from spendlog.routers.telegram_bot import router as telegram_bot_router
 from spendlog.routers.templates import router as templates_router
 from spendlog.routers.transactions import router as transactions_router
 from spendlog.routers.users import router as users_router
@@ -26,6 +27,7 @@ all_routers = [
     goals_router,
     recurring_payments_router,
     telegram_router,
+    telegram_bot_router,
 ]
 
 __all__ = ["all_routers"]

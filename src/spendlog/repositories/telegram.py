@@ -1,9 +1,15 @@
 from datetime import datetime
 
 from sqlalchemy import delete, or_, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from spendlog.models import TelegramLink, TelegramLinkCode
+from spendlog.models import (
+    TelegramLink,
+    TelegramLinkCode,
+    TelegramNotificationLog,
+    User,
+)
 
 
 class TelegramRepository:
@@ -31,6 +37,37 @@ class TelegramRepository:
         _ = await self.session.execute(
             delete(TelegramLinkCode).where(TelegramLinkCode.code == code)
         )
+
+    async def list_all_links_with_users(self) -> list[tuple[TelegramLink, User]]:
+        stmt = select(TelegramLink, User).join(User, User.id == TelegramLink.user_id)
+        return list((await self.session.execute(stmt)).all())
+
+    async def is_notification_sent(
+        self, user_id: int, kind: str, period_key: str
+    ) -> bool:
+        stmt = select(TelegramNotificationLog.id).where(
+            TelegramNotificationLog.user_id == user_id,
+            TelegramNotificationLog.kind == kind,
+            TelegramNotificationLog.period_key == period_key,
+        )
+        return (await self.session.scalar(stmt)) is not None
+
+    async def mark_notification_sent(
+        self, user_id: int, kind: str, period_key: str, sent_at: datetime
+    ) -> bool:
+        stmt = (
+            pg_insert(TelegramNotificationLog)
+            .values(
+                user_id=user_id,
+                kind=kind,
+                period_key=period_key,
+                sent_at=sent_at,
+            )
+            .on_conflict_do_nothing(constraint="uq_tg_notif_user_kind_period")
+            .returning(TelegramNotificationLog.id)
+        )
+        inserted_id = await self.session.scalar(stmt)
+        return inserted_id is not None
 
     async def upsert_link(
         self, user_id: int, chat_id: int, username: str | None

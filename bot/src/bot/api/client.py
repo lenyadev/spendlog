@@ -95,6 +95,22 @@ class SpendlogClient:
         self._raise_for_status(res)
         return res.json()
 
+    async def get_pending_notifications(self) -> list[dict[str, Any]]:
+        res = await self._client.get("/telegram/bot/notifications/pending")
+        self._raise_for_status(res)
+        return res.json()
+
+    async def ack_notification(self, chat_id: int, kind: str, period_key: str) -> None:
+        res = await self._client.post(
+            "/telegram/bot/notifications/ack",
+            json={
+                "chat_id": chat_id,
+                "kind": kind,
+                "period_key": period_key,
+            },
+        )
+        self._raise_for_status(res)
+
     async def get_pending_summaries(self, week_key: str) -> list[dict[str, Any]]:
         res = await self._client.get(
             "/telegram/bot/summaries/pending", params={"week_key": week_key}

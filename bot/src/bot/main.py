@@ -21,7 +21,7 @@ from bot.handlers import (
     templates,
     undo,
 )
-from bot.services.scheduler import weekly_summary_loop
+from bot.services.scheduler import notifications_loop
 from bot.settings import get_settings
 from bot.texts import ERR_INTERNAL, ERR_SERVER_UNAVAILABLE
 
@@ -97,11 +97,11 @@ async def main() -> None:
         ]
     )
 
-    summary_task = asyncio.create_task(weekly_summary_loop(bot, api))
+    notifications_task = asyncio.create_task(notifications_loop(bot, api))
     try:
         await dp.start_polling(bot, api=api)
     finally:
-        summary_task.cancel()
-        await asyncio.gather(summary_task, return_exceptions=True)
+        notifications_task.cancel()
+        await asyncio.gather(notifications_task, return_exceptions=True)
         await api.close()
         await bot.session.close()

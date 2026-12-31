@@ -12,6 +12,7 @@ from bot.texts import (
 
 _TAG_RE = re.compile(r"(?<!\S)#([a-zA-Zа-яА-ЯёЁ0-9_-]{1,32})(?!\S)")
 _AMOUNT_RE = re.compile(r"(?<!\S)([+-]?\d+(?:[.,]\d{1,2})?)(?!\S)")
+_YESTERDAY_WORD_RE = re.compile(r"(?<!\S)вчера(?!\S)", re.IGNORECASE)
 
 # Префикс даты строго в начале сообщения (после удаления тегов)
 _DATE_PREFIX_RE = re.compile(
@@ -92,8 +93,11 @@ def _extract_leading_date(text: str, today: date) -> tuple[date | None, str]:
 
 
 def _parse_amount_token(token: str) -> tuple[Decimal, str]:
+    if token.startswith("-"):
+        raise ParseExpenseError(ERR_PARSE_NON_POSITIVE)
+
     is_income = token.startswith("+")
-    raw_amount = token.lstrip("+-").replace(",", ".")
+    raw_amount = token.lstrip("+").replace(",", ".")
 
     try:
         amount = Decimal(raw_amount)
@@ -121,6 +125,9 @@ def parse_transaction(text: str, today: date | None = None) -> ParsedTransaction
     without_tags = _TAG_RE.sub("", cleaned).strip()
 
     tx_date, without_date = _extract_leading_date(without_tags, ref_today)
+    if tx_date is None and _YESTERDAY_WORD_RE.search(without_date):
+        tx_date = ref_today - timedelta(days=1)
+        without_date = _YESTERDAY_WORD_RE.sub("", without_date).strip()
 
     matches = list(_AMOUNT_RE.finditer(without_date))
     if not matches:

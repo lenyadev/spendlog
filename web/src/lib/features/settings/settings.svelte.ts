@@ -3,6 +3,16 @@ import { api, type Schemas } from '#lib/api/client.js';
 import { useAppState } from '#lib/shared/state/app.svelte.js';
 import { toast } from '#lib/shared/state/toast.svelte.js';
 
+export interface TelegramNotificationSettings {
+	timezone: string;
+	notify_time: string; // "HH:MM:SS" или "HH:MM"
+	daily_summary_enabled: boolean;
+	weekly_summary_enabled: boolean;
+	empty_day_reminder_enabled: boolean;
+	recurring_reminder_enabled: boolean;
+	limit_warning_enabled: boolean;
+}
+
 export class SettingsState {
 	app = useAppState();
 
@@ -11,6 +21,8 @@ export class SettingsState {
 	recurring = $state<Schemas['RecurringPaymentRead'][]>([]);
 	telegramStatus = $state<Schemas['TelegramStatusResponse']>({ linked: false, username: null });
 	telegramCode = $state<Schemas['LinkCodeResponse'] | null>(null);
+	telegramNotifications = $state<TelegramNotificationSettings | null>(null);
+	telegramNotificationsLoading = $state(false);
 
 	loading = $state(true);
 	error = $state('');
@@ -227,9 +239,46 @@ export class SettingsState {
 			await api('/telegram/link', { method: 'DELETE' });
 			this.telegramStatus = { linked: false, username: null };
 			this.telegramCode = null;
+			this.telegramNotifications = null;
 			toast.success('Telegram отвязан');
 		} catch (e) {
 			toast.error(e instanceof Error ? e.message : 'Не удалось отвязать Telegram');
+		}
+	};
+
+	loadTelegramNotifications = async () => {
+		if (!this.telegramStatus.linked) {
+			this.telegramNotifications = null;
+			return;
+		}
+		this.telegramNotificationsLoading = true;
+		try {
+			this.telegramNotifications =
+				await api<TelegramNotificationSettings>('/telegram/notifications');
+		} catch {
+			// игнорируем, если чат не привязан
+		} finally {
+			this.telegramNotificationsLoading = false;
+		}
+	};
+
+	updateTelegramNotifications = async (patch: Partial<TelegramNotificationSettings>) => {
+		const prev = this.telegramNotifications;
+		if (prev) {
+			this.telegramNotifications = { ...prev, ...patch };
+		}
+		try {
+			this.telegramNotifications = await api<TelegramNotificationSettings>(
+				'/telegram/notifications',
+				{
+					method: 'PATCH',
+					body: JSON.stringify(patch)
+				}
+			);
+			toast.success('Настройки уведомлений сохранены');
+		} catch (e) {
+			this.telegramNotifications = prev;
+			toast.error(e instanceof Error ? e.message : 'Не удалось сохранить настройки');
 		}
 	};
 }

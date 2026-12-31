@@ -34,3 +34,6 @@ class User(Base, TimestampMixin):
     period_start_day: Mapped[int] = mapped_column(
         Integer, default=1, server_default="1"
     )
+    timezone: Mapped[str] = mapped_column(
+        String(64), default="Europe/Moscow", server_default="Europe/Moscow"
+    )
