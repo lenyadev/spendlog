@@ -32,18 +32,22 @@ flowchart LR
 
 ## Архитектура и инженерные решения
 
-- **Слоистая структура бэкенда:** `routers/` → `services/` → `repositories/` → `models/`, работа с транзакциями БД через `UnitOfWork`, доменная логика расчёта бюджетов вынесена в `domain/`.
+- **Слоистая структура бэкенда:** `routers/` → `services/` → `repositories/` → `models/`, работа с транзакциями БД через `UnitOfWork`, доменная логика расчёта бюджетов и дневного остатка (`calc_daily_allowance`) вынесена в `domain/budget.py` как единый источник расчётов для веба и бота.
 - **Модульный фронтенд:** код организован по доменным фичам (`#lib/features/*`) с реактивными классами состояния (`*.svelte.ts`) и общими UI-примитивами (`#lib/shared/*`).
 - **Финансы:** суммы хранятся в PostgreSQL как `NUMERIC(12, 2)`, обрабатываются в Python через `Decimal` и передаются в JSON строками.
-- **Безопасность:** короткий `access_token` в памяти клиента и `refresh_token` в `HttpOnly` cookie с ротацией и хешированием в БД. Строгая изоляция данных по `user_id` с возвратом `404 Not Found` при обращении к чужим записям.
+- **Безопасность:** короткий `access_token` в памяти клиента и `refresh_token` в `HttpOnly` cookie с ротацией и хешированием в БД. Внутренние эндпоинты бота (`routers/telegram_bot.py`) защищены заголовком `X-Bot-Secret`. Строгая изоляция данных по `user_id` с возвратом `404 Not Found` при обращении к чужим записям.
 - **Экспорт отчётов:** FastAPI формирует JSON-сводку и запускает Rust-бинарник `spendlog-exporter` через `stdin`/`stdout`, получая готовый CSV (с UTF-8 BOM), XLSX или PDF.
-- **Telegram-бот:** привязка аккаунта одноразовым кодом (`/link`), парсинг трат и доходов из текста, графики на `matplotlib` и фоновые воскресные сводки через `worker`.
+- **Telegram-бот и уведомления:**
+  - сервисы разделены по ответственности: `telegram.py` (привязка и настройки), `telegram_actions.py` (операции, правка суммы реплаем, поиск, шаблоны, дайджест и экспорт), `telegram_notifications.py` (планировщик уведомлений);
+  - парсер поддерживает относительные и абсолютные даты (`вчера`, `позавчера`, `ДД.ММ`, `ДД.ММ.ГГГГ`), а графики `/stats` рендерятся через `matplotlib` в тёмной палитре приложения;
+  - фоновый планировщик (`notifications_loop`) доставляет ежедневные, еженедельные и итоговые сводки периода, напоминания при пустом дне, предупреждения о регулярных платежах накануне и порогах лимитов (80% / 100%) в 60-минутном окне по локальному времени пользователя;
+  - повторная отправка после рестартов исключена за счёт таблицы `telegram_notification_logs` с уникальным ограничением `(user_id, kind, period_key)`.
 
 ## База данных и локальная разработка
 
-Основные таблицы: `users`, `categories`, `transactions`, `tags`, `transaction_tags`, `budget_limits`, `goals`, `recurring_payments`, `transaction_templates`, `refresh_tokens`, `telegram_links`.
+Основные таблицы: `users`, `categories`, `transactions`, `tags`, `transaction_tags`, `budget_limits`, `goals`, `recurring_payments`, `transaction_templates`, `refresh_tokens`, `telegram_links`, `telegram_link_codes`, `telegram_notification_logs`.
 
 Основные команды в `justfile`:
 - `just up` — запуск dev-окружения в Docker.
 - `just gen-api` — генерация TypeScript-типов из OpenAPI-схемы бэкенда.
-- `just check-all` — запуск линтеров, проверок типов и тестов по всем модулям (Backend, Bot, CLI, Exporter, Web).
+- `just check all` — запуск линтеров, проверок типов и тестов по всем модулям (Backend, Bot, CLI, Exporter, Web).
