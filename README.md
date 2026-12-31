@@ -20,56 +20,37 @@
 
 Понадобится только установленный **Docker** (с Docker Compose v2). Исходный код скачивать не нужно — используются готовые образы из GHCR.
 
-### Через CLI-утилиту (рекомендуется)
-
-Скачайте бинарник `spendlog` для вашей ОС со страницы [Releases](https://github.com "Релизы Spendlog на GitHub") и запустите мастер установки:
-
-```bash
-chmod +x spendlog
-./spendlog install
-```
-
-# Для macOS: снять карантин Gatekeeper перед первым запуском
-```bash
-xattr -d com.apple.quarantine spendlog
-./spendlog install
-```
-
-Мастер создаст рабочую директорию, скачает `docker-compose.prod.yml`, сгенерирует `.env` со случайными ключами и запустит контейнеры. После запуска интерфейс откроется по адресу `http://localhost:8080`.
-
-Управление установкой:
-
-```bash
-./spendlog           # интерактивное меню
-./spendlog start     # запустить контейнеры
-./spendlog stop      # остановить без потери данных
-./spendlog update    # обновить образы и применить миграции
-./spendlog status    # проверить статус сервисов
-./spendlog logs      # посмотреть логи
-./spendlog uninstall # удалить контейнеры и файлы
-```
-
-### Вручную через Docker Compose
-
-1. Создайте папку и скачайте конфиги:
+1. **Создайте рабочую директорию и запустите скрипт установки:**
    ```bash
    mkdir spendlog && cd spendlog
-   curl -fsSL https://raw.githubusercontent.com/lenyadev/spendlog/main/docker-compose.prod.yml -o docker-compose.yml
-   curl -fsSL https://raw.githubusercontent.com/lenyadev/spendlog/main/.env.example -o .env
+   curl -fsSL https://raw.githubusercontent.com/lenyadev/spendlog/main/scripts/setup.sh | sh
    ```
-2. Замените `POSTGRES_PASSWORD` и `SECRET_KEY` в `.env` на случайные строки (`openssl rand -hex 32`).
-3. Запустите приложение:
-   ```bash
-   # Базовая установка (веб-интерфейс, API и воркер)
-   docker compose up -d
+   Скрипт скачает `docker-compose.yml` и `.env.example`, сгенерирует случайные ключи и при необходимости сразу запишет токен Telegram-бота.
 
-   # Установка вместе с Telegram-ботом (укажите BOT_TOKEN и BOT_API_SECRET в .env)
-   docker compose --profile bot up -d
+2. **Запустите контейнеры:**
+   ```bash
+   docker compose up -d
    ```
+
+После запуска интерфейс откроется по адресу `http://localhost:8080`.
+
+### Полезные команды
+
+```bash
+docker compose ps                     # статус сервисов
+docker compose logs -f backend worker # просмотр логов
+docker compose down                   # остановка без потери данных
+```
 
 ## Telegram-бот
 
-Для подключения бота укажите `BOT_TOKEN` и `BOT_API_SECRET` в `.env`, запустите стек с `--profile bot` и привяжите аккаунт в веб-интерфейсе (**Настройки → Интеграции**).
+Если вы не указали токен бота при установке, впишите `BOT_TOKEN` и раскомментируйте `COMPOSE_PROFILES=bot` в `.env`, после чего примените изменения:
+
+```bash
+docker compose up -d
+```
+
+Затем привяжите аккаунт в веб-интерфейсе (**Настройки → Интеграции**).
 
 - **Ввод и редактирование операций:**
   - `Кофе 250` или `250 обед #работа` — расход с тегами и автоподбором категории;
@@ -97,14 +78,11 @@ xattr -d com.apple.quarantine spendlog
 
 ## Обновление
 
-Данные лежат в Docker-томе PostgreSQL, миграции выполняются автоматически при старте.
+Данные хранятся в Docker-томе PostgreSQL, миграции применяются автоматически при старте. Поменяйте `IMAGE_TAG` в `.env` на нужную версию и выполните:
 
-- Через CLI: `./spendlog update`
-- Вручную: поменяйте `IMAGE_TAG` в `.env` на нужную версию и выполните:
-  ```bash
-  docker compose --profile bot pull && docker compose --profile bot up -d
-  ```
-  *(без `--profile bot`, если Telegram-бот не используется).*
+```bash
+docker compose pull && docker compose up -d
+```
 
 ## Устройство фронтенда
 
