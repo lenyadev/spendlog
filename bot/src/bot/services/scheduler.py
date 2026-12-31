@@ -1,51 +1,49 @@
 import asyncio
 import logging
-from datetime import UTC, datetime
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramForbiddenError
 
 from bot.api.client import SpendlogClient
-from bot.texts import weekly_summary
 
 logger = logging.getLogger(__name__)
 
-CHECK_INTERVAL_SECONDS = 900  # 15 минут
-SUMMARY_WEEKDAY = 6  # Воскресенье (0 = понедельник, 6 = воскресенье)
-SUMMARY_HOUR_UTC = 18  # 18:00 UTC = 21:00 MSK
+CHECK_INTERVAL_SECONDS = 60  # проверяем раз в минуту
 
 
-async def send_pending_weekly_summaries(
-    bot: Bot, api: SpendlogClient, week_key: str
-) -> None:
-    pending = await api.get_pending_summaries(week_key)
+async def dispatch_pending_notifications(bot: Bot, api: SpendlogClient) -> None:
+    pending = await api.get_pending_notifications()
     for item in pending:
         chat_id = item["chat_id"]
-        text = weekly_summary(item)
         try:
-            await bot.send_message(chat_id=chat_id, text=text)
+            await bot.send_message(chat_id=chat_id, text=item["text"])
         except TelegramForbiddenError:
             logger.info("Bot blocked by chat_id=%s, unlinking", chat_id)
             await api.unlink_chat(chat_id)
             continue
         except Exception:
-            logger.exception("Failed to send weekly summary to chat_id=%s", chat_id)
+            logger.exception(
+                "Failed to send notification kind=%s to chat_id=%s",
+                item.get("kind"),
+                chat_id,
+            )
             continue
 
-        await api.ack_summary(chat_id=chat_id, week_key=week_key)
+        await api.ack_notification(
+            chat_id=chat_id,
+            kind=item["kind"],
+            period_key=item["period_key"],
+        )
         await asyncio.sleep(0.05)
 
 
-async def weekly_summary_loop(bot: Bot, api: SpendlogClient) -> None:
+async def notifications_loop(bot: Bot, api: SpendlogClient) -> None:
     while True:
         try:
-            now = datetime.now(UTC)
-            if now.weekday() == SUMMARY_WEEKDAY and now.hour >= SUMMARY_HOUR_UTC:
-                week_key = now.strftime("%G-W%V")
-                await send_pending_weekly_summaries(bot, api, week_key)
+            await dispatch_pending_notifications(bot, api)
         except asyncio.CancelledError:
             raise
         except Exception:
-            logger.exception("Error in weekly summary loop")
+            logger.exception("Error in notifications loop")
 
         await asyncio.sleep(CHECK_INTERVAL_SECONDS)

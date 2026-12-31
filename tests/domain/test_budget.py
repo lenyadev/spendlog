@@ -564,3 +564,74 @@ def test_build_insights_limit_near():
     assert len(result) == 1
     assert result[0].code == "limit_near"
     assert "Общий лимит" in result[0].title
+
+
+# ---------- calc_daily_allowance ----------
+
+
+def test_calc_daily_allowance_mid_period():
+    start = datetime(2026, 12, 1, tzinfo=UTC)
+    end = datetime(2027, 1, 1, tzinfo=UTC)
+    now = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)  # осталось 9.5 дней -> ceil = 10
+
+    daily, days = budget.calc_daily_allowance(Decimal("25000"), start, end, now=now)
+    assert days == 10
+    assert daily == Decimal("2500")
+
+
+def test_calc_daily_allowance_floors_fraction():
+    start = datetime(2026, 12, 1, tzinfo=UTC)
+    end = datetime(2027, 1, 1, tzinfo=UTC)
+    now = datetime(2026, 12, 29, 0, 0, tzinfo=UTC)  # ровно 3 дня
+
+    daily, days = budget.calc_daily_allowance(Decimal("1000"), start, end, now=now)
+    assert days == 3
+    assert daily == Decimal("333")
+
+
+def test_calc_daily_allowance_last_day_returns_full_remaining():
+    start = datetime(2026, 12, 1, tzinfo=UTC)
+    end = datetime(2027, 1, 1, tzinfo=UTC)
+    now = datetime(2026, 12, 31, 1, 7, tzinfo=UTC)  # меньше 1 суток -> 1 день
+
+    daily, days = budget.calc_daily_allowance(Decimal("64000"), start, end, now=now)
+    assert days == 1
+    assert daily == Decimal("64000")
+
+
+def test_calc_daily_allowance_zero_or_negative_remaining():
+    start = datetime(2026, 12, 1, tzinfo=UTC)
+    end = datetime(2027, 1, 1, tzinfo=UTC)
+    now = datetime(2026, 12, 20, tzinfo=UTC)
+
+    daily_zero, days_zero = budget.calc_daily_allowance(
+        Decimal("0"), start, end, now=now
+    )
+    assert days_zero == 12
+    assert daily_zero == Decimal("0")
+
+    daily_neg, days_neg = budget.calc_daily_allowance(
+        Decimal("-500"), start, end, now=now
+    )
+    assert days_neg == 12
+    assert daily_neg == Decimal("0")
+
+
+def test_calc_daily_allowance_expired_period_returns_none():
+    start = datetime(2026, 11, 1, tzinfo=UTC)
+    end = datetime(2026, 12, 1, tzinfo=UTC)
+    now = datetime(2026, 12, 15, tzinfo=UTC)
+
+    daily, days = budget.calc_daily_allowance(Decimal("5000"), start, end, now=now)
+    assert daily is None
+    assert days is None
+
+
+def test_calc_daily_allowance_future_period_clamps_to_period_start():
+    start = datetime(2027, 1, 1, tzinfo=UTC)
+    end = datetime(2027, 2, 1, tzinfo=UTC)
+    now = datetime(2026, 12, 25, tzinfo=UTC)
+
+    daily, days = budget.calc_daily_allowance(Decimal("31000"), start, end, now=now)
+    assert days == 31
+    assert daily == Decimal("1000")

@@ -3,7 +3,6 @@
 	import type { Schemas } from '#lib/api/client.js';
 	import PeriodPicker from '#lib/shared/components/PeriodPicker.svelte';
 	import { Button } from '#lib/shared/ui/button/index.js';
-	import * as AlertDialog from '#lib/shared/ui/alert-dialog/index.js';
 	import { BudgetState } from '../budget.svelte.js';
 	import BudgetKpiRow from './BudgetKpiRow.svelte';
 	import BudgetSplitCard from './BudgetSplitCard.svelte';

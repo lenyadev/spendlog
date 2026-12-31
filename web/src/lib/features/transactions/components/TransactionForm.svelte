@@ -84,6 +84,10 @@
 			error = 'Выберите категорию';
 			return;
 		}
+		if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+			error = 'Укажите корректную дату и время';
+			return;
+		}
 		pending = true;
 		error = '';
 		try {
@@ -117,7 +121,14 @@
 		const currentAmount = amount.replace(',', '.').trim();
 		const currentDate = date.toISOString();
 
-		if (isEdit || categoryTouched || query.length < 2 || query === lastSuggestedFor) {
+		if (
+			isEdit ||
+			categoryTouched ||
+			query.length < 2 ||
+			query === lastSuggestedFor ||
+			!(date instanceof Date) ||
+			Number.isNaN(date.getTime())
+		) {
 			return;
 		}
 
@@ -264,7 +275,7 @@
 
 				<div class="flex flex-col gap-1.5">
 					<Label class="text-sm font-medium text-muted-foreground">Дата и время</Label>
-					<DateTimePicker bind:value={date} />
+					<DateTimePicker bind:value={date} allowFuture={false} />
 				</div>
 			</div>
 

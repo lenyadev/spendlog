@@ -27,6 +27,76 @@ class GoalContributeCallback(CallbackData, prefix="goal"):
     goal_id: int
 
 
+class TxDeleteCallback(CallbackData, prefix="txdel"):
+    step: str  # "ask" | "confirm" | "back"
+    tx_id: int
+
+
+class SaveTemplateCallback(CallbackData, prefix="savetpl"):
+    tx_id: int
+
+
+class ExportFormatCallback(CallbackData, prefix="exp"):
+    fmt: str  # "xlsx" | "pdf"
+
+
+def export_format_keyboard() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(
+        text="📊 Excel (.xlsx)",
+        callback_data=ExportFormatCallback(fmt="xlsx"),
+    )
+    builder.button(
+        text="📄 PDF (.pdf)",
+        callback_data=ExportFormatCallback(fmt="pdf"),
+    )
+    builder.adjust(2)
+    return builder.as_markup()
+
+
+def undo_keyboard(tx_id: int | None = None) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(
+        text="↩️ Отменить",
+        callback_data=ActionCallback(name="undo"),
+    )
+    if tx_id is not None:
+        builder.button(
+            text="📌 Сохранить как шаблон",
+            callback_data=SaveTemplateCallback(tx_id=tx_id),
+        )
+    builder.adjust(2)
+    return builder.as_markup()
+
+
+def last_transactions_keyboard(
+    transactions: list[dict[str, Any]],
+) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    for idx, tx in enumerate(transactions, start=1):
+        label = tx.get("comment") or f"{format_money(tx['amount'])}"
+        builder.button(
+            text=f"🗑 {idx}. {label[:20]}",
+            callback_data=TxDeleteCallback(step="ask", tx_id=tx["id"]),
+        )
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def confirm_delete_keyboard(tx_id: int) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(
+        text="✅ Да, удалить",
+        callback_data=TxDeleteCallback(step="confirm", tx_id=tx_id),
+    )
+    builder.button(
+        text="↩️ Назад",
+        callback_data=TxDeleteCallback(step="back", tx_id=tx_id),
+    )
+    builder.adjust(2)
+    return builder.as_markup()
+
+
 def categories_keyboard(categories: list[dict[str, Any]]) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for cat in categories:
@@ -39,15 +109,6 @@ def categories_keyboard(categories: list[dict[str, Any]]) -> InlineKeyboardMarku
     builder.button(
         text="Отмена",
         callback_data=ActionCallback(name="cancel"),
-    )
-    return builder.as_markup()
-
-
-def undo_keyboard() -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    builder.button(
-        text="↩️ Отменить",
-        callback_data=ActionCallback(name="undo"),
     )
     return builder.as_markup()
 

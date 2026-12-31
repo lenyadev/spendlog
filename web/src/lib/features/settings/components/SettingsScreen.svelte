@@ -6,6 +6,7 @@
 	import CategoriesTagsTab from './CategoriesTagsTab.svelte';
 	import AutomationTab from './AutomationTab.svelte';
 	import TelegramIntegrationCard from './TelegramIntegrationCard.svelte';
+	import IntegrationsTab from './IntegrationsTab.svelte';
 
 	const st = new SettingsState();
 	let tab = $state<'general' | 'categories' | 'automation' | 'integrations'>('general');
@@ -63,7 +64,7 @@
 			{:else if tab === 'automation'}
 				<AutomationTab state={st} />
 			{:else}
-				<TelegramIntegrationCard state={st} />
+				<IntegrationsTab state={st} />
 			{/if}
 		</div>
 	{/key}

@@ -13,13 +13,15 @@ from bot.handlers import (
     budget,
     digest,
     expense,
+    export,
     goals,
+    history,
     start,
     stats,
     templates,
     undo,
 )
-from bot.services.scheduler import weekly_summary_loop
+from bot.services.scheduler import notifications_loop
 from bot.settings import get_settings
 from bot.texts import ERR_INTERNAL, ERR_SERVER_UNAVAILABLE
 
@@ -70,6 +72,8 @@ async def main() -> None:
     dp.include_router(undo.router)
     dp.include_router(stats.router)
     dp.include_router(budget.router)
+    dp.include_router(history.router)
+    dp.include_router(export.router)
     dp.include_router(goals.router)
     dp.include_router(templates.router)
     dp.include_router(digest.router)
@@ -80,6 +84,9 @@ async def main() -> None:
             BotCommand(command="digest", description="Сводка, баланс и инсайты"),
             BotCommand(command="stats", description="График расходов"),
             BotCommand(command="budget", description="Остаток бюджета"),
+            BotCommand(command="last", description="Последние 5 операций"),
+            BotCommand(command="find", description="Поиск операций за месяц"),
+            BotCommand(command="export", description="Выгрузить отчёт в Excel или PDF"),
             BotCommand(command="goals", description="Цели накоплений"),
             BotCommand(command="templates", description="Быстрые шаблоны"),
             BotCommand(command="undo", description="Отменить последнюю операцию"),
@@ -90,11 +97,11 @@ async def main() -> None:
         ]
     )
 
-    summary_task = asyncio.create_task(weekly_summary_loop(bot, api))
+    notifications_task = asyncio.create_task(notifications_loop(bot, api))
     try:
         await dp.start_polling(bot, api=api)
     finally:
-        summary_task.cancel()
-        await asyncio.gather(summary_task, return_exceptions=True)
+        notifications_task.cancel()
+        await asyncio.gather(notifications_task, return_exceptions=True)
         await api.close()
         await bot.session.close()

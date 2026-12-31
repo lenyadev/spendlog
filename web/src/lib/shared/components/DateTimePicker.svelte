@@ -8,6 +8,7 @@
 	interface Props {
 		value: Date;
 		withTime?: boolean;
+		allowFuture?: boolean;
 		maxYears?: number;
 		class?: string;
 	}
@@ -15,6 +16,7 @@
 	let {
 		value = $bindable(),
 		withTime = true,
+		allowFuture = true,
 		maxYears = 25,
 		class: className = ''
 	}: Props = $props();
@@ -22,17 +24,21 @@
 	let open = $state(false);
 	const tz = getLocalTimeZone();
 
+	const safeDate = $derived(
+		value instanceof Date && !Number.isNaN(value.getTime()) ? value : new Date()
+	);
+
 	const calendarValue = $derived(
-		new CalendarDate(value.getFullYear(), value.getMonth() + 1, value.getDate())
+		new CalendarDate(safeDate.getFullYear(), safeDate.getMonth() + 1, safeDate.getDate())
 	);
 
 	const timeValue = $derived(
-		`${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`
+		`${String(safeDate.getHours()).padStart(2, '0')}:${String(safeDate.getMinutes()).padStart(2, '0')}`
 	);
 
 	const formattedDate = $derived.by(() => {
-		const isCurrentYear = value.getFullYear() === new Date().getFullYear();
-		return value
+		const isCurrentYear = safeDate.getFullYear() === new Date().getFullYear();
+		return safeDate
 			.toLocaleDateString('ru-RU', {
 				day: 'numeric',
 				month: 'short',
@@ -41,21 +47,43 @@
 			.replace(/\.$/, '');
 	});
 
+	function clampToNow(candidate: Date): Date {
+		if (allowFuture) return candidate;
+		const now = new Date();
+		return candidate > now ? now : candidate;
+	}
+
 	function handleDateChange(next: DateValue | undefined) {
 		if (!next) return;
-		const updated = new Date(value);
+		const updated = new Date(safeDate);
 		updated.setFullYear(next.year, next.month - 1, next.day);
-		value = updated;
+		value = clampToNow(updated);
 		if (!withTime) open = false;
 	}
 
 	function handleTimeChange(e: Event) {
-		const raw = (e.currentTarget as HTMLInputElement).value;
+		const input = e.currentTarget as HTMLInputElement;
+		const raw = input.value.trim();
+
+		if (!raw) {
+			const updated = new Date(safeDate);
+			updated.setHours(0, 0, 0, 0);
+			value = updated;
+			input.value = '00:00';
+			return;
+		}
+
 		const [h, m] = raw.split(':').map(Number);
-		if (Number.isNaN(h) || Number.isNaN(m)) return;
-		const updated = new Date(value);
+		if (Number.isNaN(h) || Number.isNaN(m)) {
+			input.value = timeValue;
+			return;
+		}
+
+		const updated = new Date(safeDate);
 		updated.setHours(h, m, 0, 0);
-		value = updated;
+		const clamped = clampToNow(updated);
+		value = clamped;
+		input.value = `${String(clamped.getHours()).padStart(2, '0')}:${String(clamped.getMinutes()).padStart(2, '0')}`;
 	}
 </script>
 
@@ -88,7 +116,7 @@
 				captionLayout="dropdown"
 				fixedWeeks={true}
 				value={calendarValue}
-				maxValue={today(tz).add({ years: maxYears })}
+				maxValue={allowFuture ? today(tz).add({ years: maxYears }) : today(tz)}
 				onValueChange={handleDateChange}
 				class="bg-transparent p-0 [&_[data-outside-month]]:pointer-events-none [&_[data-outside-month]]:invisible [&_[data-slot=calendar-day]]:h-7.5 [&_[data-slot=calendar-day]]:w-9.5 [&_[data-slot=calendar-head-cell]]:w-9.5"
 			/>

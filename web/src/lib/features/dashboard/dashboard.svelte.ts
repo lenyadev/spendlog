@@ -36,6 +36,9 @@ export class DashboardState {
 	);
 
 	daysLeft = $derived.by(() => {
+		if (this.allocation?.remaining_days !== undefined && this.allocation?.remaining_days !== null) {
+			return this.allocation.remaining_days;
+		}
 		const now = new Date();
 		const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 		const { start, end } = this.bounds;
@@ -49,6 +52,12 @@ export class DashboardState {
 	});
 
 	dailyAllowance = $derived.by(() => {
+		if (
+			this.allocation?.daily_allowance !== undefined &&
+			this.allocation?.daily_allowance !== null
+		) {
+			return Number(this.allocation.daily_allowance);
+		}
 		if (this.daysLeft <= 0 || this.balance <= 0) return 0;
 		return Math.floor(this.balance / this.daysLeft);
 	});

@@ -47,6 +47,8 @@ class BudgetLimitItem(BudgetUsageBase):
     period_start: datetime
     period_end: datetime
     month: date | None
+    daily_budget: Decimal | None = None
+    remaining_days: int | None = None
 
 
 class BudgetsOverview(BaseModel):

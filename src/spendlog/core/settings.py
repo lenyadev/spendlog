@@ -1,7 +1,7 @@
 import tomllib
 from datetime import timedelta
 from enum import StrEnum
-from functools import lru_cache
+from functools import cache
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Literal, Self
@@ -108,6 +108,6 @@ class Settings(BaseSettings):
         return value
 
 
-@lru_cache
+@cache
 def get_settings() -> Settings:
     return Settings()  # type: ignore
