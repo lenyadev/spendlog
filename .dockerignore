@@ -38,6 +38,5 @@ web/
 # Rust-артефакты сборки экспортера
 exporter/target/
 
-# Go CLI и Telegram-бот собираются отдельно
-cli/
+# Telegram-бот собирается отдельно
 bot/

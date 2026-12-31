@@ -82,12 +82,6 @@ _check-bot:
     cd bot && VIRTUAL_ENV= uv run pytest
 
 [private]
-_check-cli:
-    cd cli && test -z "$(gofmt -l .)"
-    cd cli && go vet ./...
-    cd cli && go test ./...
-
-[private]
 _check-exporter:
     cd exporter && cargo fmt --check
     cd exporter && cargo clippy --all-targets -- -D warnings
@@ -98,7 +92,7 @@ _check-web:
     cd web && bun run verify
 
 [private]
-_check-all: _check-backend _check-bot _check-cli _check-exporter _check-web
+_check-all: _check-backend _check-bot _check-exporter _check-web
 
 [private]
 _fix-backend:
@@ -111,10 +105,6 @@ _fix-bot:
     cd bot && VIRTUAL_ENV= uv run ruff check --fix .
 
 [private]
-_fix-cli:
-    cd cli && gofmt -w .
-
-[private]
 _fix-exporter:
     cd exporter && cargo fmt
 
@@ -123,13 +113,7 @@ _fix-web:
     cd web && bun run fix
 
 [private]
-_fix-all: _fix-backend _fix-bot _fix-cli _fix-exporter _fix-web
-
-# --- CLI ---
-
-[group('cli')]
-cli-build:
-    cd cli && CGO_ENABLED=0 go build -ldflags="-s -w" -o spendlog .
+_fix-all: _fix-backend _fix-bot _fix-exporter _fix-web
 
 # --- Exporter ---
 
